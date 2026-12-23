@@ -1,0 +1,54 @@
+{
+  "credit": "Sprengel Mortal Disillusion - 3D Golden Rose Cross Staff",
+  "textures": {
+    "tex": "gungnir:item/sprengel_rose_staff_3d",
+    "particle": "gungnir:item/sprengel_rose_staff_3d"
+  },
+  "elements": [
+    {
+      "name": "shaft",
+      "from": [7.4, -3.0, 7.4],
+      "to": [8.6, 20.0, 8.6],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 16], "texture": "#tex"},
+        "east": {"uv": [0, 0, 4, 16], "texture": "#tex"},
+        "south": {"uv": [0, 0, 4, 16], "texture": "#tex"},
+        "west": {"uv": [0, 0, 4, 16], "texture": "#tex"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#tex"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#tex"}
+      }
+    },
+    {
+      "name": "cross_arm",
+      "from": [3.5, 16.5, 7.45],
+      "to": [12.5, 17.7, 8.55],
+      "faces": {
+        "north": {"uv": [0, 0, 8, 4], "texture": "#tex"},
+        "east": {"uv": [0, 0, 4, 4], "texture": "#tex"},
+        "south": {"uv": [0, 0, 8, 4], "texture": "#tex"},
+        "west": {"uv": [0, 0, 4, 4], "texture": "#tex"},
+        "up": {"uv": [0, 0, 8, 4], "texture": "#tex"},
+        "down": {"uv": [0, 0, 8, 4], "texture": "#tex"}
+      }
+    },
+    {
+      "name": "ruby_rose",
+      "from": [6.6, 15.7, 6.6],
+      "to": [9.4, 18.5, 9.4],
+      "rotation": {"angle": 45, "axis": "z", "origin": [8.0, 17.1, 8.0]},
+      "faces": {
+        "north": {"uv": [8, 0, 16, 8], "texture": "#tex"},
+        "east": {"uv": [8, 0, 16, 8], "texture": "#tex"},
+        "south": {"uv": [8, 0, 16, 8], "texture": "#tex"},
+        "west": {"uv": [8, 0, 16, 8], "texture": "#tex"},
+        "up": {"uv": [8, 0, 16, 8], "texture": "#tex"},
+        "down": {"uv": [8, 0, 16, 8], "texture": "#tex"}
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 3.5, 1.0], "scale": [0.95, 0.95, 0.95]},
+    "firstperson_righthand": {"rotation": [-12, 10, 4], "translation": [1.5, 2.5, 0.5], "scale": [0.78, 0.78, 0.78]},
+    "gui": {"rotation": [0, 0, -45], "translation": [-1.8, -1.8, 0], "scale": [0.56, 0.56, 0.56]}
+  }
+}

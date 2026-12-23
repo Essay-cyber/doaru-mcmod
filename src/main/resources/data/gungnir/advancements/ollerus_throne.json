@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:yggdrasil_altar",
+  "display": {
+    "icon": { "item": "gungnir:ollerus_throne_core" },
+    "title": { "translate": "advancement.gungnir.ollerus_throne.title", "color": "aqua", "bold": true },
+    "description": { "translate": "advancement.gungnir.ollerus_throne.description" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_ollerus": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:ollerus_throne_core"] }] }
+    }
+  }
+}

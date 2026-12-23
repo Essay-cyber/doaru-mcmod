@@ -1,0 +1,38 @@
+{
+  "magic_throw": {
+    "subtitle": "主神之枪：魔导破空",
+    "sounds": ["gungnir:magic_throw"]
+  },
+  "magic_circle": {
+    "subtitle": "主神之枪：魔法阵展开",
+    "sounds": ["gungnir:magic_circle"]
+  },
+  "magic_beam": {
+    "subtitle": "主神之枪：魔导激光",
+    "sounds": ["gungnir:magic_beam"]
+  },
+  "phase_destroy": {
+    "subtitle": "主神之枪：相位终焉",
+    "sounds": ["gungnir:phase_destroy"]
+  },
+  "world_restore": {
+    "subtitle": "主神之枪：世界归还",
+    "sounds": ["gungnir:world_restore"]
+  },
+  "aaa_railgun": {
+    "subtitle": "A.A.A.：要塞大口径电磁炮",
+    "sounds": ["gungnir:aaa_railgun"]
+  },
+  "aaa_barrage": {
+    "subtitle": "A.A.A.：要塞全弹发射",
+    "sounds": ["gungnir:aaa_barrage"]
+  },
+  "aaa_drill": {
+    "subtitle": "A.A.A.：战术彻甲切削锥",
+    "sounds": ["gungnir:aaa_drill"]
+  },
+  "aaa_boost": {
+    "subtitle": "A.A.A.：重装引擎推力换挡",
+    "sounds": ["gungnir:aaa_boost"]
+  }
+}

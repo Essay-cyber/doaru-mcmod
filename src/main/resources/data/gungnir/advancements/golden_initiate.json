@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "item": "gungnir:golden_grimoire" },
+    "title": { "translate": "advancement.gungnir.golden_initiate.title", "color": "gold", "bold": true },
+    "description": { "translate": "advancement.gungnir.golden_initiate.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "background": "minecraft:textures/block/chiseled_sandstone.png"
+  },
+  "criteria": {
+    "has_book": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:golden_grimoire"] }] }
+    }
+  }
+}

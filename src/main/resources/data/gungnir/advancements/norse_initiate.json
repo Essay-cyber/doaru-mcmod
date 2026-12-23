@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "item": "gungnir:norse_grimoire" },
+    "title": { "translate": "advancement.gungnir.norse_initiate.title", "color": "aqua", "bold": true },
+    "description": { "translate": "advancement.gungnir.norse_initiate.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "background": "minecraft:textures/block/obsidian.png"
+  },
+  "criteria": {
+    "has_grimoire": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:norse_grimoire"] }] }
+    }
+  }
+}

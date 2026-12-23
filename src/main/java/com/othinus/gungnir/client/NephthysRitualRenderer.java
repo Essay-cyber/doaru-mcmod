@@ -1,0 +1,274 @@
+package com.othinus.gungnir.client;
+
+import com.othinus.gungnir.entity.NephthysRitualEntity;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.EntityRenderer;
+import net.minecraft.client.render.entity.EntityRendererFactory;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.RotationAxis;
+import org.joml.Matrix4f;
+
+/**
+ * 埃及神话魔神 · 奈芙蒂斯终极仪式 3D 渲染器（「泣女终焉 · 尼罗河大潮与万千殉葬者」）：
+ * - 地面与高空（+18 格）双层古埃及黄金-尼罗蓝象形魔法阵；
+ * - 中心高空悬浮自转 3D 黄金倒金字塔；
+ * - 4 道环绕攀升的螺旋白色圣绷带光带；
+ * - 触发后 360° 席卷天地的尼罗河巨型水潮双层光环！
+ */
+public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity> {
+
+    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
+
+    public NephthysRitualRenderer(EntityRendererFactory.Context ctx) {
+        super(ctx);
+    }
+
+    @Override
+    public void render(NephthysRitualEntity entity, float yaw, float tickDelta, MatrixStack matrices,
+                       VertexConsumerProvider vertexConsumers, int light) {
+        float age = entity.getRitualAge() + tickDelta;
+        float t = age / 20.0f;
+        float fadeIn = Math.min(1.0f, age / 14.0f);
+        float fadeOut = age > NephthysRitualEntity.MAX_LIFETIME - 22.0f
+                ? Math.max(0.0f, (NephthysRitualEntity.MAX_LIFETIME - age) / 22.0f)
+                : 1.0f;
+        float alpha = fadeIn * fadeOut;
+        if (alpha <= 0.01f) return;
+
+        float expand = Math.min(1.0f, age / 30.0f);
+
+        matrices.push();
+
+        // 1. 地面古埃及黄金-尼罗蓝象形魔法阵
+        matrices.push();
+        matrices.translate(0.0, 0.25, 0.0);
+        drawEgyptianMagicCircle(matrices, vertexConsumers, 16.0f * expand, t, alpha);
+        matrices.pop();
+
+        // 2. 高空（+18 格）天穹象形法阵 + 旋转 3D 黄金倒金字塔
+        float skyY = 18.0f;
+        matrices.push();
+        matrices.translate(0.0, skyY, 0.0);
+        drawEgyptianMagicCircle(matrices, vertexConsumers, 12.5f * expand, -t * 1.15f, alpha * 0.9f);
+
+        // 悬浮倒金字塔（尖端朝下）
+        matrices.push();
+        matrices.translate(0.0, -3.5 + Math.sin(t * 2.2) * 0.45, 0.0);
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(t * 48.0f));
+        float pyrScale = 4.2f * expand;
+        if (age >= NephthysRitualEntity.TRIGGER_TICK) {
+            float pulse = Math.min(1.0f, (age - NephthysRitualEntity.TRIGGER_TICK) / 20.0f);
+            pyrScale *= (1.0f + pulse * 0.35f);
+        }
+        drawInvertedPyramid(matrices, vertexConsumers, pyrScale, alpha);
+        matrices.pop();
+        matrices.pop();
+
+        // 3. 4 道从地面盘旋攀升至高空的白色圣绷带光带
+        drawSpiralBandages(matrices, vertexConsumers, 9.5f * expand, skyY, t, alpha * 0.82f);
+
+        // 4. 触发后（age >= 50t）：360° 席卷天地的尼罗河水潮光环 + 泣女泪光柱
+        if (age >= NephthysRitualEntity.TRIGGER_TICK) {
+            float waveProg = Math.min(1.0f, (age - NephthysRitualEntity.TRIGGER_TICK) / 48.0f);
+            float waveAlpha = alpha * (1.0f - waveProg * 0.65f);
+            float waveR = 6.0f + waveProg * 72.0f;
+
+            // 外圈尼罗河水刃巨浪环
+            drawFlatRing(matrices, vertexConsumers, 0.6f, waveR, 3.4f, 0.06f, 0.78f, 0.96f, waveAlpha * 0.85f);
+            drawFlatRing(matrices, vertexConsumers, 1.8f, waveR * 0.85f, 1.8f, 0.92f, 0.98f, 1.0f, waveAlpha * 0.75f);
+
+            // 若泪之术式生效（脸部干燥），额外绽放高空翡翠-银蓝精神共鸣波纹
+            if (entity.isTearsActive()) {
+                drawFlatRing(matrices, vertexConsumers, skyY - 3.5f, 4.0f + waveProg * 48.0f, 1.6f,
+                        0.34f, 0.94f, 0.77f, waveAlpha * 0.80f);
+            }
+        }
+
+        matrices.pop();
+        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+    }
+
+    /**
+     * 古埃及黄金-尼罗蓝象形魔法阵：双外金环 + 碧蓝八芒圣星 + 旋转内接四角神殿框。
+     */
+    private void drawEgyptianMagicCircle(MatrixStack matrices, VertexConsumerProvider vcp,
+                                         float radius, float timeSec, float alpha) {
+        if (radius <= 0.1f) return;
+        matrices.push();
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(timeSec * 22.0f));
+
+        // 外双金环
+        drawFlatRing(matrices, vcp, 0.0f, radius, 0.42f, 0.99f, 0.80f, 0.34f, alpha * 0.92f);
+        drawFlatRing(matrices, vcp, 0.0f, radius * 0.88f, 0.25f, 0.08f, 0.82f, 0.92f, alpha * 0.85f);
+        drawFlatRing(matrices, vcp, 0.0f, radius * 0.48f, 0.28f, 0.99f, 0.84f, 0.42f, alpha * 0.88f);
+
+        // 两个交错 45° 的黄金/碧蓝正方形（组成古埃及八芒星阵）
+        drawPolygonOutline(matrices, vcp, radius * 0.88f, 4, 0.0f, 0.28f, 0.99f, 0.80f, 0.34f, alpha * 0.90f);
+        drawPolygonOutline(matrices, vcp, radius * 0.88f, 4, (float) (Math.PI / 4.0), 0.28f, 0.10f, 0.85f, 0.95f, alpha * 0.90f);
+
+        // 内接反向旋转三角（金字塔基底象征）
+        matrices.push();
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-timeSec * 45.0f));
+        drawPolygonOutline(matrices, vcp, radius * 0.48f, 3, 0.0f, 0.24f, 0.96f, 0.97f, 1.0f, alpha * 0.88f);
+        drawPolygonOutline(matrices, vcp, radius * 0.48f, 3, (float) Math.PI, 0.24f, 0.99f, 0.80f, 0.34f, alpha * 0.88f);
+        matrices.pop();
+
+        matrices.pop();
+    }
+
+    /**
+     * 3D 黄金倒金字塔（底面在上，尖端朝下，含 4 个半透明流金三角面与 8 条炽亮金棱）。
+     */
+    private void drawInvertedPyramid(MatrixStack matrices, VertexConsumerProvider vcp, float size, float alpha) {
+        Matrix4f mat = matrices.peek().getPositionMatrix();
+        VertexConsumer vc = vcp.getBuffer(RenderLayer.getBeaconBeam(WHITE_TEX, true));
+
+        float topY = size * 0.65f;
+        float botY = -size * 0.95f;
+        float h = size * 0.72f;
+
+        float[][] top = {
+                {-h, topY, -h},
+                { h, topY, -h},
+                { h, topY,  h},
+                {-h, topY,  h}
+        };
+        float[] tip = {0, botY, 0};
+
+        int r = 254, g = 202, b = 87;
+        int af = (int) (alpha * 155);
+
+        // 四个侧面三角（用退化四边形绘制，双面可见）
+        for (int i = 0; i < 4; i++) {
+            float[] p0 = top[i];
+            float[] p1 = top[(i + 1) % 4];
+            putTriAsQuad(vc, mat, p0, p1, tip, r, g, b, af);
+            putTriAsQuad(vc, mat, p1, p0, tip, r, g, b, af);
+        }
+        // 顶盖面（尼罗碧蓝核心）
+        putQuad(vc, mat,
+                top[0][0], top[0][1], top[0][2],
+                top[1][0], top[1][1], top[1][2],
+                top[2][0], top[2][1], top[2][2],
+                top[3][0], top[3][1], top[3][2],
+                20, 210, 225, (int) (alpha * 170));
+        putQuad(vc, mat,
+                top[3][0], top[3][1], top[3][2],
+                top[2][0], top[2][1], top[2][2],
+                top[1][0], top[1][1], top[1][2],
+                top[0][0], top[0][1], top[0][2],
+                20, 210, 225, (int) (alpha * 170));
+    }
+
+    /**
+     * 4 道盘旋升空的白色圣绷带光带（还原奈芙蒂斯常驻包帯意象）。
+     */
+    private void drawSpiralBandages(MatrixStack matrices, VertexConsumerProvider vcp,
+                                    float radius, float height, float timeSec, float alpha) {
+        if (radius <= 0.2f) return;
+        Matrix4f mat = matrices.peek().getPositionMatrix();
+        VertexConsumer vc = vcp.getBuffer(RenderLayer.getBeaconBeam(WHITE_TEX, true));
+
+        int strands = 4;
+        int steps = 36;
+        float bandHalfH = 0.34f;
+        int ai = (int) (alpha * 220);
+
+        for (int s = 0; s < strands; s++) {
+            float baseAngle = (float) (s * (Math.PI * 2.0 / strands)) + timeSec * 1.15f;
+            for (int i = 0; i < steps; i++) {
+                float f0 = (float) i / steps;
+                float f1 = (float) (i + 1) / steps;
+                float ang0 = baseAngle + f0 * (float) (Math.PI * 3.0);
+                float ang1 = baseAngle + f1 * (float) (Math.PI * 3.0);
+                float r0 = radius * (1.0f - f0 * 0.28f);
+                float r1 = radius * (1.0f - f1 * 0.28f);
+                float y0 = f0 * height;
+                float y1 = f1 * height;
+
+                float x0 = (float) Math.cos(ang0) * r0;
+                float z0 = (float) Math.sin(ang0) * r0;
+                float x1 = (float) Math.cos(ang1) * r1;
+                float z1 = (float) Math.sin(ang1) * r1;
+
+                // 双面丝带
+                putQuad(vc, mat, x0, y0 - bandHalfH, z0, x1, y1 - bandHalfH, z1, x1, y1 + bandHalfH, z1, x0, y0 + bandHalfH, z0, 248, 250, 255, ai);
+                putQuad(vc, mat, x0, y0 + bandHalfH, z0, x1, y1 + bandHalfH, z1, x1, y1 - bandHalfH, z1, x0, y0 - bandHalfH, z0, 248, 250, 255, ai);
+            }
+        }
+    }
+
+    private void drawFlatRing(MatrixStack matrices, VertexConsumerProvider vcp,
+                              float y, float radius, float width,
+                              float r, float g, float b, float a) {
+        Matrix4f mat = matrices.peek().getPositionMatrix();
+        VertexConsumer vc = vcp.getBuffer(RenderLayer.getBeaconBeam(WHITE_TEX, true));
+        int segs = 56;
+        float rIn = Math.max(0.05f, radius - width);
+        int ri = (int) (r * 255), gi = (int) (g * 255), bi = (int) (b * 255), ai = (int) (a * 255);
+
+        for (int i = 0; i < segs; i++) {
+            double a0 = (i / (double) segs) * Math.PI * 2.0;
+            double a1 = ((i + 1) / (double) segs) * Math.PI * 2.0;
+            float ox0 = (float) Math.cos(a0) * radius, oz0 = (float) Math.sin(a0) * radius;
+            float ix0 = (float) Math.cos(a0) * rIn, iz0 = (float) Math.sin(a0) * rIn;
+            float ox1 = (float) Math.cos(a1) * radius, oz1 = (float) Math.sin(a1) * radius;
+            float ix1 = (float) Math.cos(a1) * rIn, iz1 = (float) Math.sin(a1) * rIn;
+
+            putQuad(vc, mat, ox0, y, oz0, ox1, y, oz1, ix1, y, iz1, ix0, y, iz0, ri, gi, bi, ai);
+            putQuad(vc, mat, ix0, y, iz0, ix1, y, iz1, ox1, y, oz1, ox0, y, oz0, ri, gi, bi, ai);
+        }
+    }
+
+    private void drawPolygonOutline(MatrixStack matrices, VertexConsumerProvider vcp,
+                                    float radius, int sides, float angleOffset, float lineWidth,
+                                    float r, float g, float b, float a) {
+        Matrix4f mat = matrices.peek().getPositionMatrix();
+        VertexConsumer vc = vcp.getBuffer(RenderLayer.getBeaconBeam(WHITE_TEX, true));
+        int ri = (int) (r * 255), gi = (int) (g * 255), bi = (int) (b * 255), ai = (int) (a * 255);
+
+        for (int i = 0; i < sides; i++) {
+            double a0 = angleOffset + (i / (double) sides) * Math.PI * 2.0;
+            double a1 = angleOffset + ((i + 1) / (double) sides) * Math.PI * 2.0;
+            float x0 = (float) Math.cos(a0) * radius, z0 = (float) Math.sin(a0) * radius;
+            float x1 = (float) Math.cos(a1) * radius, z1 = (float) Math.sin(a1) * radius;
+
+            float dx = x1 - x0, dz = z1 - z0;
+            float len = (float) Math.sqrt(dx * dx + dz * dz);
+            if (len < 0.001f) continue;
+            float nx = -dz / len * (lineWidth * 0.5f);
+            float nz = dx / len * (lineWidth * 0.5f);
+
+            putQuad(vc, mat, x0 - nx, 0.02f, z0 - nz, x1 - nx, 0.02f, z1 - nz, x1 + nx, 0.02f, z1 + nz, x0 + nx, 0.02f, z0 + nz, ri, gi, bi, ai);
+            putQuad(vc, mat, x0 + nx, 0.02f, z0 + nz, x1 + nx, 0.02f, z1 + nz, x1 - nx, 0.02f, z1 - nz, x0 - nx, 0.02f, z0 - nz, ri, gi, bi, ai);
+        }
+    }
+
+    private void putTriAsQuad(VertexConsumer vc, Matrix4f mat, float[] p0, float[] p1, float[] p2,
+                              int r, int g, int b, int a) {
+        vc.vertex(mat, p0[0], p0[1], p0[2]).color(r, g, b, a).texture(0, 0).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(mat, p1[0], p1[1], p1[2]).color(r, g, b, a).texture(1, 0).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(mat, p2[0], p2[1], p2[2]).color(r, g, b, a).texture(0.5f, 1).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(mat, p2[0], p2[1], p2[2]).color(r, g, b, a).texture(0.5f, 1).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
+    }
+
+    private void putQuad(VertexConsumer vc, Matrix4f mat,
+                         float x0, float y0, float z0,
+                         float x1, float y1, float z1,
+                         float x2, float y2, float z2,
+                         float x3, float y3, float z3,
+                         int r, int g, int b, int a) {
+        vc.vertex(mat, x0, y0, z0).color(r, g, b, a).texture(0, 0).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(mat, x1, y1, z1).color(r, g, b, a).texture(1, 0).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(mat, x2, y2, z2).color(r, g, b, a).texture(1, 1).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(mat, x3, y3, z3).color(r, g, b, a).texture(0, 1).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
+    }
+
+    @Override
+    public Identifier getTexture(NephthysRitualEntity entity) {
+        return WHITE_TEX;
+    }
+}

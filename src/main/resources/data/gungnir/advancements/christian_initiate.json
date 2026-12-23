@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "item": "gungnir:christian_grimoire" },
+    "title": { "translate": "advancement.gungnir.christian_initiate.title", "color": "gold", "bold": true },
+    "description": { "translate": "advancement.gungnir.christian_initiate.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "background": "minecraft:textures/block/quartz_bricks.png"
+  },
+  "criteria": {
+    "has_book": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:christian_grimoire"] }] }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "SLS",
+    " G "
+  ],
+  "key": {
+    "G": { "item": "minecraft:gold_nugget" },
+    "S": { "item": "minecraft:stone" },
+    "L": { "item": "minecraft:lapis_lazuli" }
+  },
+  "result": {
+    "item": "gungnir:rune_stone",
+    "count": 2
+  }
+}

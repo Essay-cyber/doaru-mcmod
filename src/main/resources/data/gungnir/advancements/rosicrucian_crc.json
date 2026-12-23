@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:rosicrucian_sprengel",
+  "display": {
+    "icon": { "item": "gungnir:crc_rose_cross" },
+    "title": { "translate": "advancement.gungnir.rosicrucian_crc.title", "color": "red", "bold": true },
+    "description": { "translate": "advancement.gungnir.rosicrucian_crc.description", "color": "gold" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_crc": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:crc_rose_cross"] }] }
+    }
+  }
+}

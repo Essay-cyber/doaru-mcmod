@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:christian_initiate",
+  "display": {
+    "icon": { "item": "gungnir:cathedral_altar" },
+    "title": { "translate": "advancement.gungnir.cathedral_altar.title", "color": "yellow", "bold": true },
+    "description": { "translate": "advancement.gungnir.cathedral_altar.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_altar": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:cathedral_altar"] }] }
+    }
+  }
+}

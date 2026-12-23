@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "gungnir",
+  "version": "${version}",
+  "name": "魔法禁书目录：相位与魔道 (Toaru: Phases & Magic)",
+  "description": "《魔法禁书目录》多魔法体系与科学黑箱大型模组：涵盖北欧魔法（主神之枪/托尔/布伦希德/欧雷尔斯）、十字教（右方之火·伯利恒之星/神裂火织/自动书记）、黄金黎明（马瑟斯/亚雷斯塔·冲击之杖）、蔷薇十字（施普伦格尔/金斯福德/CRC）、希腊罗马魔神普洛塞庇娜、埃及魔神奈芙蒂斯及 A.A.A. 对魔术式驱动铠。",
+  "authors": [
+    "Othinus"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/gungnir/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.othinus.gungnir.GungnirMod"
+    ],
+    "client": [
+      "com.othinus.gungnir.GungnirClient"
+    ],
+    "jei_mod_plugin": [
+      "com.othinus.gungnir.compat.GungnirJeiPlugin"
+    ]
+  },
+  "mixins": [
+    "gungnir.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "jei": "*"
+  }
+}

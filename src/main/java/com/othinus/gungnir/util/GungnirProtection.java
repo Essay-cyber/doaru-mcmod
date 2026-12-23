@@ -1,0 +1,204 @@
+package com.othinus.gungnir.util;
+
+import com.othinus.gungnir.GungnirMod;
+import com.othinus.gungnir.entity.ThrownGungnirEntity;
+import com.othinus.gungnir.entity.WorldRiftEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.boss.dragon.EnderDragonPart;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.world.GameMode;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 主神之枪持有者保护与绝对抹杀核心工具。
+ */
+public final class GungnirProtection {
+
+    // 记录正在投掷主神之枪的玩家 UUID（投掷期间枪尚未回到手中，仍视作持有者）
+    private static final Map<UUID, Integer> ACTIVE_THROWERS = new ConcurrentHashMap<>();
+    // 记录曾经获得飞行权限的持有者 UUID，用于在失去主神之枪后准确回收飞行权限
+    private static final Set<UUID> GRANTED_FLIGHT_PLAYERS = ConcurrentHashMap.newKeySet();
+    // 普洛塞庇娜【春之女神】赐予的一次免疫死亡效果标记（适用于任意实体）
+    private static final Set<UUID> SPRING_DEATH_IMMUNITY = ConcurrentHashMap.newKeySet();
+
+    private GungnirProtection() {}
+
+    public static void grantSpringDeathImmunity(UUID uuid) {
+        if (uuid != null) SPRING_DEATH_IMMUNITY.add(uuid);
+    }
+
+    public static boolean consumeSpringDeathImmunity(UUID uuid) {
+        return uuid != null && SPRING_DEATH_IMMUNITY.remove(uuid);
+    }
+
+    public static void markThrower(UUID uuid) {
+        ACTIVE_THROWERS.merge(uuid, 1, Integer::sum);
+    }
+
+    public static void unmarkThrower(UUID uuid) {
+        ACTIVE_THROWERS.compute(uuid, (k, v) -> (v == null || v <= 1) ? null : v - 1);
+    }
+
+    public static void markFlightGranted(UUID uuid) {
+        GRANTED_FLIGHT_PLAYERS.add(uuid);
+    }
+
+    public static boolean hadFlightGranted(UUID uuid) {
+        return GRANTED_FLIGHT_PLAYERS.contains(uuid);
+    }
+
+    public static void clearFlightGranted(UUID uuid) {
+        GRANTED_FLIGHT_PLAYERS.remove(uuid);
+    }
+
+    /**
+     * 判断实体是否持有主神之枪（含背包、主副手、鼠标抓取槽，或正在投掷中）。
+     */
+    public static boolean hasGungnir(@Nullable Entity entity) {
+        if (!(entity instanceof PlayerEntity player)) {
+            return false;
+        }
+        // PlayerEntity 构造期间父类 LivingEntity.<init> 会调用 setHealth，此时 inventory 尚未初始化
+        if (player.getInventory() == null) {
+            return false;
+        }
+        if (player.getUuid() != null && ACTIVE_THROWERS.containsKey(player.getUuid())) {
+            return true;
+        }
+        if (isPerfectGodWeapon(player.getMainHandStack())
+                || isPerfectGodWeapon(player.getOffHandStack())) {
+            return true;
+        }
+        for (int i = 0; i < player.getInventory().size(); i++) {
+            if (isPerfectGodWeapon(player.getInventory().getStack(i))) {
+                return true;
+            }
+        }
+        if (player.currentScreenHandler != null) {
+            ItemStack cursor = player.currentScreenHandler.getCursorStack();
+            if (cursor != null && isPerfectGodWeapon(cursor)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean isPerfectGodWeapon(ItemStack stack) {
+        return stack.isOf(GungnirMod.GUNGNIR_ITEM)
+                || stack.isOf(GungnirMod.STYX_TORCH_ITEM)
+                || stack.isOf(GungnirMod.NEPHTHYS_BANDAGE_ITEM);
+    }
+
+    /**
+     * 判断目标是否为完美魔神自身的特效/掉落物实体，避免误删。
+     */
+    public static boolean isProtectedEntity(@Nullable Entity entity) {
+        if (entity == null) return true;
+        if (entity instanceof ThrownGungnirEntity
+                || entity instanceof WorldRiftEntity
+                || entity instanceof com.othinus.gungnir.entity.ProserpinaRitualEntity
+                || entity instanceof com.othinus.gungnir.entity.NephthysWaterBladeEntity
+                || entity instanceof com.othinus.gungnir.entity.NephthysRitualEntity) {
+            return true;
+        }
+        if (entity instanceof ItemEntity itemEntity && isPerfectGodWeapon(itemEntity.getStack())) {
+            return true;
+        }
+        return hasGungnir(entity);
+    }
+
+    /**
+     * 绝对抹杀任意目标实体（包括创造模式玩家、末影龙、无敌实体等）。
+     * 规则：对任何持有主神之枪的玩家绝对无效！
+     */
+    public static boolean obliterate(@Nullable Entity target, @Nullable Entity attacker) {
+        if (target == null || target.getWorld().isClient()) {
+            return false;
+        }
+        if (target instanceof EnderDragonPart part) {
+            target = part.owner;
+        }
+        if (target == attacker || isProtectedEntity(target)) {
+            return false;
+        }
+
+        ServerWorld world = (ServerWorld) target.getWorld();
+        DamageSource source = world.getDamageSources().outOfWorld();
+        if (attacker instanceof PlayerEntity playerAttacker) {
+            source = world.getDamageSources().playerAttack(playerAttacker);
+        } else if (attacker instanceof LivingEntity livingAttacker) {
+            source = world.getDamageSources().mobAttack(livingAttacker);
+        }
+
+        if (target instanceof ServerPlayerEntity targetPlayer) {
+            // 即使是创造模式/旁观模式玩家，也强制绕过无敌直接击杀
+            GameMode prevMode = targetPlayer.interactionManager.getGameMode();
+            boolean wasInvuln = targetPlayer.getAbilities().invulnerable;
+            targetPlayer.getAbilities().invulnerable = false;
+            targetPlayer.setInvulnerable(false);
+            targetPlayer.hurtTime = 0;
+            targetPlayer.timeUntilRegen = 0;
+            targetPlayer.setAbsorptionAmount(0.0F);
+            // 先尝试正常造成无穷大伤害以触发死亡消息和统计
+            targetPlayer.damage(world.getDamageSources().outOfWorld(), Float.POSITIVE_INFINITY);
+            if (targetPlayer.isAlive()) {
+                targetPlayer.setHealth(0.0F);
+                targetPlayer.onDeath(source);
+            }
+            if (prevMode == GameMode.CREATIVE || prevMode == GameMode.SPECTATOR) {
+                targetPlayer.getAbilities().invulnerable = wasInvuln;
+                targetPlayer.sendAbilitiesUpdate();
+            }
+            return true;
+        }
+
+        if (target instanceof LivingEntity living) {
+            living.setInvulnerable(false);
+            living.hurtTime = 0;
+            living.timeUntilRegen = 0;
+            living.setAbsorptionAmount(0.0F);
+            living.damage(source, Float.POSITIVE_INFINITY);
+            if (living.isAlive()) {
+                living.setHealth(0.0F);
+                living.onDeath(source);
+            }
+            if (living.isAlive()) {
+                living.remove(Entity.RemovalReason.KILLED);
+            }
+            return true;
+        }
+
+        // 非生物实体（盔甲架、末影水晶、矿车、船等）直接抹除
+        target.discard();
+        return true;
+    }
+
+    /**
+     * 安全将主神之枪归还到玩家手中（优先主手或空槽，背包满则在玩家位置生成无敌不消失的掉落物）。
+     */
+    public static void returnSpearToPlayer(PlayerEntity player, ItemStack stack) {
+        if (stack.isEmpty()) {
+            stack = new ItemStack(GungnirMod.GUNGNIR_ITEM);
+        }
+        if (player.getMainHandStack().isEmpty()) {
+            player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, stack);
+        } else if (!player.getInventory().insertStack(stack)) {
+            ItemEntity drop = player.dropItem(stack, false);
+            if (drop != null) {
+                drop.setPickupDelay(0);
+                drop.setInvulnerable(true);
+            }
+        }
+    }
+}

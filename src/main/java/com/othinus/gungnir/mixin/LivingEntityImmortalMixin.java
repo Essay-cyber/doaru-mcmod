@@ -1,0 +1,137 @@
+package com.othinus.gungnir.mixin;
+
+import com.othinus.gungnir.item.AaaArmorItem;
+import com.othinus.gungnir.magic.HalfMagicGodHelper;
+import com.othinus.gungnir.magic.PlayerMagicData;
+import com.othinus.gungnir.magic.SaintSystem;
+import com.othinus.gungnir.magic.TranscendentHelper;
+import com.othinus.gungnir.util.GungnirProtection;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.damage.DamageTypes;
+import net.minecraft.world.World;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/**
+ * 拦截所有针对主神之枪持有者的伤害、/kill 指令、虚空致死与扣血操作。
+ */
+@Mixin(LivingEntity.class)
+public abstract class LivingEntityImmortalMixin extends Entity {
+
+    @Shadow
+    public abstract float getMaxHealth();
+
+    @Shadow
+    public abstract void setHealth(float health);
+
+    protected LivingEntityImmortalMixin(EntityType<?> type, World world) {
+        super(type, world);
+    }
+
+    @ModifyVariable(method = "damage", at = @At("HEAD"), argsOnly = true)
+    private float gungnir$tierAndSaintDefenseReduction(float amount) {
+        // 半步魔神免疫 90% 普通伤害，但对【A.A.A. 对魔术式驱动铠】的穿透武装毫无防御力！
+        if (HalfMagicGodHelper.isHalfMagicGod(this)) {
+            return HalfMagicGodHelper.isAaaPiercingDamage() ? amount : (amount * 0.1f);
+        }
+        // 各魔法境界与圣人体质对应阶梯防御减伤（彻底告别高攻低防）
+        if ((Object) this instanceof net.minecraft.server.network.ServerPlayerEntity sp) {
+            PlayerMagicData.State st = PlayerMagicData.get(sp.getUuid());
+            float mult = switch (st.norseTier) {
+                case PlayerMagicData.TIER_RUNE_MAGE -> 0.85f;        // 15% 魔力护盾减伤
+                case PlayerMagicData.TIER_YGGDRASIL_PRIEST -> 0.65f; // 35% 魔力护盾减伤
+                case PlayerMagicData.TIER_HALF_MAGIC_GOD -> 0.25f;
+                default -> 1.0f;
+            };
+            if (st.saintType != SaintSystem.SaintType.NONE) {
+                mult *= SaintSystem.isStigmaActive(sp.getUuid()) ? 0.35f : 0.65f;
+            }
+            return amount * mult;
+        }
+        return amount;
+    }
+
+    @Inject(method = "damage", at = @At("HEAD"), cancellable = true)
+    private void gungnir$preventAllDamage(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+        if (GungnirProtection.hasGungnir(this)) {
+            cir.setReturnValue(false);
+            return;
+        }
+        // 普洛塞庇娜【春之女神】赐予的一次免疫死亡效果：受到致死伤害时消耗标记并满血复活！
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (!self.getWorld().isClient() && amount >= self.getHealth() + self.getAbsorptionAmount()) {
+            if (GungnirProtection.consumeSpringDeathImmunity(self.getUuid())) {
+                self.setHealth(self.getMaxHealth());
+                self.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                        net.minecraft.entity.effect.StatusEffects.RESISTANCE, 60, 4));
+                self.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                        net.minecraft.entity.effect.StatusEffects.REGENERATION, 80, 2));
+                if (self.getWorld() instanceof net.minecraft.server.world.ServerWorld sw) {
+                    sw.spawnParticles(net.minecraft.particle.ParticleTypes.TOTEM_OF_UNDYING,
+                            self.getX(), self.getY() + 1.0, self.getZ(), 40, 0.7, 1.0, 0.7, 0.2);
+                    sw.playSound(null, self.getX(), self.getY(), self.getZ(),
+                            net.minecraft.sound.SoundEvents.ITEM_TOTEM_USE, net.minecraft.sound.SoundCategory.PLAYERS, 1.2f, 1.1f);
+                }
+                cir.setReturnValue(false);
+                return;
+            }
+        }
+        // 蔷薇十字顶级超绝者（金斯福德 / CRC）近乎无穷防御：
+        // 免疫一切常规/低阶伤害，仅同等位阶强者（亚雷斯塔、马瑟斯、右方之火、欧雷尔斯、蔷薇十字）与魔神可伤！
+        if (TranscendentHelper.hasApexRosicrucianDefense(this)) {
+            if (!TranscendentHelper.canAttackerHarmApexRosicrucian(source.getAttacker())) {
+                cir.setReturnValue(false);
+                return;
+            }
+        }
+        // 穿戴对魔术式驱动铠时，免疫高速飞行撞墙与高空摔落伤害
+        if (AaaArmorItem.isWearingAaa((LivingEntity) (Object) this)
+                && (source.isOf(DamageTypes.FLY_INTO_WALL) || source.isOf(DamageTypes.FALL))) {
+            cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "kill", at = @At("HEAD"), cancellable = true)
+    private void gungnir$preventKillCommand(CallbackInfo ci) {
+        if (GungnirProtection.hasGungnir(this)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "setHealth", at = @At("HEAD"), cancellable = true)
+    private void gungnir$preventZeroHealth(float health, CallbackInfo ci) {
+        if (health < this.getMaxHealth() && GungnirProtection.hasGungnir(this)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "isDead", at = @At("HEAD"), cancellable = true)
+    private void gungnir$neverDead(CallbackInfoReturnable<Boolean> cir) {
+        if (GungnirProtection.hasGungnir(this)) {
+            cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "isAlive", at = @At("HEAD"), cancellable = true)
+    private void gungnir$alwaysAlive(CallbackInfoReturnable<Boolean> cir) {
+        if (GungnirProtection.hasGungnir(this)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "onDeath", at = @At("HEAD"), cancellable = true)
+    private void gungnir$preventDeath(DamageSource damageSource, CallbackInfo ci) {
+        if (GungnirProtection.hasGungnir(this)) {
+            this.setHealth(this.getMaxHealth());
+            ci.cancel();
+        }
+    }
+}

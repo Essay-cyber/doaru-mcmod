@@ -1,0 +1,249 @@
+{
+  "credit": "Blasting Rod - Official Twisted Silver Lotus-Bud 3D Model",
+  "textures": {
+    "rod": "gungnir:item/blasting_rod_3d",
+    "particle": "gungnir:item/blasting_rod_3d"
+  },
+  "elements": [
+    {
+      "name": "tip_bottom",
+      "from": [7.7, -8.0, 7.7],
+      "to": [8.3, -4.0, 8.3],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 16], "texture": "#rod"},
+        "east": {"uv": [0, 0, 4, 16], "texture": "#rod"},
+        "south": {"uv": [0, 0, 4, 16], "texture": "#rod"},
+        "west": {"uv": [0, 0, 4, 16], "texture": "#rod"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#rod"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "shaft_lower",
+      "from": [7.5, -4.0, 7.5],
+      "to": [8.5, 8.5, 8.5],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 16], "texture": "#rod"},
+        "east": {"uv": [0, 0, 4, 16], "texture": "#rod"},
+        "south": {"uv": [0, 0, 4, 16], "texture": "#rod"},
+        "west": {"uv": [0, 0, 4, 16], "texture": "#rod"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#rod"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "shaft_bend_right",
+      "from": [7.6, 8.2, 7.5],
+      "to": [8.6, 12.2, 8.5],
+      "rotation": {"angle": -22.5, "axis": "z", "origin": [8.0, 8.5, 8.0]},
+      "faces": {
+        "north": {"uv": [0, 0, 4, 12], "texture": "#rod"},
+        "east": {"uv": [0, 0, 4, 12], "texture": "#rod"},
+        "south": {"uv": [0, 0, 4, 12], "texture": "#rod"},
+        "west": {"uv": [0, 0, 4, 12], "texture": "#rod"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#rod"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "shaft_bend_left",
+      "from": [8.6, 11.4, 7.5],
+      "to": [9.6, 16.6, 8.5],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [9.2, 11.8, 8.0]},
+      "faces": {
+        "north": {"uv": [0, 0, 4, 14], "texture": "#rod"},
+        "east": {"uv": [0, 0, 4, 14], "texture": "#rod"},
+        "south": {"uv": [0, 0, 4, 14], "texture": "#rod"},
+        "west": {"uv": [0, 0, 4, 14], "texture": "#rod"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#rod"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "shaft_bend_back",
+      "from": [6.8, 15.8, 7.5],
+      "to": [7.8, 20.4, 8.5],
+      "rotation": {"angle": -22.5, "axis": "z", "origin": [7.2, 16.2, 8.0]},
+      "faces": {
+        "north": {"uv": [0, 0, 4, 12], "texture": "#rod"},
+        "east": {"uv": [0, 0, 4, 12], "texture": "#rod"},
+        "south": {"uv": [0, 0, 4, 12], "texture": "#rod"},
+        "west": {"uv": [0, 0, 4, 12], "texture": "#rod"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#rod"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "head_neck",
+      "from": [7.35, 19.6, 7.35],
+      "to": [8.65, 21.6, 8.65],
+      "faces": {
+        "north": {"uv": [4, 0, 8, 8], "texture": "#rod"},
+        "east": {"uv": [4, 0, 8, 8], "texture": "#rod"},
+        "south": {"uv": [4, 0, 8, 8], "texture": "#rod"},
+        "west": {"uv": [4, 0, 8, 8], "texture": "#rod"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#rod"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "cyan_core_main",
+      "from": [6.3, 21.8, 6.3],
+      "to": [9.7, 27.6, 9.7],
+      "rotation": {"angle": 45, "axis": "y", "origin": [8.0, 24.5, 8.0]},
+      "faces": {
+        "north": {"uv": [8, 0, 16, 8], "texture": "#rod"},
+        "east": {"uv": [8, 0, 16, 8], "texture": "#rod"},
+        "south": {"uv": [8, 0, 16, 8], "texture": "#rod"},
+        "west": {"uv": [8, 0, 16, 8], "texture": "#rod"},
+        "up": {"uv": [8, 0, 16, 8], "texture": "#rod"},
+        "down": {"uv": [8, 0, 16, 8], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "cyan_core_top",
+      "from": [7.0, 27.4, 7.0],
+      "to": [9.0, 29.4, 9.0],
+      "faces": {
+        "north": {"uv": [8, 0, 16, 8], "texture": "#rod"},
+        "east": {"uv": [8, 0, 16, 8], "texture": "#rod"},
+        "south": {"uv": [8, 0, 16, 8], "texture": "#rod"},
+        "west": {"uv": [8, 0, 16, 8], "texture": "#rod"},
+        "up": {"uv": [8, 0, 16, 8], "texture": "#rod"},
+        "down": {"uv": [8, 0, 16, 8], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "petal_outer_e",
+      "from": [9.6, 20.6, 7.3],
+      "to": [10.6, 26.8, 8.7],
+      "rotation": {"angle": -22.5, "axis": "z", "origin": [8.0, 21.0, 8.0]},
+      "faces": {
+        "north": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "east": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "south": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "west": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#rod"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "petal_outer_w",
+      "from": [5.4, 20.6, 7.3],
+      "to": [6.4, 26.8, 8.7],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [8.0, 21.0, 8.0]},
+      "faces": {
+        "north": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "east": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "south": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "west": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#rod"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "petal_outer_n",
+      "from": [7.3, 20.6, 5.4],
+      "to": [8.7, 26.8, 6.4],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [8.0, 21.0, 8.0]},
+      "faces": {
+        "north": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "east": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "south": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "west": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#rod"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "petal_outer_s",
+      "from": [7.3, 20.6, 9.6],
+      "to": [8.7, 26.8, 10.6],
+      "rotation": {"angle": 22.5, "axis": "x", "origin": [8.0, 21.0, 8.0]},
+      "faces": {
+        "north": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "east": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "south": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "west": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#rod"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "petal_inner_e",
+      "from": [9.4, 25.0, 7.45],
+      "to": [10.3, 30.8, 8.55],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [9.8, 25.2, 8.0]},
+      "faces": {
+        "north": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "east": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "south": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "west": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#rod"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "petal_inner_w",
+      "from": [5.7, 25.0, 7.45],
+      "to": [6.6, 30.8, 8.55],
+      "rotation": {"angle": -22.5, "axis": "z", "origin": [6.2, 25.2, 8.0]},
+      "faces": {
+        "north": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "east": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "south": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "west": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#rod"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "petal_inner_n",
+      "from": [7.45, 25.0, 5.7],
+      "to": [8.55, 30.8, 6.6],
+      "rotation": {"angle": 22.5, "axis": "x", "origin": [8.0, 25.2, 6.2]},
+      "faces": {
+        "north": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "east": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "south": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "west": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#rod"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "petal_inner_s",
+      "from": [7.45, 25.0, 9.4],
+      "to": [8.55, 30.8, 10.3],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [8.0, 25.2, 9.8]},
+      "faces": {
+        "north": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "east": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "south": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "west": {"uv": [4, 0, 8, 16], "texture": "#rod"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#rod"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#rod"}
+      }
+    },
+    {
+      "name": "crown_spire",
+      "from": [7.65, 29.5, 7.65],
+      "to": [8.35, 32.0, 8.35],
+      "faces": {
+        "north": {"uv": [4, 0, 8, 8], "texture": "#rod"},
+        "east": {"uv": [4, 0, 8, 8], "texture": "#rod"},
+        "south": {"uv": [4, 0, 8, 8], "texture": "#rod"},
+        "west": {"uv": [4, 0, 8, 8], "texture": "#rod"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#rod"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#rod"}
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 3.8, 1.0], "scale": [0.92, 0.96, 0.92]},
+    "thirdperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, 3.8, 1.0], "scale": [0.92, 0.96, 0.92]},
+    "firstperson_righthand": {"rotation": [-12, 12, 4], "translation": [1.5, 2.5, 0.5], "scale": [0.76, 0.8, 0.76]},
+    "gui": {"rotation": [0, 0, -45], "translation": [-1.8, -2.0, 0], "scale": [0.46, 0.46, 0.46]},
+    "ground": {"rotation": [0, 0, 45], "translation": [0, 2.8, 0], "scale": [0.45, 0.45, 0.45]}
+  }
+}

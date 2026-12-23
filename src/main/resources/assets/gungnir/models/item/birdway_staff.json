@@ -1,0 +1,54 @@
+{
+  "credit": "Birdway Staff - Sword and Cup 3D Staff",
+  "textures": {
+    "staff": "gungnir:item/birdway_staff_3d",
+    "particle": "gungnir:item/birdway_staff_3d"
+  },
+  "elements": [
+    {
+      "name": "shaft",
+      "from": [7.45, -2.5, 7.45],
+      "to": [8.55, 19.0, 8.55],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 16], "texture": "#staff"},
+        "east": {"uv": [0, 0, 4, 16], "texture": "#staff"},
+        "south": {"uv": [0, 0, 4, 16], "texture": "#staff"},
+        "west": {"uv": [0, 0, 4, 16], "texture": "#staff"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#staff"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#staff"}
+      }
+    },
+    {
+      "name": "cup_crown",
+      "from": [6.5, 19.0, 6.5],
+      "to": [9.5, 21.2, 9.5],
+      "faces": {
+        "north": {"uv": [8, 0, 16, 8], "texture": "#staff"},
+        "east": {"uv": [8, 0, 16, 8], "texture": "#staff"},
+        "south": {"uv": [8, 0, 16, 8], "texture": "#staff"},
+        "west": {"uv": [8, 0, 16, 8], "texture": "#staff"},
+        "up": {"uv": [8, 0, 16, 8], "texture": "#staff"},
+        "down": {"uv": [8, 0, 16, 8], "texture": "#staff"}
+      }
+    },
+    {
+      "name": "crimson_gem",
+      "from": [7.1, 21.2, 7.1],
+      "to": [8.9, 23.6, 8.9],
+      "rotation": {"angle": 45, "axis": "y", "origin": [8.0, 22.0, 8.0]},
+      "faces": {
+        "north": {"uv": [8, 8, 16, 16], "texture": "#staff"},
+        "east": {"uv": [8, 8, 16, 16], "texture": "#staff"},
+        "south": {"uv": [8, 8, 16, 16], "texture": "#staff"},
+        "west": {"uv": [8, 8, 16, 16], "texture": "#staff"},
+        "up": {"uv": [8, 8, 16, 16], "texture": "#staff"},
+        "down": {"uv": [8, 8, 16, 16], "texture": "#staff"}
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 3.5, 1.0], "scale": [0.95, 0.95, 0.95]},
+    "firstperson_righthand": {"rotation": [-12, 12, 4], "translation": [1.5, 2.5, 0.5], "scale": [0.8, 0.8, 0.8]},
+    "gui": {"rotation": [0, 0, -45], "translation": [-1.8, -1.8, 0], "scale": [0.58, 0.58, 0.58]}
+  }
+}

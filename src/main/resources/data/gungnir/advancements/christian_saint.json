@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:cathedral_altar",
+  "display": {
+    "icon": { "item": "gungnir:shichiten_shichitou" },
+    "title": { "translate": "advancement.gungnir.christian_saint.title", "color": "gold", "bold": true },
+    "description": { "translate": "advancement.gungnir.christian_saint.description" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_blade": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:shichiten_shichitou"] }] }
+    }
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "credit": "Lotus Wand - 3D Silver Staff Model",
+  "textures": {
+    "wand": "gungnir:item/lotus_wand_3d",
+    "particle": "gungnir:item/lotus_wand_3d"
+  },
+  "elements": [
+    {
+      "name": "shaft",
+      "from": [7.45, -2.0, 7.45],
+      "to": [8.55, 18.0, 8.55],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 16], "texture": "#wand"},
+        "east": {"uv": [0, 0, 4, 16], "texture": "#wand"},
+        "south": {"uv": [0, 0, 4, 16], "texture": "#wand"},
+        "west": {"uv": [0, 0, 4, 16], "texture": "#wand"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#wand"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#wand"}
+      }
+    },
+    {
+      "name": "lotus_core",
+      "from": [7.0, 18.2, 7.0],
+      "to": [9.0, 21.0, 9.0],
+      "faces": {
+        "north": {"uv": [8, 0, 16, 8], "texture": "#wand"},
+        "east": {"uv": [8, 0, 16, 8], "texture": "#wand"},
+        "south": {"uv": [8, 0, 16, 8], "texture": "#wand"},
+        "west": {"uv": [8, 0, 16, 8], "texture": "#wand"},
+        "up": {"uv": [8, 0, 16, 8], "texture": "#wand"},
+        "down": {"uv": [8, 0, 16, 8], "texture": "#wand"}
+      }
+    },
+    {
+      "name": "petal_n",
+      "from": [7.2, 17.6, 5.6],
+      "to": [8.8, 22.0, 6.7],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [8.0, 18.0, 8.0]},
+      "faces": {
+        "north": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "east": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "south": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "west": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#wand"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#wand"}
+      }
+    },
+    {
+      "name": "petal_s",
+      "from": [7.2, 17.6, 9.3],
+      "to": [8.8, 22.0, 10.4],
+      "rotation": {"angle": 22.5, "axis": "x", "origin": [8.0, 18.0, 8.0]},
+      "faces": {
+        "north": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "east": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "south": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "west": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#wand"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#wand"}
+      }
+    },
+    {
+      "name": "petal_e",
+      "from": [9.3, 17.6, 7.2],
+      "to": [10.4, 22.0, 8.8],
+      "rotation": {"angle": -22.5, "axis": "z", "origin": [8.0, 18.0, 8.0]},
+      "faces": {
+        "north": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "east": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "south": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "west": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#wand"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#wand"}
+      }
+    },
+    {
+      "name": "petal_w",
+      "from": [5.6, 17.6, 7.2],
+      "to": [6.7, 22.0, 8.8],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [8.0, 18.0, 8.0]},
+      "faces": {
+        "north": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "east": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "south": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "west": {"uv": [4, 0, 8, 12], "texture": "#wand"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#wand"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#wand"}
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 3.0, 1.0],
+      "scale": [0.9, 0.9, 0.9]
+    },
+    "firstperson_righthand": {
+      "rotation": [-12, 10, 4],
+      "translation": [1.5, 2.5, 0.5],
+      "scale": [0.75, 0.75, 0.75]
+    },
+    "gui": {
+      "rotation": [0, 0, -45],
+      "translation": [-1.5, -1.5, 0],
+      "scale": [0.62, 0.62, 0.62]
+    }
+  }
+}

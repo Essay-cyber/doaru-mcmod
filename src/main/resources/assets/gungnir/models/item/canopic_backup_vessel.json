@@ -1,0 +1,164 @@
+{
+  "credit": "Toaru: Phases & Magic - Canopic Backup Vessel 3D Model",
+  "texture_size": [256, 256],
+  "textures": {
+    "0": "gungnir:item/canopic_backup_vessel_3d",
+    "particle": "gungnir:item/canopic_backup_vessel_3d"
+  },
+  "elements": [
+    {
+      "name": "vessel_base",
+      "from": [5.2, 0.5, 5.2],
+      "to": [10.8, 2.5, 10.8],
+      "faces": {
+        "north": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "east":  {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "south": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "west":  {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "up":    {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "down":  {"uv": [8, 0, 12, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "vessel_lower_body",
+      "from": [4.6, 2.5, 4.6],
+      "to": [11.4, 7.5, 11.4],
+      "faces": {
+        "north": {"uv": [0, 0, 6, 6], "texture": "#0"},
+        "east":  {"uv": [0, 0, 6, 6], "texture": "#0"},
+        "south": {"uv": [0, 0, 6, 6], "texture": "#0"},
+        "west":  {"uv": [0, 0, 6, 6], "texture": "#0"},
+        "up":    {"uv": [0, 0, 6, 6], "texture": "#0"},
+        "down":  {"uv": [0, 0, 6, 6], "texture": "#0"}
+      }
+    },
+    {
+      "name": "vessel_shoulder",
+      "from": [4.0, 7.5, 4.0],
+      "to": [12.0, 11.5, 12.0],
+      "faces": {
+        "north": {"uv": [0, 6, 8, 12], "texture": "#0"},
+        "east":  {"uv": [0, 6, 8, 12], "texture": "#0"},
+        "south": {"uv": [0, 6, 8, 12], "texture": "#0"},
+        "west":  {"uv": [0, 6, 8, 12], "texture": "#0"},
+        "up":    {"uv": [0, 6, 8, 12], "texture": "#0"},
+        "down":  {"uv": [0, 6, 8, 12], "texture": "#0"}
+      }
+    },
+    {
+      "name": "gold_neck_ring",
+      "from": [4.8, 11.5, 4.8],
+      "to": [11.2, 13.0, 11.2],
+      "faces": {
+        "north": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "east":  {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "south": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "west":  {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "up":    {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "down":  {"uv": [8, 0, 12, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "jackal_lid_head",
+      "from": [5.5, 13.0, 5.5],
+      "to": [10.5, 16.5, 10.5],
+      "faces": {
+        "north": {"uv": [8, 4, 14, 10], "texture": "#0"},
+        "east":  {"uv": [8, 4, 14, 10], "texture": "#0"},
+        "south": {"uv": [8, 4, 14, 10], "texture": "#0"},
+        "west":  {"uv": [8, 4, 14, 10], "texture": "#0"},
+        "up":    {"uv": [8, 4, 14, 10], "texture": "#0"},
+        "down":  {"uv": [8, 4, 14, 10], "texture": "#0"}
+      }
+    },
+    {
+      "name": "jackal_ear_left",
+      "from": [5.6, 16.5, 7.2],
+      "to": [7.0, 20.5, 8.8],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [6.3, 16.5, 8]},
+      "faces": {
+        "north": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "east":  {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "south": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "west":  {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "up":    {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "down":  {"uv": [8, 0, 12, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "jackal_ear_right",
+      "from": [9.0, 16.5, 7.2],
+      "to": [10.4, 20.5, 8.8],
+      "rotation": {"angle": -22.5, "axis": "z", "origin": [9.7, 16.5, 8]},
+      "faces": {
+        "north": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "east":  {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "south": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "west":  {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "up":    {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "down":  {"uv": [8, 0, 12, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "seal_gem_front",
+      "from": [6.7, 8.2, 3.3],
+      "to": [9.3, 10.8, 4.2],
+      "faces": {
+        "north": {"uv": [8, 10, 14, 16], "texture": "#0"},
+        "east":  {"uv": [8, 10, 14, 16], "texture": "#0"},
+        "south": {"uv": [8, 10, 14, 16], "texture": "#0"},
+        "west":  {"uv": [8, 10, 14, 16], "texture": "#0"},
+        "up":    {"uv": [8, 10, 14, 16], "texture": "#0"},
+        "down":  {"uv": [8, 10, 14, 16], "texture": "#0"}
+      }
+    },
+    {
+      "name": "seal_gem_back",
+      "from": [6.7, 8.2, 11.8],
+      "to": [9.3, 10.8, 12.7],
+      "faces": {
+        "north": {"uv": [8, 10, 14, 16], "texture": "#0"},
+        "east":  {"uv": [8, 10, 14, 16], "texture": "#0"},
+        "south": {"uv": [8, 10, 14, 16], "texture": "#0"},
+        "west":  {"uv": [8, 10, 14, 16], "texture": "#0"},
+        "up":    {"uv": [8, 10, 14, 16], "texture": "#0"},
+        "down":  {"uv": [8, 10, 14, 16], "texture": "#0"}
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [10, 0, 0],
+      "translation": [0, 1.5, 0.5],
+      "scale": [0.52, 0.52, 0.52]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [10, 0, 0],
+      "translation": [0, 1.5, 0.5],
+      "scale": [0.52, 0.52, 0.52]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -20, 5],
+      "translation": [1.5, 1.5, 0],
+      "scale": [0.50, 0.50, 0.50]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 20, -5],
+      "translation": [1.5, 1.5, 0],
+      "scale": [0.50, 0.50, 0.50]
+    },
+    "ground": {
+      "translation": [0, 3.0, 0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "gui": {
+      "rotation": [20, 35, 0],
+      "translation": [0, -1.2, 0],
+      "scale": [0.66, 0.66, 0.66]
+    },
+    "fixed": {
+      "translation": [0, -1.0, 0],
+      "scale": [0.65, 0.65, 0.65]
+    }
+  }
+}

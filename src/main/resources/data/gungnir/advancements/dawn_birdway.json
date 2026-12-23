@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:golden_temple",
+  "display": {
+    "icon": { "item": "gungnir:birdway_staff" },
+    "title": { "translate": "advancement.gungnir.dawn_birdway.title", "color": "red", "bold": true },
+    "description": { "translate": "advancement.gungnir.dawn_birdway.description" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_staff": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:birdway_staff"] }] }
+    }
+  }
+}

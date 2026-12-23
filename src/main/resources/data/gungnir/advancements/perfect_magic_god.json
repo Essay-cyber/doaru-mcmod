@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:half_magic_god",
+  "display": {
+    "icon": { "item": "gungnir:gungnir" },
+    "title": { "translate": "advancement.gungnir.perfect_magic_god.title", "color": "gold", "bold": true },
+    "description": { "translate": "advancement.gungnir.perfect_magic_god.description", "color": "light_purple" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_gungnir": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:gungnir"] }] }
+    }
+  }
+}

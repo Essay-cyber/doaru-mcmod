@@ -1,0 +1,158 @@
+{
+  "credit": "Shichiten Shichitou - 3D Odachi Model",
+  "textures": {
+    "blade": "gungnir:item/shichiten_3d",
+    "particle": "gungnir:item/shichiten_3d"
+  },
+  "elements": [
+    {
+      "name": "pommel",
+      "from": [7.35, -4.0, 7.25],
+      "to": [8.65, -3.0, 8.75],
+      "faces": {
+        "north": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "east": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "south": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "west": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "up": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "down": {"uv": [0, 12, 4, 16], "texture": "#blade"}
+      }
+    },
+    {
+      "name": "grip",
+      "from": [7.45, -3.0, 7.35],
+      "to": [8.55, 5.5, 8.65],
+      "faces": {
+        "north": {"uv": [4, 8, 8, 16], "texture": "#blade"},
+        "east": {"uv": [4, 8, 8, 16], "texture": "#blade"},
+        "south": {"uv": [4, 8, 8, 16], "texture": "#blade"},
+        "west": {"uv": [4, 8, 8, 16], "texture": "#blade"},
+        "up": {"uv": [4, 8, 8, 12], "texture": "#blade"},
+        "down": {"uv": [4, 8, 8, 12], "texture": "#blade"}
+      }
+    },
+    {
+      "name": "tsuba_guard",
+      "from": [6.3, 5.5, 6.1],
+      "to": [9.7, 6.2, 9.9],
+      "faces": {
+        "north": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "east": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "south": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "west": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "up": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "down": {"uv": [0, 12, 4, 16], "texture": "#blade"}
+      }
+    },
+    {
+      "name": "habaki_collar",
+      "from": [7.5, 6.2, 7.25],
+      "to": [8.5, 7.5, 8.75],
+      "faces": {
+        "north": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "east": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "south": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "west": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "up": {"uv": [0, 12, 4, 16], "texture": "#blade"},
+        "down": {"uv": [0, 12, 4, 16], "texture": "#blade"}
+      }
+    },
+    {
+      "name": "blade_seg1",
+      "from": [7.7, 7.5, 7.15],
+      "to": [8.3, 14.0, 8.85],
+      "faces": {
+        "north": {"uv": [8, 0, 12, 16], "texture": "#blade"},
+        "east": {"uv": [8, 0, 16, 16], "texture": "#blade"},
+        "south": {"uv": [8, 0, 12, 16], "texture": "#blade"},
+        "west": {"uv": [8, 0, 16, 16], "texture": "#blade"},
+        "up": {"uv": [8, 0, 12, 4], "texture": "#blade"},
+        "down": {"uv": [8, 0, 12, 4], "texture": "#blade"}
+      }
+    },
+    {
+      "name": "blade_seg2",
+      "from": [7.72, 14.0, 7.35],
+      "to": [8.28, 20.5, 9.0],
+      "faces": {
+        "north": {"uv": [8, 0, 12, 16], "texture": "#blade"},
+        "east": {"uv": [8, 0, 16, 16], "texture": "#blade"},
+        "south": {"uv": [8, 0, 12, 16], "texture": "#blade"},
+        "west": {"uv": [8, 0, 16, 16], "texture": "#blade"},
+        "up": {"uv": [8, 0, 12, 4], "texture": "#blade"},
+        "down": {"uv": [8, 0, 12, 4], "texture": "#blade"}
+      }
+    },
+    {
+      "name": "blade_seg3",
+      "from": [7.76, 20.5, 7.65],
+      "to": [8.24, 26.5, 9.2],
+      "faces": {
+        "north": {"uv": [8, 0, 12, 16], "texture": "#blade"},
+        "east": {"uv": [8, 0, 16, 16], "texture": "#blade"},
+        "south": {"uv": [8, 0, 12, 16], "texture": "#blade"},
+        "west": {"uv": [8, 0, 16, 16], "texture": "#blade"},
+        "up": {"uv": [8, 0, 12, 4], "texture": "#blade"},
+        "down": {"uv": [8, 0, 12, 4], "texture": "#blade"}
+      }
+    },
+    {
+      "name": "blade_seg4",
+      "from": [7.8, 26.5, 8.05],
+      "to": [8.2, 30.2, 9.45],
+      "faces": {
+        "north": {"uv": [12, 0, 16, 12], "texture": "#blade"},
+        "east": {"uv": [8, 0, 16, 12], "texture": "#blade"},
+        "south": {"uv": [12, 0, 16, 12], "texture": "#blade"},
+        "west": {"uv": [8, 0, 16, 12], "texture": "#blade"},
+        "up": {"uv": [12, 0, 16, 4], "texture": "#blade"},
+        "down": {"uv": [12, 0, 16, 4], "texture": "#blade"}
+      }
+    },
+    {
+      "name": "blade_tip",
+      "from": [7.86, 30.2, 8.45],
+      "to": [8.14, 32.0, 9.55],
+      "faces": {
+        "north": {"uv": [12, 0, 16, 8], "texture": "#blade"},
+        "east": {"uv": [12, 0, 16, 8], "texture": "#blade"},
+        "south": {"uv": [12, 0, 16, 8], "texture": "#blade"},
+        "west": {"uv": [12, 0, 16, 8], "texture": "#blade"},
+        "up": {"uv": [12, 0, 16, 4], "texture": "#blade"},
+        "down": {"uv": [12, 0, 16, 4], "texture": "#blade"}
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 4.5, 1.2],
+      "scale": [0.95, 1.12, 0.95]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 4.5, 1.2],
+      "scale": [0.95, 1.12, 0.95]
+    },
+    "firstperson_righthand": {
+      "rotation": [-12, 12, 4],
+      "translation": [1.5, 3.0, 0.5],
+      "scale": [0.75, 0.85, 0.75]
+    },
+    "firstperson_lefthand": {
+      "rotation": [-12, 12, 4],
+      "translation": [1.5, 3.0, 0.5],
+      "scale": [0.75, 0.85, 0.75]
+    },
+    "gui": {
+      "rotation": [0, 90, -45],
+      "translation": [-2.2, -2.5, 0],
+      "scale": [0.46, 0.46, 0.46]
+    },
+    "ground": {
+      "rotation": [0, 0, 45],
+      "translation": [0, 3.0, 0],
+      "scale": [0.45, 0.45, 0.45]
+    }
+  }
+}

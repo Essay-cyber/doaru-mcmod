@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "IRI",
+    " I "
+  ],
+  "key": {
+    "I": { "item": "minecraft:blue_ice" },
+    "R": { "item": "gungnir:rune_stone" }
+  },
+  "result": {
+    "item": "gungnir:rune_frost_tablet",
+    "count": 1
+  }
+}

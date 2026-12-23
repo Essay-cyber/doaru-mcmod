@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:nephthys_god",
+  "display": {
+    "icon": { "item": "gungnir:canopic_backup_vessel" },
+    "title": { "translate": "advancement.gungnir.nephthys_canopic.title", "color": "gold", "bold": true },
+    "description": { "translate": "advancement.gungnir.nephthys_canopic.description", "color": "aqua" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_canopic": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:canopic_backup_vessel"] }] }
+    }
+  }
+}
