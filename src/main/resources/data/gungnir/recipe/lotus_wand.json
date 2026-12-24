@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " QA",
+    " GQ",
+    "I  "
+  ],
+  "key": {
+    "Q": "minecraft:quartz",
+    "A": "minecraft:amethyst_shard",
+    "G": "minecraft:gold_ingot",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "gungnir:lotus_wand",
+    "count": 1
+  }
+}

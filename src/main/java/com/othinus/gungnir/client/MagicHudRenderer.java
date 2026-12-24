@@ -6,6 +6,7 @@ import com.othinus.gungnir.magic.SaintSystem;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.item.ItemStack;
 
 /**
@@ -63,7 +64,7 @@ public final class MagicHudRenderer {
         HudRenderCallback.EVENT.register(MagicHudRenderer::render);
     }
 
-    private static void render(DrawContext ctx, float tickDelta) {
+    private static void render(DrawContext ctx, RenderTickCounter tickCounter) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;
 

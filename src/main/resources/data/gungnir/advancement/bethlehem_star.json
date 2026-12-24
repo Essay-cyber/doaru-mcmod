@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:gods_right_seat",
+  "display": {
+    "icon": { "id": "gungnir:fiamma_holy_right_core" },
+    "title": { "translate": "advancement.gungnir.bethlehem_star.title", "color": "red", "bold": true },
+    "description": { "translate": "advancement.gungnir.bethlehem_star.description", "color": "gold" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_fiamma": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:fiamma_holy_right_core"] }] }
+    }
+  }
+}

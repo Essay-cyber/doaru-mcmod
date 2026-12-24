@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "DRD",
+    " C "
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "D": "minecraft:diamond",
+    "R": "gungnir:rune_stone"
+  },
+  "result": {
+    "id": "gungnir:rune_thunder_tablet",
+    "count": 1
+  }
+}

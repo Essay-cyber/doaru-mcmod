@@ -14,6 +14,7 @@ import com.othinus.gungnir.entity.WorldRiftEntity;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.RotationAxis;
@@ -181,7 +182,7 @@ public final class ScreenFx {
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(roll));
     }
 
-    private static void renderFlash(DrawContext ctx, float tickDelta) {
+    private static void renderFlash(DrawContext ctx, RenderTickCounter tickCounter) {
         if (flash <= 0.01f) return;
         int w = ctx.getScaledWindowWidth();
         int h = ctx.getScaledWindowHeight();

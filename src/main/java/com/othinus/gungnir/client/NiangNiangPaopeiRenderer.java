@@ -18,17 +18,32 @@ import org.joml.Matrix4f;
  * - 外层环绕独立发光方形小相位「框（枠）」；
  * - 内置 6 种差异化 3D 东方仙人武具（青龙刀 / 仙剑 / 混天金环 / 方天画戟 / 仙家神枪 / 紫金锤）。
  */
-public class NiangNiangPaopeiRenderer extends EntityRenderer<NiangNiangPaopeiEntity> {
+public class NiangNiangPaopeiRenderer extends EntityRenderer<NiangNiangPaopeiEntity, EntityHolderRenderState<NiangNiangPaopeiEntity>> {
 
-    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
 
     public NiangNiangPaopeiRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
     }
 
     @Override
-    public void render(NiangNiangPaopeiEntity entity, float yaw, float tickDelta, MatrixStack matrices,
-                       VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<NiangNiangPaopeiEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(NiangNiangPaopeiEntity entity, EntityHolderRenderState<NiangNiangPaopeiEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<NiangNiangPaopeiEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        NiangNiangPaopeiEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float age = entity.getPaopeiAge() + tickDelta;
         float fade = age > NiangNiangPaopeiEntity.MAX_LIFETIME - 6
                 ? Math.max(0.0f, (NiangNiangPaopeiEntity.MAX_LIFETIME - age) / 6.0f)
@@ -68,7 +83,7 @@ public class NiangNiangPaopeiRenderer extends EntityRenderer<NiangNiangPaopeiEnt
         }
 
         matrices.pop();
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
     /** 绘制独立小相位「框（枠）」：4 条边框构成发光立面方框 */
@@ -158,17 +173,16 @@ public class NiangNiangPaopeiRenderer extends EntityRenderer<NiangNiangPaopeiEnt
         int gi = (int) (MathHelper.clamp(g, 0, 1) * 255);
         int bi = (int) (MathHelper.clamp(b, 0, 1) * 255);
         int ai = (int) (MathHelper.clamp(a, 0, 1) * 255);
-        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
-        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
-        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
-        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
+        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
+        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
+        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
+        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
     }
 
-    @Override
     public Identifier getTexture(NiangNiangPaopeiEntity entity) {
         return WHITE_TEX;
     }

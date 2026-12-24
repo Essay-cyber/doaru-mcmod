@@ -24,7 +24,7 @@ public final class ModSounds {
     private ModSounds() {}
 
     private static SoundEvent register(String name) {
-        Identifier id = new Identifier(GungnirMod.MOD_ID, name);
+        Identifier id = Identifier.of(GungnirMod.MOD_ID, name);
         return Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id));
     }
 

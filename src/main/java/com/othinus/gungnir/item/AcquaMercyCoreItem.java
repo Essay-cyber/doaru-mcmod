@@ -5,7 +5,7 @@ import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -21,7 +21,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -44,16 +44,16 @@ public class AcquaMercyCoreItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) return TypedActionResult.success(stack);
+        if (world.isClient()) return ActionResult.SUCCESS;
         ServerPlayerEntity sp = (ServerPlayerEntity) user;
         if (sp.isSneaking()) {
             castMercyOfMary(sp);
         } else {
             castHydroTorrent(sp);
         }
-        return TypedActionResult.success(stack);
+        return ActionResult.SUCCESS;
     }
 
     public void castHydroTorrent(ServerPlayerEntity sp) {
@@ -78,12 +78,12 @@ public class AcquaMercyCoreItem extends Item {
                 if (e instanceof LivingEntity living && hit.add(living) && !GungnirProtection.hasGungnir(living)) {
                     living.extinguish();
                     living.hurtTime = 0;
-                    living.damage(sw.getDamageSources().magic(), 82.0f);
+                    living.damage(sw, sw.getDamageSources().magic(), 82.0f);
                     living.addVelocity(dir.x * 1.9, 0.75, dir.z * 1.9);
                 }
             }
         }
-        sp.getItemCooldownManager().set(this, 34);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 34);
     }
 
     public void castMercyOfMary(ServerPlayerEntity sp) {
@@ -112,7 +112,7 @@ public class AcquaMercyCoreItem extends Item {
         }
         sp.sendMessage(RainbowTextUtil.flowing("✟ 圣母的慈悲 ✟",
                 RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this, 90);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 90);
     }
 
     @Override
@@ -121,7 +121,7 @@ public class AcquaMercyCoreItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(Text.literal("罗马正教暗部 · 神之右席「后方之水 (Acqua)」").formatted(Formatting.AQUA));
         tooltip.add(Text.literal("右键 / [Z]：高压水龙卷冲击，24 格贯穿击飞 (82 伤害，耗魔 90)").formatted(Formatting.GOLD));
         tooltip.add(Text.literal("潜行+右键 / [Shift+Z]：「圣母的慈悲」满血净化一切负面/圣人反噬并剥离敌方增益 (耗魔 115)").formatted(Formatting.GREEN));

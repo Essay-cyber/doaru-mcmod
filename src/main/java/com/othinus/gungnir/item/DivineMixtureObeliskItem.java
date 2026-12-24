@@ -3,7 +3,7 @@ package com.othinus.gungnir.item;
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LightningEntity;
@@ -21,7 +21,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -41,7 +41,7 @@ public class DivineMixtureObeliskItem extends Item {
     public static final int[] OBELISK_PALETTE = {0xFECA57, 0xFF9F43, 0xFFF200, 0x74B9FF};
 
     public DivineMixtureObeliskItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
     }
 
     @Override
@@ -50,13 +50,13 @@ public class DivineMixtureObeliskItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) {
-            return TypedActionResult.success(stack);
+            return ActionResult.SUCCESS;
         }
-        if (sp.getItemCooldownManager().isCoolingDown(this)) {
-            return TypedActionResult.fail(stack);
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
+            return ActionResult.FAIL;
         }
 
         ServerWorld sw = sp.getServerWorld();
@@ -65,8 +65,8 @@ public class DivineMixtureObeliskItem extends Item {
         } else {
             castRaZeusBeam(sw, sp);
         }
-        sp.getItemCooldownManager().set(this, 18);
-        return TypedActionResult.success(stack);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 18);
+        return ActionResult.SUCCESS;
     }
 
     /**
@@ -82,7 +82,7 @@ public class DivineMixtureObeliskItem extends Item {
         for (int i = 0; i < 6; i++) {
             double ox = (i == 0) ? 0 : (world.random.nextDouble() - 0.5) * 14.0;
             double oz = (i == 0) ? 0 : (world.random.nextDouble() - 0.5) * 14.0;
-            LightningEntity bolt = EntityType.LIGHTNING_BOLT.create(world);
+            LightningEntity bolt = EntityType.LIGHTNING_BOLT.create(world, net.minecraft.entity.SpawnReason.TRIGGERED);
             if (bolt != null) {
                 bolt.refreshPositionAfterTeleport(targetPos.x + ox, targetPos.y, targetPos.z + oz);
                 bolt.setCosmetic(true);
@@ -109,13 +109,13 @@ public class DivineMixtureObeliskItem extends Item {
      * 「黄金爆发 (Golden Burst)」：清除全部负面/束缚状态并引爆 20 格炽金长发冲击波。
      */
     private void castGoldenBurst(ServerWorld world, ServerPlayerEntity sp) {
-        List<StatusEffect> harmful = new ArrayList<>();
+        List<net.minecraft.registry.entry.RegistryEntry<StatusEffect>> harmful = new ArrayList<>();
         for (StatusEffectInstance inst : sp.getStatusEffects()) {
-            if (!inst.getEffectType().isBeneficial()) {
+            if (!inst.getEffectType().value().isBeneficial()) {
                 harmful.add(inst.getEffectType());
             }
         }
-        for (StatusEffect eff : harmful) {
+        for (net.minecraft.registry.entry.RegistryEntry<StatusEffect> eff : harmful) {
             sp.removeStatusEffect(eff);
         }
 
@@ -139,7 +139,7 @@ public class DivineMixtureObeliskItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.rainbow("✦ 神威混淆 · 拉-宙斯 ✦", 1.3f, true));
         tooltip.add(Text.literal("右键：分叉熔融光束 | 潜行+右键：黄金爆发").formatted(Formatting.GOLD));
     }

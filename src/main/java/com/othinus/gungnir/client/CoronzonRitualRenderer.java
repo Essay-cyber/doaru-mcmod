@@ -20,9 +20,9 @@ import org.joml.Matrix4f;
  * - MODE_ADIKALIKA (1)：
  *   · 直径 60 格血红-漆黑四臂女神灭绝法阵 + 高空猩红天环 + 55t 血海崩塌冲击波！
  */
-public class CoronzonRitualRenderer extends EntityRenderer<CoronzonRitualEntity> {
+public class CoronzonRitualRenderer extends EntityRenderer<CoronzonRitualEntity, EntityHolderRenderState<CoronzonRitualEntity>> {
 
-    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
 
     // 卡巴拉生命之树 10 质点相对坐标 (x, y) —— 从王冠(Kether)到王国(Malkuth)
     private static final float[][] SEPHIROTH = {
@@ -43,8 +43,23 @@ public class CoronzonRitualRenderer extends EntityRenderer<CoronzonRitualEntity>
     }
 
     @Override
-    public void render(CoronzonRitualEntity entity, float yaw, float tickDelta, MatrixStack matrices,
-                       VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<CoronzonRitualEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(CoronzonRitualEntity entity, EntityHolderRenderState<CoronzonRitualEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<CoronzonRitualEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        CoronzonRitualEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float age = entity.getRitualAge() + tickDelta;
         int mode = entity.getRitualMode();
         float t = age / 20.0f;
@@ -63,7 +78,7 @@ public class CoronzonRitualRenderer extends EntityRenderer<CoronzonRitualEntity>
         }
         matrices.pop();
 
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
     private void renderFlamingSword(CoronzonRitualEntity entity, float age, float t, float alpha,
@@ -300,13 +315,12 @@ public class CoronzonRitualRenderer extends EntityRenderer<CoronzonRitualEntity>
                          float x2, float y2, float z2,
                          float x3, float y3, float z3,
                          int r, int g, int b, int a) {
-        vc.vertex(mat, x0, y0, z0).color(r, g, b, a).texture(0, 0).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x1, y1, z1).color(r, g, b, a).texture(1, 0).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x2, y2, z2).color(r, g, b, a).texture(1, 1).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x3, y3, z3).color(r, g, b, a).texture(0, 1).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(mat, x0, y0, z0).color(r, g, b, a).texture(0, 0).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x1, y1, z1).color(r, g, b, a).texture(1, 0).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x2, y2, z2).color(r, g, b, a).texture(1, 1).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x3, y3, z3).color(r, g, b, a).texture(0, 1).overlay(0).light(0xF000F0).normal(0, 1, 0);
     }
 
-    @Override
     public Identifier getTexture(CoronzonRitualEntity entity) {
         return WHITE_TEX;
     }

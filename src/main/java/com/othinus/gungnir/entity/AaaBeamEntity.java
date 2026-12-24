@@ -25,7 +25,6 @@ public class AaaBeamEntity extends Entity {
     public AaaBeamEntity(EntityType<? extends AaaBeamEntity> type, World world) {
         super(type, world);
         this.noClip = true;
-        this.ignoreCameraFrustum = true;
     }
 
     public AaaBeamEntity(World world, Vec3d start, Vec3d end) {
@@ -37,11 +36,11 @@ public class AaaBeamEntity extends Entity {
     }
 
     @Override
-    protected void initDataTracker() {
-        this.dataTracker.startTracking(END_X, 0.0f);
-        this.dataTracker.startTracking(END_Y, 0.0f);
-        this.dataTracker.startTracking(END_Z, 0.0f);
-        this.dataTracker.startTracking(AGE, 0);
+    protected void initDataTracker(DataTracker.Builder builder) {
+        builder.add(END_X, 0.0f);
+        builder.add(END_Y, 0.0f);
+        builder.add(END_Z, 0.0f);
+        builder.add(AGE, 0);
     }
 
     public Vec3d getEndPos() {
@@ -84,5 +83,10 @@ public class AaaBeamEntity extends Entity {
         nbt.putFloat("EndY", this.dataTracker.get(END_Y));
         nbt.putFloat("EndZ", this.dataTracker.get(END_Z));
         nbt.putInt("Age", getBeamAge());
+    }
+
+    @Override
+    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+        return false;
     }
 }

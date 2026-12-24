@@ -7,7 +7,7 @@ import com.othinus.gungnir.magic.HalfMagicGodHelper;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -24,8 +24,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
+import net.minecraft.util.ActionResult;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -59,7 +59,7 @@ public class MathersGrimoireItem extends Item {
     private static final Map<UUID, Integer> ELEMENT_RESONANCE_MASK = new ConcurrentHashMap<>();
 
     public MathersGrimoireItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
     }
 
     @Override
@@ -73,30 +73,30 @@ public class MathersGrimoireItem extends Item {
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack) {
+    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 72000;
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (world.isClient()) {
             if (!user.isSneaking()) user.setCurrentHand(hand);
-            return TypedActionResult.consume(stack);
+            return ActionResult.CONSUME;
         }
         ServerPlayerEntity sp = (ServerPlayerEntity) user;
         if (sp.isSneaking()) {
             cycleFourWeaponAndGuard(sp);
-            return TypedActionResult.success(stack);
+            return ActionResult.SUCCESS;
         }
         sp.setCurrentHand(hand);
-        return TypedActionResult.consume(stack);
+        return ActionResult.CONSUME;
     }
 
     @Override
     public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
         if (!(user instanceof ServerPlayerEntity sp)) return;
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         if (used == 10) {
             sp.sendMessage(RainbowTextUtil.flowing("✡ 布莱斯路的秘宝 · 构筑中 ✡",
                     RainbowTextUtil.GOD_GOLD_PALETTE, 1.4f, true, false), true);
@@ -108,13 +108,15 @@ public class MathersGrimoireItem extends Item {
     }
 
     @Override
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return;
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return false;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return false;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         if (used < CHARGE_TICKS) {
             castActiveFourWeapon(sp);
         }
+    
+        return true;
     }
 
     /**
@@ -155,7 +157,7 @@ public class MathersGrimoireItem extends Item {
      * [Z] / 短按：施放当前激活象征武器的满威能术式，并叠加「卡巴拉四元素共鸣」！
      */
     public void castActiveFourWeapon(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         if (!PlayerMagicData.consumeMana(sp, 125f)) return;
 
         ServerWorld sw = sp.getServerWorld();
@@ -230,14 +232,14 @@ public class MathersGrimoireItem extends Item {
                     RainbowTextUtil.GOD_GOLD_PALETTE, 1.2f, false, false), true);
         }
 
-        sp.getItemCooldownManager().set(this, 30);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 30);
     }
 
     /**
      * [N] 终极大招 / 手持长按 2.5 秒：「布莱斯路的秘宝 · 四元素大融合与阿布拉梅林绝灭阵」！
      */
     public void castBlytheRoadUltimate(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         if (!PlayerMagicData.consumeMana(sp, 360f)) return;
 
         ServerWorld sw = sp.getServerWorld();
@@ -249,7 +251,7 @@ public class MathersGrimoireItem extends Item {
         MathersRitualEntity.spawn(sw, sp, target);
 
         sp.sendMessage(RainbowTextUtil.rainbow("✡ 布莱斯路的秘宝 ✡", 1.6f, true), true);
-        sp.getItemCooldownManager().set(this, 180);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 180);
     }
 
     private static int damageArea(ServerWorld sw, ServerPlayerEntity sp, Vec3d center, double r, float dmg,
@@ -273,7 +275,7 @@ public class MathersGrimoireItem extends Item {
         com.othinus.gungnir.magic.TranscendentHelper.beginTranscendentPiercing();
         HalfMagicGodHelper.beginAaaPiercingDamage();
         try {
-            living.damage(sw.getDamageSources().outOfWorld(), dmg);
+            living.damage(sw, sw.getDamageSources().outOfWorld(), dmg);
         } finally {
             HalfMagicGodHelper.endAaaPiercingDamage();
             com.othinus.gungnir.magic.TranscendentHelper.endTranscendentPiercing();
@@ -286,7 +288,7 @@ public class MathersGrimoireItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.flowing("✡ 10°=1□ 至圣者 · 创始者马瑟斯 ✡", RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false));
         tooltip.add(Text.literal("短按 / [Z]：四象秘仪 | 潜行：切换火/水/风/土象征").formatted(Formatting.AQUA));
         tooltip.add(Text.literal("[N] / 长按右键：布莱斯路的秘宝").formatted(Formatting.GOLD));

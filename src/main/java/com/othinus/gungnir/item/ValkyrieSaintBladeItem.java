@@ -8,7 +8,7 @@ import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.magic.SaintSystem;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
@@ -25,7 +25,7 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -41,21 +41,8 @@ import java.util.List;
  */
 public class ValkyrieSaintBladeItem extends Item {
 
-    private final Multimap<EntityAttribute, EntityAttributeModifier> modifiers;
-
     public ValkyrieSaintBladeItem() {
-        super(new Settings().maxCount(1).fireproof().rarity(Rarity.EPIC));
-        ImmutableMultimap.Builder<EntityAttribute, EntityAttributeModifier> b = ImmutableMultimap.builder();
-        b.put(EntityAttributes.GENERIC_ATTACK_DAMAGE,
-                new EntityAttributeModifier(ATTACK_DAMAGE_MODIFIER_ID, "Valkyrie Saint Blade", 22.0, EntityAttributeModifier.Operation.ADDITION));
-        b.put(EntityAttributes.GENERIC_ATTACK_SPEED,
-                new EntityAttributeModifier(ATTACK_SPEED_MODIFIER_ID, "Valkyrie Saint Speed", -2.1, EntityAttributeModifier.Operation.ADDITION));
-        this.modifiers = b.build();
-    }
-
-    @Override
-    public Multimap<EntityAttribute, EntityAttributeModifier> getAttributeModifiers(EquipmentSlot slot) {
-        return slot == EquipmentSlot.MAINHAND ? this.modifiers : super.getAttributeModifiers(slot);
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).fireproof().rarity(Rarity.EPIC).attributeModifiers(com.othinus.gungnir.GungnirMod.weaponModifiers(22.0, -2.1)));
     }
 
     @Override
@@ -69,11 +56,11 @@ public class ValkyrieSaintBladeItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (!world.isClient() && user instanceof ServerPlayerEntity sp) {
             if (!PlayerMagicData.consumeMana(sp, 45f)) {
-                return TypedActionResult.fail(stack);
+                return ActionResult.FAIL;
             }
             ServerWorld sw = sp.getServerWorld();
             boolean stigma = SaintSystem.isStigmaActive(sp.getUuid());
@@ -92,18 +79,18 @@ public class ValkyrieSaintBladeItem extends Item {
                 for (Entity e : sw.getOtherEntities(sp, box)) {
                     if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                         living.hurtTime = 0;
-                        living.damage(sw.getDamageSources().playerAttack(sp), dmg);
+                        living.damage(sw, sw.getDamageSources().playerAttack(sp), dmg);
                     }
                 }
             }
             sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_THROW, SoundCategory.PLAYERS, 2.0f, stigma ? 0.85f : 1.1f);
-            sp.getItemCooldownManager().set(this, stigma ? 12 : 24);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), stigma ? 12 : 24);
         }
-        return TypedActionResult.success(stack, world.isClient());
+        return ActionResult.SUCCESS;
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.shimmer("「布伦希德·艾克特贝尔 — 兼具圣人与女武神双重灵格之巨剑」", RainbowTextUtil.GOD_GOLD_PALETTE, 1.0f, false));
         tooltip.add(Text.literal("§e【左键】§f22 点圣人巨剑重斩"));
         tooltip.add(Text.literal("§b【右键·消耗45魔力】§f斩出 24 格超音速真空斩击波（圣人崩坏状态下伤害翻倍！）"));

@@ -3,8 +3,9 @@ package com.othinus.gungnir.item;
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.entity.CoronzonRitualEntity;
 import com.othinus.gungnir.util.GungnirProtection;
+import com.othinus.gungnir.util.NbtUtil;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -22,8 +23,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
+import net.minecraft.util.ActionResult;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -49,7 +50,7 @@ public class CoronzonFlamingSwordItem extends Item {
     public static final int[] ICE_HAIL_PALETTE = {0x74B9FF, 0xE8F8FF, 0x00D2D3, 0xA4B0BE};
 
     public CoronzonFlamingSwordItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
     }
 
     @Override
@@ -71,23 +72,23 @@ public class CoronzonFlamingSwordItem extends Item {
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack) {
+    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 72000;
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (user.getItemCooldownManager().isCoolingDown(this)) {
-            return TypedActionResult.fail(stack);
+        if (user.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
+            return ActionResult.FAIL;
         }
         user.setCurrentHand(hand);
-        return TypedActionResult.consume(stack);
+        return ActionResult.CONSUME;
     }
 
     @Override
     public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
 
         if (world.isClient()) {
             if (used > 12 && used < CHARGE_TICKS && used % 2 == 0) {
@@ -107,7 +108,7 @@ public class CoronzonFlamingSwordItem extends Item {
                 }
             } else if (used >= CHARGE_TICKS) {
                 if (user instanceof PlayerEntity p) {
-                    p.getItemCooldownManager().set(this, 35);
+                    p.getItemCooldownManager().set(this.getDefaultStack(), 35);
                 }
                 user.clearActiveItem();
             }
@@ -123,7 +124,7 @@ public class CoronzonFlamingSwordItem extends Item {
 
         if (used >= CHARGE_TICKS) {
             sp.clearActiveItem();
-            sp.getItemCooldownManager().set(this, 35);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 35);
             ServerWorld sw = sp.getServerWorld();
             Vec3d look = sp.getRotationVec(1.0f).normalize();
             CoronzonRitualEntity.spawnFlamingSword(sw, sp, sp.getPos(), look);
@@ -135,11 +136,11 @@ public class CoronzonFlamingSwordItem extends Item {
     }
 
     @Override
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return;
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return false;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return false;
 
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         if (used <= 15) {
             ServerWorld sw = sp.getServerWorld();
             if (sp.isSneaking()) {
@@ -147,8 +148,10 @@ public class CoronzonFlamingSwordItem extends Item {
             } else {
                 castEnochianCall(sw, sp, stack);
             }
-            sp.getItemCooldownManager().set(this, 10);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 10);
         }
+    
+        return true;
     }
 
     /**
@@ -159,9 +162,8 @@ public class CoronzonFlamingSwordItem extends Item {
      * 3: 第十八召唤文（火中之地）
      */
     private void castEnochianCall(ServerWorld world, ServerPlayerEntity sp, ItemStack stack) {
-        NbtCompound nbt = stack.getOrCreateNbt();
-        int idx = nbt.getInt(CALL_INDEX_KEY) % 4;
-        nbt.putInt(CALL_INDEX_KEY, (idx + 1) % 4);
+        int idx = NbtUtil.getInt(stack, CALL_INDEX_KEY) % 4;
+        NbtUtil.putInt(stack, CALL_INDEX_KEY, (idx + 1) % 4);
 
         Vec3d eye = sp.getEyePos();
         Vec3d look = sp.getRotationVec(1.0f).normalize();
@@ -252,7 +254,7 @@ public class CoronzonFlamingSwordItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.rainbow("✦ 第十重天 ZAX · 大恶魔科隆尊 ✦", 1.3f, true));
         tooltip.add(Text.literal("短按右键：以诺召唤文 | 潜行+右键：达嚫迦梨迦").formatted(Formatting.YELLOW));
         tooltip.add(Text.literal("长按右键 5 秒：Magick: FLAMING_SWORD").formatted(Formatting.RED));

@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:cathedral_altar",
+  "display": {
+    "icon": { "id": "gungnir:johns_pen_grimoire" },
+    "title": { "translate": "advancement.gungnir.johns_pen.title", "color": "aqua", "bold": true },
+    "description": { "translate": "advancement.gungnir.johns_pen.description" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_pen": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:johns_pen_grimoire"] }] }
+    }
+  }
+}

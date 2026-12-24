@@ -6,7 +6,7 @@ import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.magic.TranscendentHelper;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -23,8 +23,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
+import net.minecraft.util.ActionResult;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -46,7 +46,7 @@ public class SprengelRoseStaffItem extends Item {
     private static final int CHARGE_TICKS = 50;
 
     public SprengelRoseStaffItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
     }
 
     @Override
@@ -60,30 +60,30 @@ public class SprengelRoseStaffItem extends Item {
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack) {
+    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 72000;
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (world.isClient()) {
             if (!user.isSneaking()) user.setCurrentHand(hand);
-            return TypedActionResult.consume(stack);
+            return ActionResult.CONSUME;
         }
         ServerPlayerEntity sp = (ServerPlayerEntity) user;
         if (sp.isSneaking()) {
             castGravityAndCoin(sp);
-            return TypedActionResult.success(stack);
+            return ActionResult.SUCCESS;
         }
         sp.setCurrentHand(hand);
-        return TypedActionResult.consume(stack);
+        return ActionResult.CONSUME;
     }
 
     @Override
     public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
         if (!(user instanceof ServerPlayerEntity sp)) return;
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         if (used >= CHARGE_TICKS) {
             sp.clearActiveItem();
             castMortalDisillusion(sp);
@@ -91,17 +91,19 @@ public class SprengelRoseStaffItem extends Item {
     }
 
     @Override
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return;
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return false;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return false;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         if (used < CHARGE_TICKS) {
             castStructureBreaker(sp);
         }
+    
+        return true;
     }
 
     public void castStructureBreaker(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         if (!PlayerMagicData.consumeMana(sp, 120f)) return;
         ServerWorld sw = sp.getServerWorld();
 
@@ -125,11 +127,11 @@ public class SprengelRoseStaffItem extends Item {
             }
         }
         sp.sendMessage(RainbowTextUtil.flowing("✿ 构造杀手 ✿", RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this, 28);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 28);
     }
 
     public void castGravityAndCoin(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         if (!PlayerMagicData.consumeMana(sp, 130f)) return;
         ServerWorld sw = sp.getServerWorld();
 
@@ -153,11 +155,11 @@ public class SprengelRoseStaffItem extends Item {
             }
         }
         sp.sendMessage(RainbowTextUtil.flowing("✿ 重力杀手 · 黑之卵 ✿", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this, 60);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 60);
     }
 
     public void castMortalDisillusion(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         if (!PlayerMagicData.consumeMana(sp, 320f)) return;
         ServerWorld sw = sp.getServerWorld();
 
@@ -177,7 +179,7 @@ public class SprengelRoseStaffItem extends Item {
             }
         }
         sp.sendMessage(RainbowTextUtil.rainbow("✿ 幻灭致死 ✿", 1.6f, true), true);
-        sp.getItemCooldownManager().set(this, 140);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 140);
     }
 
     @Override
@@ -186,7 +188,7 @@ public class SprengelRoseStaffItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(Text.literal("✿ 蔷薇十字 · 安娜·施普伦格尔 ✿").formatted(Formatting.RED));
         tooltip.add(Text.literal("短按 / [Z]：构造杀手 | 潜行：重力杀手 · 黑之卵").formatted(Formatting.GOLD));
         tooltip.add(Text.literal("[N] / 长按右键：幻灭致死").formatted(Formatting.LIGHT_PURPLE));

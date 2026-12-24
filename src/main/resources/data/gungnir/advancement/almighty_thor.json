@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:yggdrasil_altar",
+  "display": {
+    "icon": { "id": "gungnir:almighty_thor_core" },
+    "title": { "translate": "advancement.gungnir.almighty_thor.title", "color": "aqua", "bold": true },
+    "description": { "translate": "advancement.gungnir.almighty_thor.description" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_thor": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:almighty_thor_core"] }] }
+    }
+  }
+}

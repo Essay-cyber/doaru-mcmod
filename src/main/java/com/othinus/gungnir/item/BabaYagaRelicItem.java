@@ -5,7 +5,7 @@ import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -21,7 +21,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -41,13 +41,13 @@ public class BabaYagaRelicItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) return TypedActionResult.success(stack);
+        if (world.isClient()) return ActionResult.SUCCESS;
 
         ServerPlayerEntity sp = (ServerPlayerEntity) user;
         castWaterOfLife(sp);
-        return TypedActionResult.success(stack);
+        return ActionResult.SUCCESS;
     }
 
     public void castWaterOfLife(ServerPlayerEntity sp) {
@@ -72,15 +72,15 @@ public class BabaYagaRelicItem extends Item {
         for (Entity e : sw.getOtherEntities(sp, box)) {
             if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                 living.hurtTime = 0;
-                float dmg = living.isUndead() ? 65.0f : 32.0f;
-                living.damage(sw.getDamageSources().magic(), dmg);
+                float dmg = living.getType().isIn(net.minecraft.registry.tag.EntityTypeTags.UNDEAD) ? 65.0f : 32.0f;
+                living.damage(sw, sw.getDamageSources().magic(), dmg);
                 Vec3d push = living.getPos().subtract(sp.getPos()).normalize().multiply(1.6);
                 living.addVelocity(push.x, 0.5, push.z);
             }
         }
         sp.sendMessage(RainbowTextUtil.flowing("✟ 生命之水 ✟",
                 RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.2f, true, false), true);
-        sp.getItemCooldownManager().set(this, 80);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 80);
     }
 
     @Override
@@ -89,7 +89,7 @@ public class BabaYagaRelicItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(Text.literal("俄罗斯成教 · 歼灭白书 · 瓦西里莎秘仪灵装").formatted(Formatting.AQUA));
         tooltip.add(Text.literal("右键 / [Z]：汲取「生命之水」瞬间回复 18 血 + 再生/护盾，并除魔震退周围敌人 (耗魔 85)").formatted(Formatting.GOLD));
         tooltip.add(Text.literal("※ 对亡灵生物造成双倍除魔重创 | 可装入「魔导核心匣」[K]").formatted(Formatting.GRAY));

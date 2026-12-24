@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PGP",
+    "PAP",
+    "PGP"
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "G": "minecraft:gold_nugget",
+    "A": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "gungnir:minor_arcana_deck",
+    "count": 1
+  }
+}

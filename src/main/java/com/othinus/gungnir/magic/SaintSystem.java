@@ -48,10 +48,10 @@ public final class SaintSystem {
     public static final int STIGMA_DURATION_TICKS = 240; // 12 秒圣人崩坏解放
     public static final int STIGMA_COOLDOWN_TICKS = 400; // 20 秒冷却
 
-    private static final UUID SAINT_HEALTH_UUID = UUID.fromString("8a1e2f30-7c4b-4a5d-9e6f-112233445501");
-    private static final UUID SAINT_DAMAGE_UUID = UUID.fromString("8a1e2f30-7c4b-4a5d-9e6f-112233445502");
-    private static final UUID SAINT_ARMOR_UUID = UUID.fromString("8a1e2f30-7c4b-4a5d-9e6f-112233445503");
-    private static final UUID SAINT_TOUGHNESS_UUID = UUID.fromString("8a1e2f30-7c4b-4a5d-9e6f-112233445504");
+    private static final net.minecraft.util.Identifier SAINT_HEALTH_ID = net.minecraft.util.Identifier.of("gungnir", "saint_health");
+    private static final net.minecraft.util.Identifier SAINT_DAMAGE_ID = net.minecraft.util.Identifier.of("gungnir", "saint_damage");
+    private static final net.minecraft.util.Identifier SAINT_ARMOR_ID = net.minecraft.util.Identifier.of("gungnir", "saint_armor");
+    private static final net.minecraft.util.Identifier SAINT_TOUGHNESS_ID = net.minecraft.util.Identifier.of("gungnir", "saint_toughness");
 
     private static final Map<UUID, Integer> STIGMA_ACTIVE_TICKS = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> STIGMA_COOLDOWN_UNTIL = new ConcurrentHashMap<>();
@@ -133,7 +133,7 @@ public final class SaintSystem {
         for (Entity e : sw.getOtherEntities(attacker, box)) {
             if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                 living.hurtTime = 0;
-                living.damage(sw.getDamageSources().playerAttack(attacker), 38.0f);
+                living.damage(sw, sw.getDamageSources().playerAttack(attacker), 38.0f);
                 living.takeKnockback(1.4, attacker.getX() - living.getX(), attacker.getZ() - living.getZ());
             }
         }
@@ -189,25 +189,25 @@ public final class SaintSystem {
 
     private static void applyPermanentSaintAttributes(ServerPlayerEntity player, SaintType type) {
         if (type == SaintType.NONE) return;
-        EntityAttributeInstance maxHp = player.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH);
-        if (maxHp != null && maxHp.getModifier(SAINT_HEALTH_UUID) == null) {
+        EntityAttributeInstance maxHp = player.getAttributeInstance(EntityAttributes.MAX_HEALTH);
+        if (maxHp != null && maxHp.getModifier(SAINT_HEALTH_ID) == null) {
             maxHp.addPersistentModifier(new EntityAttributeModifier(
-                    SAINT_HEALTH_UUID, "Saint Max Health", 20.0, EntityAttributeModifier.Operation.ADDITION));
+                    SAINT_HEALTH_ID, 20.0, EntityAttributeModifier.Operation.ADD_VALUE));
         }
-        EntityAttributeInstance atk = player.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE);
-        if (atk != null && atk.getModifier(SAINT_DAMAGE_UUID) == null) {
+        EntityAttributeInstance atk = player.getAttributeInstance(EntityAttributes.ATTACK_DAMAGE);
+        if (atk != null && atk.getModifier(SAINT_DAMAGE_ID) == null) {
             atk.addPersistentModifier(new EntityAttributeModifier(
-                    SAINT_DAMAGE_UUID, "Saint Physical Power", 6.0, EntityAttributeModifier.Operation.ADDITION));
+                    SAINT_DAMAGE_ID, 6.0, EntityAttributeModifier.Operation.ADD_VALUE));
         }
-        EntityAttributeInstance armor = player.getAttributeInstance(EntityAttributes.GENERIC_ARMOR);
-        if (armor != null && armor.getModifier(SAINT_ARMOR_UUID) == null) {
+        EntityAttributeInstance armor = player.getAttributeInstance(EntityAttributes.ARMOR);
+        if (armor != null && armor.getModifier(SAINT_ARMOR_ID) == null) {
             armor.addPersistentModifier(new EntityAttributeModifier(
-                    SAINT_ARMOR_UUID, "Saint Body Defense", 10.0, EntityAttributeModifier.Operation.ADDITION));
+                    SAINT_ARMOR_ID, 10.0, EntityAttributeModifier.Operation.ADD_VALUE));
         }
-        EntityAttributeInstance tough = player.getAttributeInstance(EntityAttributes.GENERIC_ARMOR_TOUGHNESS);
-        if (tough != null && tough.getModifier(SAINT_TOUGHNESS_UUID) == null) {
+        EntityAttributeInstance tough = player.getAttributeInstance(EntityAttributes.ARMOR_TOUGHNESS);
+        if (tough != null && tough.getModifier(SAINT_TOUGHNESS_ID) == null) {
             tough.addPersistentModifier(new EntityAttributeModifier(
-                    SAINT_TOUGHNESS_UUID, "Saint Toughness", 6.0, EntityAttributeModifier.Operation.ADDITION));
+                    SAINT_TOUGHNESS_ID, 6.0, EntityAttributeModifier.Operation.ADD_VALUE));
         }
     }
 }

@@ -5,7 +5,7 @@ import com.othinus.gungnir.entity.NephthysRitualEntity;
 import com.othinus.gungnir.entity.NephthysWaterBladeEntity;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffect;
@@ -23,8 +23,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
+import net.minecraft.util.ActionResult;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -51,7 +51,7 @@ public class NephthysBandageItem extends Item {
     public static final int[] TEAR_PALETTE = {0x74B9FF, 0x55EFC4, 0xDFE6E9, 0x00CEC9};
 
     public NephthysBandageItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
     }
 
     @Override
@@ -68,13 +68,13 @@ public class NephthysBandageItem extends Item {
         if (world.getTime() % 10 != 0) return;
 
         // 清除一切负面状态（防劣化/腐败/毒/凋零/缓降等）
-        List<StatusEffect> harmful = new ArrayList<>();
+        List<net.minecraft.registry.entry.RegistryEntry<StatusEffect>> harmful = new ArrayList<>();
         for (StatusEffectInstance inst : player.getStatusEffects()) {
-            if (!inst.getEffectType().isBeneficial()) {
+            if (!inst.getEffectType().value().isBeneficial()) {
                 harmful.add(inst.getEffectType());
             }
         }
-        for (StatusEffect eff : harmful) {
+        for (net.minecraft.registry.entry.RegistryEntry<StatusEffect> eff : harmful) {
             player.removeStatusEffect(eff);
         }
 
@@ -107,23 +107,23 @@ public class NephthysBandageItem extends Item {
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack) {
+    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 72000;
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (user.getItemCooldownManager().isCoolingDown(this)) {
-            return TypedActionResult.fail(stack);
+        if (user.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
+            return ActionResult.FAIL;
         }
         user.setCurrentHand(hand);
-        return TypedActionResult.consume(stack);
+        return ActionResult.CONSUME;
     }
 
     @Override
     public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
 
         if (world.isClient()) {
             if (used > 12 && used < CHARGE_TICKS && used % 2 == 0) {
@@ -143,7 +143,7 @@ public class NephthysBandageItem extends Item {
                 }
             } else if (used >= CHARGE_TICKS) {
                 if (user instanceof PlayerEntity p) {
-                    p.getItemCooldownManager().set(this, 30);
+                    p.getItemCooldownManager().set(this.getDefaultStack(), 30);
                 }
                 user.clearActiveItem();
             }
@@ -159,7 +159,7 @@ public class NephthysBandageItem extends Item {
 
         if (used >= CHARGE_TICKS) {
             sp.clearActiveItem();
-            sp.getItemCooldownManager().set(this, 30);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 30);
             ServerWorld sw = sp.getServerWorld();
             boolean faceWet = isFaceWet(sw, sp);
             NephthysRitualEntity.spawn(sw, sp, sp.getPos(), !faceWet);
@@ -171,11 +171,11 @@ public class NephthysBandageItem extends Item {
     }
 
     @Override
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return;
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return false;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return false;
 
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         if (used <= 15) {
             ServerWorld sw = sp.getServerWorld();
             if (sp.isSneaking()) {
@@ -183,8 +183,10 @@ public class NephthysBandageItem extends Item {
             } else {
                 castWaterBlade(sw, sp);
             }
-            sp.getItemCooldownManager().set(this, 10);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 10);
         }
+    
+        return true;
     }
 
     /**
@@ -282,7 +284,7 @@ public class NephthysBandageItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.rainbow("✦ 泣女魔神 · 奈芙蒂斯 ✦", 1.3f, true));
         tooltip.add(Text.literal("短按右键：水の刃 | 潜行+右键：伝播の涙").formatted(Formatting.AQUA));
         tooltip.add(Text.literal("长按右键 5 秒：泣女终焉 · 尼罗河大潮").formatted(Formatting.GOLD));

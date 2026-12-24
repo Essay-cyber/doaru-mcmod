@@ -9,9 +9,6 @@ import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -65,11 +62,11 @@ public class NiangNiangPaopeiEntity extends Entity {
     }
 
     @Override
-    protected void initDataTracker() {
-        this.dataTracker.startTracking(AGE_TICKS, 0);
-        this.dataTracker.startTracking(WEAPON_KIND, 0);
-        this.dataTracker.startTracking(SHOT_YAW, 0.0f);
-        this.dataTracker.startTracking(SHOT_PITCH, 0.0f);
+    protected void initDataTracker(DataTracker.Builder builder) {
+        builder.add(AGE_TICKS, 0);
+        builder.add(WEAPON_KIND, 0);
+        builder.add(SHOT_YAW, 0.0f);
+        builder.add(SHOT_PITCH, 0.0f);
     }
 
     public int getPaopeiAge() { return this.dataTracker.get(AGE_TICKS); }
@@ -147,7 +144,7 @@ public class NiangNiangPaopeiEntity extends Entity {
     }
 
     @Override
-    public Packet<ClientPlayPacketListener> createSpawnPacket() {
-        return new EntitySpawnS2CPacket(this);
+    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+        return false;
     }
 }

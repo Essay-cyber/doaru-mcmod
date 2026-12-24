@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:niangniang_god",
+  "display": {
+    "icon": { "id": "gungnir:niangniang_talisman" },
+    "title": { "translate": "advancement.gungnir.niangniang_talisman.title", "color": "yellow", "bold": true },
+    "description": { "translate": "advancement.gungnir.niangniang_talisman.description", "color": "green" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_talisman": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:niangniang_talisman"] }] }
+    }
+  }
+}

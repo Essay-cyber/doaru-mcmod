@@ -13,9 +13,6 @@ import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -67,10 +64,10 @@ public class NephthysWaterBladeEntity extends Entity {
     }
 
     @Override
-    protected void initDataTracker() {
-        this.dataTracker.startTracking(AGE_TICKS, 0);
-        this.dataTracker.startTracking(BLADE_YAW, 0.0f);
-        this.dataTracker.startTracking(BLADE_PITCH, 0.0f);
+    protected void initDataTracker(DataTracker.Builder builder) {
+        builder.add(AGE_TICKS, 0);
+        builder.add(BLADE_YAW, 0.0f);
+        builder.add(BLADE_PITCH, 0.0f);
     }
 
     public int getBladeAge() {
@@ -171,7 +168,7 @@ public class NephthysWaterBladeEntity extends Entity {
     }
 
     @Override
-    public Packet<ClientPlayPacketListener> createSpawnPacket() {
-        return new EntitySpawnS2CPacket(this);
+    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+        return false;
     }
 }

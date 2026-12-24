@@ -139,7 +139,7 @@ public final class SpringPassingWorldManager {
             BlockPos.Mutable mut = new BlockPos.Mutable();
             for (int dy = 0; dy < spikeHeight; dy++) {
                 int y = baseY + dy;
-                if (y >= world.getTopY() - 1) break;
+                if (y >= world.getTopYInclusive() - 1) break;
                 actualTopY = y;
                 double progress = dy / (double) spikeHeight;
                 double r = baseR * (1.0 - progress) + 0.45;
@@ -169,7 +169,7 @@ public final class SpringPassingWorldManager {
         for (WorldChunk ch : dirtyChunks) {
             Heightmap.populateHeightmaps(ch, ALL_HEIGHTMAPS);
             relightChunk(world, ch);
-            ch.setNeedsSaving(true);
+            ch.markNeedsSaving();
             sendChunkUpdate(world, ch);
         }
         return spikeTips;
@@ -357,7 +357,7 @@ public final class SpringPassingWorldManager {
                 boolean changed = false;
                 ChunkSection[] sections = chunk.getSectionArray();
                 int bottomY = chunk.getBottomY();
-                int topY = chunk.getTopY();
+                int topY = chunk.getTopYInclusive();
 
                 // 先判断该区块各列是否存在蓝冰/浮冰，按列从上往下精准复原（高耸孤立冰刺化为空气，地表还原草/土/石）
                 for (int lx = 0; lx < 16; lx++) {
@@ -417,7 +417,7 @@ public final class SpringPassingWorldManager {
                 if (changed) {
                     Heightmap.populateHeightmaps(chunk, ALL_HEIGHTMAPS);
                     relightChunk(world, chunk);
-                    chunk.setNeedsSaving(true);
+                    chunk.markNeedsSaving();
                     sendChunkUpdate(world, chunk);
                     PENDING_CHUNK_RESYNC
                             .computeIfAbsent(world.getRegistryKey(), k -> new ConcurrentHashMap<>())
@@ -461,7 +461,7 @@ public final class SpringPassingWorldManager {
 
         if (changed) {
             Heightmap.populateHeightmaps(chunk, ALL_HEIGHTMAPS);
-            chunk.setNeedsSaving(true);
+            chunk.markNeedsSaving();
             sendChunkUpdate(world, chunk);
         }
     }
@@ -487,7 +487,7 @@ public final class SpringPassingWorldManager {
         for (BlockPos bePos : chunk.getBlockEntityPositions()) {
             BlockEntity be = chunk.getBlockEntity(bePos);
             if (be != null) {
-                beNbts.put(bePos.toImmutable(), be.createNbtWithIdentifyingData());
+                beNbts.put(bePos.toImmutable(), be.createNbtWithIdentifyingData(chunk.getWorld().getRegistryManager()));
             }
         }
         return new ChunkSnapshot(sectionStates, beNbts);
@@ -525,7 +525,7 @@ public final class SpringPassingWorldManager {
 
         for (Map.Entry<BlockPos, NbtCompound> beEntry : snap.blockEntities.entrySet()) {
             BlockPos bp = beEntry.getKey();
-            BlockEntity be = BlockEntity.createFromNbt(bp, chunk.getBlockState(bp), beEntry.getValue());
+            BlockEntity be = BlockEntity.createFromNbt(bp, chunk.getBlockState(bp), beEntry.getValue(), world.getRegistryManager());
             if (be != null) {
                 chunk.addBlockEntity(be);
             }
@@ -534,7 +534,7 @@ public final class SpringPassingWorldManager {
         Heightmap.populateHeightmaps(chunk, ALL_HEIGHTMAPS);
         // 彻底重算该区块各层天空光与方块光，消除原冰刺位置残留的黑影光照异常！
         relightChunk(world, chunk);
-        chunk.setNeedsSaving(true);
+        chunk.markNeedsSaving();
         sendChunkUpdate(world, chunk);
         // 排入 3 ticks 后补发一次完整区块包，彻底消除客户端批量同步时的边缘冰块残留
         PENDING_CHUNK_RESYNC
@@ -565,7 +565,7 @@ public final class SpringPassingWorldManager {
         for (int dx = 0; dx < 16; dx += 4) {
             for (int dz = 0; dz < 16; dz += 4) {
                 int topY = chunk.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, dx, dz);
-                lp.checkBlock(mut.set(baseX + dx, Math.min(world.getTopY() - 1, topY + 2), baseZ + dz));
+                lp.checkBlock(mut.set(baseX + dx, Math.min(world.getTopYInclusive() - 1, topY + 2), baseZ + dz));
             }
         }
         // 排入 8 ticks 后补发光照同步包（等后台光照线程完成计算）

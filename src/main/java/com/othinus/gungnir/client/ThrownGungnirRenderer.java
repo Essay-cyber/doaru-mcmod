@@ -9,7 +9,7 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.item.ItemRenderer;
-import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.item.ModelTransformationMode;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
@@ -27,20 +27,35 @@ import java.util.Iterator;
  * - 落地后渲染缓慢展开至半径 10 格的华丽魔法阵
  * - 展开 3 秒后渲染直冲天际的魔法激光
  */
-public class ThrownGungnirRenderer extends EntityRenderer<ThrownGungnirEntity> {
+public class ThrownGungnirRenderer extends EntityRenderer<ThrownGungnirEntity, EntityHolderRenderState<ThrownGungnirEntity>> {
 
-    private static final Identifier TEXTURE = new Identifier(GungnirMod.MOD_ID, "textures/item/gungnir.png");
+    private static final Identifier TEXTURE = Identifier.of(GungnirMod.MOD_ID, "textures/item/gungnir.png");
     private final ItemRenderer itemRenderer;
     private final ItemStack renderStack = new ItemStack(GungnirMod.GUNGNIR_ITEM);
 
     public ThrownGungnirRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
-        this.itemRenderer = ctx.getItemRenderer();
+        this.itemRenderer = net.minecraft.client.MinecraftClient.getInstance().getItemRenderer();
     }
 
     @Override
-    public void render(ThrownGungnirEntity entity, float yaw, float tickDelta,
-                       MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<ThrownGungnirEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(ThrownGungnirEntity entity, EntityHolderRenderState<ThrownGungnirEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<ThrownGungnirEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        ThrownGungnirEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float timeSeconds = (entity.getWorld().getTime() + tickDelta) / 20.0f;
 
         // 1. 渲染飞行路径上留存 10 秒的时空撕裂特效
@@ -87,7 +102,7 @@ public class ThrownGungnirRenderer extends EntityRenderer<ThrownGungnirEntity> {
             matrices.pop();
         }
 
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
     private void renderRiftTrail(ThrownGungnirEntity entity, float tickDelta,
@@ -125,7 +140,6 @@ public class ThrownGungnirRenderer extends EntityRenderer<ThrownGungnirEntity> {
         }
     }
 
-    @Override
     public Identifier getTexture(ThrownGungnirEntity entity) {
         return TEXTURE;
     }

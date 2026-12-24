@@ -8,7 +8,7 @@ import com.othinus.gungnir.entity.WorldRiftEntity;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
 import com.othinus.gungnir.util.WorldPhaseManager;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttribute;
@@ -25,8 +25,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
+import net.minecraft.util.ActionResult;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
@@ -41,35 +41,11 @@ public class GungnirItem extends Item {
     public static final int ULTIMATE_CHARGE_TICKS = 200; // 长按右键 10 秒（200 ticks）触发世界撕裂终极技
     public static final int MIN_THROW_TICKS = 6;         // 至少长按 0.3 秒松开才投掷
 
-    private final Multimap<EntityAttribute, EntityAttributeModifier> attributeModifiers;
-
     public GungnirItem() {
-        super(new Settings()
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings()
                 .maxCount(1)
                 .fireproof()
-                .rarity(Rarity.EPIC));
-        ImmutableMultimap.Builder<EntityAttribute, EntityAttributeModifier> builder = ImmutableMultimap.builder();
-        builder.put(
-                EntityAttributes.GENERIC_ATTACK_DAMAGE,
-                new EntityAttributeModifier(ATTACK_DAMAGE_MODIFIER_ID, "Gungnir Infinite Damage",
-                        Double.POSITIVE_INFINITY, EntityAttributeModifier.Operation.ADDITION)
-        );
-        builder.put(
-                EntityAttributes.GENERIC_ATTACK_SPEED,
-                new EntityAttributeModifier(ATTACK_SPEED_MODIFIER_ID, "Gungnir Attack Speed",
-                        -2.0, EntityAttributeModifier.Operation.ADDITION)
-        );
-        this.attributeModifiers = builder.build();
-    }
-
-    @Override
-    public Multimap<EntityAttribute, EntityAttributeModifier> getAttributeModifiers(EquipmentSlot slot) {
-        return slot == EquipmentSlot.MAINHAND ? this.attributeModifiers : super.getAttributeModifiers(slot);
-    }
-
-    @Override
-    public Text getName() {
-        return RainbowTextUtil.rainbow("主神之枪", 1.8f, true);
+                .rarity(Rarity.EPIC).attributeModifiers(com.othinus.gungnir.GungnirMod.weaponModifiers(1000000.0, -2.0)));
     }
 
     @Override
@@ -83,7 +59,7 @@ public class GungnirItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.shimmer("「魔神·欧提努斯的绝对之枪 — Gungnir」", RainbowTextUtil.GOD_GOLD_PALETTE, 1.1f, false));
         tooltip.add(RainbowTextUtil.flowing("“投出即必中，必中即必杀，纵使被击落亦会回到掌中。”", RainbowTextUtil.GOD_GOLD_PALETTE, 0.9f, false, true));
         tooltip.add(Text.literal("右键蓄力：投掷神枪 | 长按 10 秒：相位终焉 / 世界归还").formatted(Formatting.LIGHT_PURPLE));
@@ -101,23 +77,23 @@ public class GungnirItem extends Item {
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack) {
+    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 72000;
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (user.getItemCooldownManager().isCoolingDown(this)) {
-            return TypedActionResult.fail(stack);
+        if (user.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
+            return ActionResult.FAIL;
         }
         user.setCurrentHand(hand);
-        return TypedActionResult.consume(stack);
+        return ActionResult.CONSUME;
     }
 
     @Override
     public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
-        int usedTicks = this.getMaxUseTime(stack) - remainingUseTicks;
+        int usedTicks = this.getMaxUseTime(stack, user) - remainingUseTicks;
 
         // 蓄力粒子与共鸣音效提示
         if (world.isClient()) {
@@ -139,7 +115,7 @@ public class GungnirItem extends Item {
             } else if (usedTicks >= ULTIMATE_CHARGE_TICKS) {
                 // 客户端同步立即停止右键使用，防止松手瞬间误触发投掷
                 if (user instanceof PlayerEntity player) {
-                    player.getItemCooldownManager().set(this, 40);
+                    player.getItemCooldownManager().set(this.getDefaultStack(), 40);
                 }
                 user.clearActiveItem();
             }
@@ -151,7 +127,7 @@ public class GungnirItem extends Item {
             }
             // 长按右键满 10 秒（200 ticks），触发终极技并自动取消右键状态 + 施加冷却防止误投掷
             if (usedTicks >= ULTIMATE_CHARGE_TICKS && user instanceof PlayerEntity player) {
-                player.getItemCooldownManager().set(this, 40);
+                player.getItemCooldownManager().set(this.getDefaultStack(), 40);
                 triggerUltimate(serverWorld, player);
                 player.clearActiveItem();
             }
@@ -159,18 +135,18 @@ public class GungnirItem extends Item {
     }
 
     @Override
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
         if (!(user instanceof PlayerEntity player)) {
-            return;
+            return false;
         }
         // 刚释放完终极技处于冷却中，禁止触发投掷
-        if (player.getItemCooldownManager().isCoolingDown(this)) {
-            return;
+        if (player.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
+            return false;
         }
-        int usedTicks = this.getMaxUseTime(stack) - remainingUseTicks;
+        int usedTicks = this.getMaxUseTime(stack, user) - remainingUseTicks;
         // 达到或超过 10 秒时已触发终极技，不再投掷
         if (usedTicks < MIN_THROW_TICKS || usedTicks >= ULTIMATE_CHARGE_TICKS) {
-            return;
+            return false;
         }
 
         if (!world.isClient() && world instanceof ServerWorld serverWorld) {
@@ -194,6 +170,8 @@ public class GungnirItem extends Item {
             serverWorld.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.ITEM_TRIDENT_THROW, SoundCategory.PLAYERS, 1.1f, 0.85f);
         }
+    
+        return true;
     }
 
     private void triggerUltimate(ServerWorld world, PlayerEntity player) {

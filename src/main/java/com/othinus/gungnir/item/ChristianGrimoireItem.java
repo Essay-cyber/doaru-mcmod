@@ -3,7 +3,7 @@ package com.othinus.gungnir.item;
 import com.othinus.gungnir.client.GrimoireClientOpener;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -13,7 +13,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,7 +26,7 @@ import java.util.List;
 public class ChristianGrimoireItem extends Item {
 
     public ChristianGrimoireItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.RARE));
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.RARE));
     }
 
     @Override
@@ -35,7 +35,7 @@ public class ChristianGrimoireItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (world.isClient()) {
             GrimoireClientOpener.openChristianGrimoire();
@@ -44,11 +44,11 @@ public class ChristianGrimoireItem extends Item {
             sp.getServerWorld().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
                     SoundEvents.ITEM_BOOK_PAGE_TURN, SoundCategory.PLAYERS, 1.2f, 1.05f);
         }
-        return TypedActionResult.success(stack, world.isClient());
+        return ActionResult.SUCCESS;
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.shimmer("记载着三大旧教、天草式圣人、神之右席与伯利恒之星的十字教圣典。", RainbowTextUtil.GOD_GOLD_PALETTE, 0.9f, true));
         tooltip.add(Text.literal("§e右键翻开圣典：§f查看 5×5 大圣堂搭法、十字教术式进度与全派系仪式"));
         tooltip.add(Text.literal("§7※ 手持本圣典右键 5×5 大圣堂圣坛可升华为「魔道书原典 · 自动书记」"));

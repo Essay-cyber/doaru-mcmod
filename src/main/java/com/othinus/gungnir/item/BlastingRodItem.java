@@ -6,7 +6,7 @@ import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -23,8 +23,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
+import net.minecraft.util.ActionResult;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -46,7 +46,7 @@ public class BlastingRodItem extends Item {
     private static final int CHARGE_TICKS = 50; // 2.5 秒
 
     public BlastingRodItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
     }
 
     @Override
@@ -60,30 +60,30 @@ public class BlastingRodItem extends Item {
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack) {
+    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 72000;
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (world.isClient()) {
             if (!user.isSneaking()) user.setCurrentHand(hand);
-            return TypedActionResult.consume(stack);
+            return ActionResult.CONSUME;
         }
         ServerPlayerEntity sp = (ServerPlayerEntity) user;
         if (sp.isSneaking()) {
             castPossibilityShift(sp);
-            return TypedActionResult.success(stack);
+            return ActionResult.SUCCESS;
         }
         sp.setCurrentHand(hand);
-        return TypedActionResult.consume(stack);
+        return ActionResult.CONSUME;
     }
 
     @Override
     public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
         if (!(user instanceof ServerPlayerEntity sp)) return;
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         if (used == 10) {
             sp.sendMessage(RainbowTextUtil.flowing("✡ 十倍宇宙大爆炸 · 蓄力中 ✡",
                     RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.4f, true, false), true);
@@ -95,20 +95,22 @@ public class BlastingRodItem extends Item {
     }
 
     @Override
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return;
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return false;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return false;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         if (used < CHARGE_TICKS) {
             castTenfoldMentalBlast(sp);
         }
+    
+        return true;
     }
 
     /**
      * [Z] / 短按：冲击之杖 · 精神爆破 ×10。
      */
     public void castTenfoldMentalBlast(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         if (!PlayerMagicData.consumeMana(sp, 145f)) return;
 
         ServerWorld sw = sp.getServerWorld();
@@ -132,14 +134,14 @@ public class BlastingRodItem extends Item {
         }
         sp.sendMessage(RainbowTextUtil.flowing("✡ 冲击之杖 · 精神爆破 ×10 ✡",
                 RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.45f, true, false), true);
-        sp.getItemCooldownManager().set(this, 34);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 34);
     }
 
     /**
      * [Shift+Z] / 潜行+右键：十亿可能性折射（瞬移脱离 + 原地残影爆破）。
      */
     public void castPossibilityShift(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         if (!PlayerMagicData.consumeMana(sp, 130f)) return;
 
         ServerWorld sw = sp.getServerWorld();
@@ -167,20 +169,20 @@ public class BlastingRodItem extends Item {
             }
         }
 
-        sp.teleport(sw, dest.x, dest.y, dest.z, sp.getYaw(), sp.getPitch());
+        sp.teleport(sw, dest.x, dest.y, dest.z, java.util.Set.of(), sp.getYaw(), sp.getPitch(), false);
         sp.clearStatusEffects();
         sp.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY, 100, 0));
         sp.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 100, 3));
         sp.sendMessage(RainbowTextUtil.flowing("✡ 十亿可能性折射 ✡",
                 RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.35f, true, false), true);
-        sp.getItemCooldownManager().set(this, 60);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 60);
     }
 
     /**
      * [N] 终极大招 / 手持长按 2.5 秒：顶点术式「十倍宇宙大爆炸 (Big Bang Bomb ×10)」！
      */
     public void castBigBangX10Ultimate(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         if (!PlayerMagicData.consumeMana(sp, 380f)) return;
 
         ServerWorld sw = sp.getServerWorld();
@@ -192,7 +194,7 @@ public class BlastingRodItem extends Item {
         BigBangBombEntity.spawn(sw, sp, target);
 
         sp.sendMessage(RainbowTextUtil.rainbow("✡ 十倍宇宙大爆炸 ✡", 1.7f, true), true);
-        sp.getItemCooldownManager().set(this, 180);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 180);
     }
 
     @Override
@@ -201,7 +203,7 @@ public class BlastingRodItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.flowing("✡ 10°=1□ 至圣者 · 亚雷斯塔 [Beast666] ✡", RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false));
         tooltip.add(Text.literal("短按 / [Z]：精神爆破 ×10 | 潜行：可能性折射").formatted(Formatting.LIGHT_PURPLE));
         tooltip.add(Text.literal("[N] / 长按右键：十倍宇宙大爆炸").formatted(Formatting.GOLD));

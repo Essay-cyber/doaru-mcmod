@@ -16,17 +16,32 @@ import net.minecraft.util.math.RotationAxis;
  * - 玩家背后垂直缓慢展开的巨大旋转魔法阵
  * - 玩家头顶开始撕裂并不断变大的世界虚空裂缝
  */
-public class WorldRiftRenderer extends EntityRenderer<WorldRiftEntity> {
+public class WorldRiftRenderer extends EntityRenderer<WorldRiftEntity, EntityHolderRenderState<WorldRiftEntity>> {
 
-    private static final Identifier TEXTURE = new Identifier(GungnirMod.MOD_ID, "textures/item/gungnir.png");
+    private static final Identifier TEXTURE = Identifier.of(GungnirMod.MOD_ID, "textures/item/gungnir.png");
 
     public WorldRiftRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
     }
 
     @Override
-    public void render(WorldRiftEntity entity, float yaw, float tickDelta,
-                       MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<WorldRiftEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(WorldRiftEntity entity, EntityHolderRenderState<WorldRiftEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<WorldRiftEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        WorldRiftEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float timeSeconds = (entity.getWorld().getTime() + tickDelta) / 20.0f;
         float circleProgress = entity.getCircleExpandProgress(tickDelta);
         float voidProgress = entity.getVoidProgress(tickDelta);
@@ -77,10 +92,9 @@ public class WorldRiftRenderer extends EntityRenderer<WorldRiftEntity> {
             MagicRenderHelper.drawOverheadWorldRift(matrices, vertexConsumers, riftOpen, timeSeconds);
         }
 
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
-    @Override
     public Identifier getTexture(WorldRiftEntity entity) {
         return TEXTURE;
     }

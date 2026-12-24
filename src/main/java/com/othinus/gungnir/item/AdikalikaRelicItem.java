@@ -4,7 +4,7 @@ import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.entity.CoronzonRitualEntity;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -21,8 +21,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
+import net.minecraft.util.ActionResult;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -43,7 +43,7 @@ public class AdikalikaRelicItem extends Item {
     public static final int[] SITRA_PALETTE = {0xFFFFFF, 0xFECA57, 0xFF6B81, 0xECCC68};
 
     public AdikalikaRelicItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
     }
 
     @Override
@@ -57,23 +57,23 @@ public class AdikalikaRelicItem extends Item {
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack) {
+    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 72000;
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (user.getItemCooldownManager().isCoolingDown(this)) {
-            return TypedActionResult.fail(stack);
+        if (user.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
+            return ActionResult.FAIL;
         }
         user.setCurrentHand(hand);
-        return TypedActionResult.consume(stack);
+        return ActionResult.CONSUME;
     }
 
     @Override
     public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
 
         if (world.isClient()) {
             if (used > 12 && used < CHARGE_TICKS && used % 2 == 0) {
@@ -86,7 +86,7 @@ public class AdikalikaRelicItem extends Item {
                 }
             } else if (used >= CHARGE_TICKS) {
                 if (user instanceof PlayerEntity p) {
-                    p.getItemCooldownManager().set(this, 40);
+                    p.getItemCooldownManager().set(this.getDefaultStack(), 40);
                 }
                 user.clearActiveItem();
             }
@@ -102,7 +102,7 @@ public class AdikalikaRelicItem extends Item {
 
         if (used >= CHARGE_TICKS) {
             sp.clearActiveItem();
-            sp.getItemCooldownManager().set(this, 40);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 40);
             ServerWorld sw = sp.getServerWorld();
             CoronzonRitualEntity.spawnAdikalika(sw, sp, sp.getPos());
             sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 3.2f, 0.65f);
@@ -111,11 +111,11 @@ public class AdikalikaRelicItem extends Item {
     }
 
     @Override
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return;
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return false;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return false;
 
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         if (used <= 15) {
             ServerWorld sw = sp.getServerWorld();
             if (sp.isSneaking()) {
@@ -123,8 +123,10 @@ public class AdikalikaRelicItem extends Item {
             } else {
                 castSitraAchra(sw, sp);
             }
-            sp.getItemCooldownManager().set(this, 15);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 15);
         }
+    
+        return true;
     }
 
     /**
@@ -146,7 +148,7 @@ public class AdikalikaRelicItem extends Item {
 
         // 瞬移闪避 14 格（保留安全高度）
         Vec3d dest = origin.add(sp.getRotationVec(1.0f).normalize().multiply(14.0));
-        sp.teleport(world, dest.x, dest.y + 0.5, dest.z, sp.getYaw(), sp.getPitch());
+        sp.teleport(world, dest.x, dest.y + 0.5, dest.z, java.util.Set.of(), sp.getYaw(), sp.getPitch(), false);
         sp.fallDistance = 0f;
 
         world.playSound(null, origin.x, origin.y, origin.z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 2.0f, 1.6f);
@@ -178,7 +180,7 @@ public class AdikalikaRelicItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.rainbow("✦ 创约 Magick · 终焉红雪 ✦", 1.3f, true));
         tooltip.add(Text.literal("短按右键：异界残骸 | 潜行+右键：盖提亚咆哮").formatted(Formatting.YELLOW));
         tooltip.add(Text.literal("长按右键 5 秒：阿蒂迦梨迦").formatted(Formatting.RED));

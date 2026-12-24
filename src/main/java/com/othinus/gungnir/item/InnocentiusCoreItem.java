@@ -5,7 +5,7 @@ import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -21,7 +21,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -43,9 +43,9 @@ public class InnocentiusCoreItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) return TypedActionResult.success(stack);
+        if (world.isClient()) return ActionResult.SUCCESS;
 
         ServerPlayerEntity sp = (ServerPlayerEntity) user;
         ServerWorld sw = (ServerWorld) world;
@@ -55,7 +55,7 @@ public class InnocentiusCoreItem extends Item {
         } else {
             castInnocentiusStrike(sp);
         }
-        return TypedActionResult.success(stack);
+        return ActionResult.SUCCESS;
     }
 
     public void castInnocentiusStrike(ServerPlayerEntity sp) {
@@ -79,11 +79,11 @@ public class InnocentiusCoreItem extends Item {
             if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                 living.hurtTime = 0;
                 living.setOnFireFor(10);
-                living.damage(sw.getDamageSources().inFire(), 52.0f);
+                living.damage(sw, sw.getDamageSources().inFire(), 52.0f);
                 living.addVelocity(0, 0.65, 0);
             }
         }
-        sp.getItemCooldownManager().set(this, 36);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 36);
     }
 
     public void castRuneFireDomain(ServerPlayerEntity sp) {
@@ -102,14 +102,14 @@ public class InnocentiusCoreItem extends Item {
             if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                 living.hurtTime = 0;
                 living.setOnFireFor(12);
-                living.damage(sw.getDamageSources().magic(), 44.0f);
+                living.damage(sw, sw.getDamageSources().magic(), 44.0f);
                 Vec3d push = living.getPos().subtract(sp.getPos()).normalize().multiply(1.4);
                 living.addVelocity(push.x, 0.45, push.z);
             }
         }
         sp.sendMessage(RainbowTextUtil.flowing("✟ 猎杀魔女之王 · 符文火域 ✟",
                 RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.3f, true, false), true);
-        sp.getItemCooldownManager().set(this, 60);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 60);
     }
 
     @Override
@@ -118,7 +118,7 @@ public class InnocentiusCoreItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(Text.literal("英国清教 · 必要恶教会 · 史提尔·马格努斯 [Fortis931]").formatted(Formatting.RED));
         tooltip.add(Text.literal("右键 / [Z]：在落点召唤 3000℃ 纯白之炎巨人猛击 (耗魔 75)").formatted(Formatting.GOLD));
         tooltip.add(Text.literal("潜行+右键 / [Shift+Z]：展开 9 格符文火域并赋予自身抗火 (耗魔 95)").formatted(Formatting.YELLOW));

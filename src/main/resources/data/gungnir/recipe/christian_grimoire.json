@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " Q ",
+    "GBG",
+    " F "
+  ],
+  "key": {
+    "Q": "minecraft:quartz",
+    "G": "minecraft:gold_ingot",
+    "B": "minecraft:book",
+    "F": "minecraft:feather"
+  },
+  "result": {
+    "id": "gungnir:christian_grimoire",
+    "count": 1
+  }
+}

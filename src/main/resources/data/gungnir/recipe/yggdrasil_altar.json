@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RGR",
+    "OEO",
+    "OOO"
+  ],
+  "key": {
+    "R": "gungnir:rune_stone",
+    "G": "minecraft:gold_block",
+    "O": "minecraft:obsidian",
+    "E": "minecraft:ender_pearl"
+  },
+  "result": {
+    "id": "gungnir:yggdrasil_altar",
+    "count": 1
+  }
+}

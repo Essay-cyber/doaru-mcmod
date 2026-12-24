@@ -9,6 +9,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -27,7 +28,7 @@ public abstract class PlayerEntityImmortalMixin extends LivingEntity {
     }
 
     @Inject(method = "damage", at = @At("HEAD"), cancellable = true)
-    private void gungnir$preventPlayerDamage(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    private void gungnir$preventPlayerDamage(ServerWorld world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         if (ImagineBreakerHelper.isKamijouGodSlaying()) {
             return;
         }
@@ -40,7 +41,7 @@ public abstract class PlayerEntityImmortalMixin extends LivingEntity {
     private void gungnir$writeMagicData(NbtCompound nbt, CallbackInfo ci) {
         if (this.getUuid() != null) {
             PlayerMagicData.writeNbt(this.getUuid(), nbt);
-            MagicCoreInventory.writeNbt(this.getUuid(), nbt);
+            MagicCoreInventory.writeNbt(this.getUuid(), nbt, this.getRegistryManager());
         }
     }
 
@@ -48,7 +49,7 @@ public abstract class PlayerEntityImmortalMixin extends LivingEntity {
     private void gungnir$readMagicData(NbtCompound nbt, CallbackInfo ci) {
         if (this.getUuid() != null) {
             PlayerMagicData.readNbt(this.getUuid(), nbt);
-            MagicCoreInventory.readNbt(this.getUuid(), nbt);
+            MagicCoreInventory.readNbt(this.getUuid(), nbt, this.getRegistryManager());
         }
     }
 }

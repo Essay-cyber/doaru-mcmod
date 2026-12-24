@@ -72,7 +72,6 @@ public class ThrownGungnirEntity extends Entity {
     public ThrownGungnirEntity(EntityType<? extends ThrownGungnirEntity> type, World world) {
         super(type, world);
         this.noClip = true;
-        this.ignoreCameraFrustum = true;
     }
 
     public ThrownGungnirEntity(World world, PlayerEntity owner, ItemStack stack) {
@@ -99,12 +98,12 @@ public class ThrownGungnirEntity extends Entity {
     }
 
     @Override
-    protected void initDataTracker() {
-        this.dataTracker.startTracking(PHASE, PHASE_FLYING);
-        this.dataTracker.startTracking(PHASE_TICKS, 0);
-        this.dataTracker.startTracking(DIR_X, 0.0f);
-        this.dataTracker.startTracking(DIR_Y, 0.0f);
-        this.dataTracker.startTracking(DIR_Z, 1.0f);
+    protected void initDataTracker(DataTracker.Builder builder) {
+        builder.add(PHASE, PHASE_FLYING);
+        builder.add(PHASE_TICKS, 0);
+        builder.add(DIR_X, 0.0f);
+        builder.add(DIR_Y, 0.0f);
+        builder.add(DIR_Z, 1.0f);
     }
 
     public int getPhase() {
@@ -323,7 +322,7 @@ public class ThrownGungnirEntity extends Entity {
         for (int dx = -craterRadius; dx <= craterRadius; dx++) {
             for (int dy = -craterRadius; dy <= craterRadius; dy++) {
                 int y = centerPos.getY() + dy;
-                if (y <= world.getBottomY() + 1 || y >= world.getTopY()) continue;
+                if (y <= world.getBottomY() + 1 || y >= world.getTopYInclusive()) continue;
                 for (int dz = -craterRadius; dz <= craterRadius; dz++) {
                     int dSq = dx * dx + dy * dy + dz * dz;
                     // 边缘略带自然崎岖锯齿感
@@ -390,7 +389,7 @@ public class ThrownGungnirEntity extends Entity {
             this.ownerUuid = nbt.getUuid("Owner");
         }
         if (nbt.contains("Spear")) {
-            this.spearStack = ItemStack.fromNbt(nbt.getCompound("Spear"));
+            this.spearStack = ItemStack.fromNbtOrEmpty(this.getRegistryManager(), nbt.getCompound("Spear"));
         }
         this.dataTracker.set(PHASE, nbt.getInt("Phase"));
         this.dataTracker.set(PHASE_TICKS, nbt.getInt("PhaseTicks"));
@@ -405,12 +404,19 @@ public class ThrownGungnirEntity extends Entity {
         if (this.ownerUuid != null) {
             nbt.putUuid("Owner", this.ownerUuid);
         }
-        nbt.put("Spear", this.spearStack.writeNbt(new NbtCompound()));
+        if (!this.spearStack.isEmpty()) {
+            nbt.put("Spear", this.spearStack.toNbt(this.getRegistryManager()));
+        }
         nbt.putInt("Phase", getPhase());
         nbt.putInt("PhaseTicks", getPhaseTicks());
         nbt.putFloat("DirX", this.dataTracker.get(DIR_X));
         nbt.putFloat("DirY", this.dataTracker.get(DIR_Y));
         nbt.putFloat("DirZ", this.dataTracker.get(DIR_Z));
         nbt.putBoolean("Returned", this.returnedToOwner);
+    }
+
+    @Override
+    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+        return false;
     }
 }

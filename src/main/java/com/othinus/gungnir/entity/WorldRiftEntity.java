@@ -50,7 +50,6 @@ public class WorldRiftEntity extends Entity {
     public WorldRiftEntity(EntityType<? extends WorldRiftEntity> type, World world) {
         super(type, world);
         this.noClip = true;
-        this.ignoreCameraFrustum = true;
     }
 
     public WorldRiftEntity(World world, PlayerEntity owner, boolean restoreMode) {
@@ -62,11 +61,11 @@ public class WorldRiftEntity extends Entity {
     }
 
     @Override
-    protected void initDataTracker() {
-        this.dataTracker.startTracking(AGE_TICKS, 0);
-        this.dataTracker.startTracking(OWNER_UUID, Optional.empty());
-        this.dataTracker.startTracking(OWNER_YAW, 0.0f);
-        this.dataTracker.startTracking(RESTORE_MODE, false);
+    protected void initDataTracker(DataTracker.Builder builder) {
+        builder.add(AGE_TICKS, 0);
+        builder.add(OWNER_UUID, Optional.empty());
+        builder.add(OWNER_YAW, 0.0f);
+        builder.add(RESTORE_MODE, false);
     }
 
     public int getAgeTicks() {
@@ -233,5 +232,10 @@ public class WorldRiftEntity extends Entity {
         nbt.putFloat("OwnerYaw", getOwnerYaw());
         nbt.putBoolean("RestoreMode", isRestoreMode());
         nbt.putInt("ClearRing", this.currentChunkRing);
+    }
+
+    @Override
+    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+        return false;
     }
 }

@@ -13,17 +13,32 @@ import net.minecraft.util.math.RotationAxis;
 /**
  * 分等级进化的施法魔法阵渲染器（Tier 1 ~ Tier 4 随魔法等级逐级增加层数、半径与光柱特效）。
  */
-public class MagicCastEffectRenderer extends EntityRenderer<MagicCastEffectEntity> {
+public class MagicCastEffectRenderer extends EntityRenderer<MagicCastEffectEntity, EntityHolderRenderState<MagicCastEffectEntity>> {
 
-    private static final Identifier TEX = new Identifier(GungnirMod.MOD_ID, "textures/item/rune_stone.png");
+    private static final Identifier TEX = Identifier.of(GungnirMod.MOD_ID, "textures/item/rune_stone.png");
 
     public MagicCastEffectRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
     }
 
     @Override
-    public void render(MagicCastEffectEntity entity, float yaw, float tickDelta,
-                       MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<MagicCastEffectEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(MagicCastEffectEntity entity, EntityHolderRenderState<MagicCastEffectEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<MagicCastEffectEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        MagicCastEffectEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         int tier = entity.getTier();
         int theme = entity.getColorTheme();
         float progress = MathHelper.clamp((entity.getEffectAge() + tickDelta) / (float) entity.getMaxAge(), 0.0f, 1.0f);
@@ -97,10 +112,9 @@ public class MagicCastEffectRenderer extends EntityRenderer<MagicCastEffectEntit
             matrices.pop();
         }
 
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
-    @Override
     public Identifier getTexture(MagicCastEffectEntity entity) {
         return TEX;
     }

@@ -13,17 +13,32 @@ import net.minecraft.util.math.RotationAxis;
  * - MODE_KINGSFORD (0)：苍白金色大宇宙行星轨道圆盘（三层同心旋转行星星轨 + 十二宫封缄阵）；
  * - MODE_CRC (1)：绯红黑金研钵状假地狱三层阶梯阵 + 78 张塔罗倾斜高速旋转光环 + 顶部 Ain Soph Aur 无限光星核！
  */
-public class RosicrucianDomainRenderer extends EntityRenderer<RosicrucianDomainEntity> {
+public class RosicrucianDomainRenderer extends EntityRenderer<RosicrucianDomainEntity, EntityHolderRenderState<RosicrucianDomainEntity>> {
 
-    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
 
     public RosicrucianDomainRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
     }
 
     @Override
-    public void render(RosicrucianDomainEntity entity, float yaw, float tickDelta, MatrixStack matrices,
-                       VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<RosicrucianDomainEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(RosicrucianDomainEntity entity, EntityHolderRenderState<RosicrucianDomainEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<RosicrucianDomainEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        RosicrucianDomainEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float age = entity.getDomainAge() + tickDelta;
         int mode = entity.getDomainMode();
         float t = age / 20.0f;
@@ -98,10 +113,9 @@ public class RosicrucianDomainRenderer extends EntityRenderer<RosicrucianDomainE
         }
         matrices.pop();
 
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
-    @Override
     public Identifier getTexture(RosicrucianDomainEntity entity) {
         return WHITE_TEX;
     }

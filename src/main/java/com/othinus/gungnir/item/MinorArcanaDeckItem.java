@@ -5,7 +5,7 @@ import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -22,7 +22,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -44,19 +44,19 @@ public class MinorArcanaDeckItem extends Item {
     private static final Map<UUID, Integer> CARD_COUNT = new ConcurrentHashMap<>();
 
     public MinorArcanaDeckItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.UNCOMMON));
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.UNCOMMON));
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) return TypedActionResult.success(stack);
+        if (world.isClient()) return ActionResult.SUCCESS;
         castMinorArcana((ServerPlayerEntity) user);
-        return TypedActionResult.success(stack);
+        return ActionResult.SUCCESS;
     }
 
     public void castMinorArcana(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         if (!PlayerMagicData.consumeMana(sp, 35f)) return;
 
         ServerWorld sw = sp.getServerWorld();
@@ -80,12 +80,12 @@ public class MinorArcanaDeckItem extends Item {
             for (Entity e : sw.getOtherEntities(sp, box)) {
                 if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                     living.hurtTime = 0;
-                    living.damage(sw.getDamageSources().outOfWorld(), 92.0f);
+                    living.damage(sw, sw.getDamageSources().outOfWorld(), 92.0f);
                 }
             }
             sp.sendMessage(RainbowTextUtil.flowing("✡ 小秘仪 [5/5] · 十剑裁决 ✡",
                     RainbowTextUtil.GOD_GOLD_PALETTE, 1.4f, true, false), true);
-            sp.getItemCooldownManager().set(this, 32);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 32);
             return;
         }
 
@@ -111,7 +111,7 @@ public class MinorArcanaDeckItem extends Item {
         for (Entity e : sw.getOtherEntities(sp, box)) {
             if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                 living.hurtTime = 0;
-                living.damage(sw.getDamageSources().magic(), 30.0f);
+                living.damage(sw, sw.getDamageSources().magic(), 30.0f);
                 if (suit == 0) living.setOnFireFor(6);
                 else if (suit == 1) living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 80, 2));
                 else if (suit == 2) living.addVelocity(0, 0.75, 0);
@@ -120,7 +120,7 @@ public class MinorArcanaDeckItem extends Item {
         }
         sp.sendMessage(RainbowTextUtil.flowing("✡ 小秘仪 [" + count + "/5] · " + suitName + " ✡",
                 RainbowTextUtil.GOD_GOLD_PALETTE, 1.1f, false, false), true);
-        sp.getItemCooldownManager().set(this, 16);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 16);
     }
 
     @Override
@@ -129,7 +129,7 @@ public class MinorArcanaDeckItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(Text.literal("黎明晨光 · 马克·史佩斯 [Armare091] 专属塔罗").formatted(Formatting.GOLD));
         tooltip.add(Text.literal("右键 / [Z]：轮转翻开 权杖(火)/圣杯(水)/宝剑(风)/星币(土) 象征攻击 (耗魔 35)").formatted(Formatting.YELLOW));
         tooltip.add(Text.literal("每翻满第 5 张牌：自动触发「十剑齐开 · 黄金天使之力裁决」(92 真伤范围爆发)").formatted(Formatting.AQUA));

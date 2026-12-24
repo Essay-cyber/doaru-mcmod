@@ -5,7 +5,7 @@ import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LightningEntity;
@@ -24,7 +24,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -40,19 +40,19 @@ import java.util.List;
 public class FortuneBlackBoxItem extends Item {
 
     public FortuneBlackBoxItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.RARE));
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.RARE));
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) return TypedActionResult.success(stack);
+        if (world.isClient()) return ActionResult.SUCCESS;
         castBlackBox((ServerPlayerEntity) user);
-        return TypedActionResult.success(stack);
+        return ActionResult.SUCCESS;
     }
 
     public void castBlackBox(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         if (!PlayerMagicData.consumeMana(sp, 65f)) return;
 
         ServerWorld sw = sp.getServerWorld();
@@ -71,7 +71,7 @@ public class FortuneBlackBoxItem extends Item {
                     if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                         Vec3d pull = sp.getPos().subtract(living.getPos()).normalize().multiply(1.4);
                         living.addVelocity(pull.x, -0.8, pull.z);
-                        living.damage(sw.getDamageSources().magic(), 58.0f);
+                        living.damage(sw, sw.getDamageSources().magic(), 58.0f);
                     }
                 }
                 sp.sendMessage(RainbowTextUtil.flowing("✡ 黑箱 · 重力坍缩 ✡",
@@ -82,13 +82,13 @@ public class FortuneBlackBoxItem extends Item {
                 MagicCastEffectEntity.spawn(sw, sp.getPos(), sp.getYaw(), 2, MagicCastEffectEntity.COLOR_THUNDER);
                 for (Entity e : targets) {
                     if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
-                        LightningEntity bolt = EntityType.LIGHTNING_BOLT.create(sw);
+                        LightningEntity bolt = EntityType.LIGHTNING_BOLT.create(sw, net.minecraft.entity.SpawnReason.TRIGGERED);
                         if (bolt != null) {
                             bolt.refreshPositionAfterTeleport(living.getX(), living.getY(), living.getZ());
                             bolt.setCosmetic(true);
                             sw.spawnEntity(bolt);
                         }
-                        living.damage(sw.getDamageSources().lightningBolt(), 66.0f);
+                        living.damage(sw, sw.getDamageSources().lightningBolt(), 66.0f);
                     }
                 }
                 sp.sendMessage(RainbowTextUtil.flowing("✡ 黑箱 · 混沌雷狱 ✡",
@@ -101,7 +101,7 @@ public class FortuneBlackBoxItem extends Item {
                     if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                         living.addVelocity((sw.random.nextDouble() - 0.5) * 3.0, 1.6, (sw.random.nextDouble() - 0.5) * 3.0);
                         living.addStatusEffect(new StatusEffectInstance(StatusEffects.LEVITATION, 50, 2));
-                        living.damage(sw.getDamageSources().magic(), 45.0f);
+                        living.damage(sw, sw.getDamageSources().magic(), 45.0f);
                     }
                 }
                 sp.sendMessage(RainbowTextUtil.flowing("✡ 黑箱 · 反重力混乱 ✡",
@@ -124,7 +124,7 @@ public class FortuneBlackBoxItem extends Item {
                     if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                         living.setFrozenTicks(240);
                         living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 140, 4));
-                        living.damage(sw.getDamageSources().freeze(), 56.0f);
+                        living.damage(sw, sw.getDamageSources().freeze(), 56.0f);
                     }
                 }
                 sp.sendMessage(RainbowTextUtil.flowing("✡ 黑箱 · 极寒冰狱 ✡",
@@ -139,7 +139,7 @@ public class FortuneBlackBoxItem extends Item {
                         Vec3d push = living.getPos().subtract(sp.getPos()).normalize().multiply(2.4);
                         living.addVelocity(push.x, 0.8, push.z);
                         living.setOnFireFor(10);
-                        living.damage(sw.getDamageSources().inFire(), 62.0f);
+                        living.damage(sw, sw.getDamageSources().inFire(), 62.0f);
                     }
                 }
                 sp.sendMessage(RainbowTextUtil.flowing("✡ 黑箱 · 绯红爆炎 ✡",
@@ -148,7 +148,7 @@ public class FortuneBlackBoxItem extends Item {
         }
         sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 1.8f, 0.85f + roll * 0.08f);
         sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BLOCK_ENDER_CHEST_OPEN, SoundCategory.PLAYERS, 1.2f, 1.2f);
-        sp.getItemCooldownManager().set(this, 36);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 36);
     }
 
     @Override
@@ -157,7 +157,7 @@ public class FortuneBlackBoxItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(Text.literal("黄金黎明 · 马瑟斯派 · 狄翁·弗琼混沌灵装").formatted(Formatting.LIGHT_PURPLE));
         tooltip.add(Text.literal("右键 / [Z]：开启黑箱，随机爆发 6 种不可预测的强力超常现象 (耗魔 65)").formatted(Formatting.GOLD));
         tooltip.add(Text.literal("※ 可装入「魔导核心匣」[K] | 晋升马瑟斯双顶点必备媒介").formatted(Formatting.GRAY));

@@ -43,7 +43,6 @@ public class BigBangBombEntity extends Entity {
     public BigBangBombEntity(EntityType<? extends BigBangBombEntity> type, World world) {
         super(type, world);
         this.noClip = true;
-        this.ignoreCameraFrustum = true;
     }
 
     public static void spawn(ServerWorld world, ServerPlayerEntity owner, Vec3d groundPos) {
@@ -54,8 +53,8 @@ public class BigBangBombEntity extends Entity {
     }
 
     @Override
-    protected void initDataTracker() {
-        this.dataTracker.startTracking(BOMB_AGE, 0);
+    protected void initDataTracker(DataTracker.Builder builder) {
+        builder.add(BOMB_AGE, 0);
     }
 
     public int getBombAge() {
@@ -154,5 +153,10 @@ public class BigBangBombEntity extends Entity {
     protected void writeCustomDataToNbt(NbtCompound nbt) {
         nbt.putInt("Age", getBombAge());
         if (this.ownerUuid != null) nbt.putUuid("Owner", this.ownerUuid);
+    }
+
+    @Override
+    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+        return false;
     }
 }

@@ -567,7 +567,7 @@ public class NorseGrimoireScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        this.renderBackground(ctx);
+        this.renderBackground(ctx, mouseX, mouseY, delta);
 
         // 1. 书页外框（深邃魔导紫金装帧）
         ctx.fill(bookLeft - 2, bookTop - 2, bookLeft + BOOK_W + 2, bookTop + BOOK_H + 2, 0xFFD4AF37);

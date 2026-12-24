@@ -13,17 +13,32 @@ import net.minecraft.util.math.RotationAxis;
  * - [0~68t] 上空 8 格凝聚高能紫金宇宙奇点 + 高速倾斜双卡巴拉轨道环 + 45t 起连环扩张十倍增幅冲击环；
  * - [70~115t] 奇点轰然绽放为巨型膨胀超新星光球与多层立体宇宙冲击波环！
  */
-public class BigBangBombRenderer extends EntityRenderer<BigBangBombEntity> {
+public class BigBangBombRenderer extends EntityRenderer<BigBangBombEntity, EntityHolderRenderState<BigBangBombEntity>> {
 
-    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
 
     public BigBangBombRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
     }
 
     @Override
-    public void render(BigBangBombEntity entity, float yaw, float tickDelta, MatrixStack matrices,
-                       VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<BigBangBombEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(BigBangBombEntity entity, EntityHolderRenderState<BigBangBombEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<BigBangBombEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        BigBangBombEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float age = entity.getBombAge() + tickDelta;
         float t = age / 20.0f;
         float fadeOut = age > (BigBangBombEntity.MAX_LIFETIME - 20)
@@ -102,10 +117,9 @@ public class BigBangBombRenderer extends EntityRenderer<BigBangBombEntity> {
         }
 
         matrices.pop();
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
-    @Override
     public Identifier getTexture(BigBangBombEntity entity) {
         return WHITE_TEX;
     }

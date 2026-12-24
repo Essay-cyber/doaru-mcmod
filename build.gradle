@@ -23,11 +23,6 @@ dependencies {
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-
-    // JEI 1.20.1 Fabric 可选兼容（使用带 intermediary 映射的 fabric jar，让 Loom 自动重映射为 Yarn）
-    modCompileOnly("mezz.jei:jei-1.20.1-fabric:15.2.0.27") {
-        transitive = false
-    }
 }
 
 processResources {
@@ -39,15 +34,15 @@ processResources {
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
+        languageVersion = JavaLanguageVersion.of(21)
     }
     withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
 
 tasks.withType(JavaCompile).configureEach {
-    it.options.release = 17
+    it.options.release = 21
     it.options.encoding = "UTF-8"
 }
 

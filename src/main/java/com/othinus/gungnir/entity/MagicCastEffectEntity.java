@@ -36,7 +36,6 @@ public class MagicCastEffectEntity extends Entity {
     public MagicCastEffectEntity(EntityType<? extends MagicCastEffectEntity> type, World world) {
         super(type, world);
         this.noClip = true;
-        this.ignoreCameraFrustum = true;
     }
 
     public static void spawn(ServerWorld world, Vec3d pos, float yaw, int tier, int colorTheme) {
@@ -57,12 +56,12 @@ public class MagicCastEffectEntity extends Entity {
     }
 
     @Override
-    protected void initDataTracker() {
-        this.dataTracker.startTracking(TIER, 1);
-        this.dataTracker.startTracking(COLOR_THEME, COLOR_GOLD);
-        this.dataTracker.startTracking(CAST_YAW, 0.0f);
-        this.dataTracker.startTracking(AGE, 0);
-        this.dataTracker.startTracking(MAX_AGE, 30);
+    protected void initDataTracker(DataTracker.Builder builder) {
+        builder.add(TIER, 1);
+        builder.add(COLOR_THEME, COLOR_GOLD);
+        builder.add(CAST_YAW, 0.0f);
+        builder.add(AGE, 0);
+        builder.add(MAX_AGE, 30);
     }
 
     public int getTier() { return this.dataTracker.get(TIER); }
@@ -121,5 +120,10 @@ public class MagicCastEffectEntity extends Entity {
         nbt.putFloat("CastYaw", getCastYaw());
         nbt.putInt("Age", getEffectAge());
         nbt.putInt("MaxAge", getMaxAge());
+    }
+
+    @Override
+    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+        return false;
     }
 }

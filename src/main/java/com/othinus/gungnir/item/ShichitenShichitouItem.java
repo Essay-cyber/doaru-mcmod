@@ -6,7 +6,7 @@ import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.magic.SaintSystem;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -14,7 +14,7 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.SwordItem;
-import net.minecraft.item.ToolMaterials;
+import net.minecraft.item.ToolMaterial;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -23,7 +23,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -42,19 +42,19 @@ import java.util.Set;
 public class ShichitenShichitouItem extends SwordItem {
 
     public ShichitenShichitouItem(Settings settings) {
-        super(ToolMaterials.NETHERITE, 16, -2.0f, settings);
+        super(ToolMaterial.NETHERITE, 16, -2.0f, settings);
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) return TypedActionResult.success(stack);
+        if (world.isClient()) return ActionResult.SUCCESS;
 
         ServerPlayerEntity sp = (ServerPlayerEntity) user;
         ServerWorld sw = (ServerWorld) world;
 
         if (sp.isSneaking()) {
-            if (!PlayerMagicData.consumeMana(sp, 80f)) return TypedActionResult.fail(stack);
+            if (!PlayerMagicData.consumeMana(sp, 80f)) return ActionResult.FAIL;
             PlayerMagicData.unlockChristianTier(sp, 2);
             PlayerMagicData.learnSpell(sp, PlayerMagicData.SPELL_CH_YISSEN);
 
@@ -69,17 +69,17 @@ public class ShichitenShichitouItem extends SwordItem {
                     living.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 140, 2));
                     living.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 160, 0));
                     living.hurtTime = 0;
-                    living.damage(sw.getDamageSources().outOfWorld(), 60.0f);
+                    living.damage(sw, sw.getDamageSources().outOfWorld(), 60.0f);
                 }
             }
             sp.sendMessage(RainbowTextUtil.flowing("✟ 三教融合破防 ✟",
                     RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false), true);
-            sp.getItemCooldownManager().set(this, 50);
-            return TypedActionResult.success(stack);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 50);
+            return ActionResult.SUCCESS;
         }
 
         // 唯闪（Yissen）
-        if (!PlayerMagicData.consumeMana(sp, 65f)) return TypedActionResult.fail(stack);
+        if (!PlayerMagicData.consumeMana(sp, 65f)) return ActionResult.FAIL;
         PlayerMagicData.unlockChristianTier(sp, 2);
         PlayerMagicData.learnSpell(sp, PlayerMagicData.SPELL_CH_YISSEN);
 
@@ -106,17 +106,17 @@ public class ShichitenShichitouItem extends SwordItem {
             for (Entity e : sw.getOtherEntities(sp, box)) {
                 if (e instanceof LivingEntity living && hitSet.add(living) && !GungnirProtection.hasGungnir(living)) {
                     living.hurtTime = 0;
-                    living.damage(sw.getDamageSources().outOfWorld(), damage);
+                    living.damage(sw, sw.getDamageSources().outOfWorld(), damage);
                 }
             }
         }
-        sp.teleport(sw, finalPos.x, finalPos.y, finalPos.z, sp.getYaw(), sp.getPitch());
+        sp.teleport(sw, finalPos.x, finalPos.y, finalPos.z, java.util.Set.of(), sp.getYaw(), sp.getPitch(), false);
         sp.fallDistance = 0f;
         sp.sendMessage(RainbowTextUtil.flowing(
                 stigma ? "✟ 圣人全解放 · 唯闪 ✟" : "✟ 唯闪 ✟",
                 RainbowTextUtil.GOD_GOLD_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this, stigma ? 18 : 30);
-        return TypedActionResult.success(stack);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), stigma ? 18 : 30);
+        return ActionResult.SUCCESS;
     }
 
     @Override
@@ -125,7 +125,7 @@ public class ShichitenShichitouItem extends SwordItem {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(Text.literal("天草式十字凄教 / 英国清教 · 圣人神裂火织 [Salvere000]").formatted(Formatting.GOLD));
         tooltip.add(Text.literal("右键：瞬步拔刀术「唯闪」，14 格贯穿七斩 (95 真伤 / 圣人崩坏 190 真伤，耗魔 65)").formatted(Formatting.YELLOW));
         tooltip.add(Text.literal("潜行+右键：天草式三教融合破防，驱散 10 格敌人增益并造成 60 真伤 (耗魔 80)").formatted(Formatting.AQUA));

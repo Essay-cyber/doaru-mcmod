@@ -13,9 +13,6 @@ import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -72,11 +69,11 @@ public class DragonStrikeEntity extends Entity {
     }
 
     @Override
-    protected void initDataTracker() {
-        this.dataTracker.startTracking(AGE_TICKS, 0);
-        this.dataTracker.startTracking(STRIKE_MODE, MODE_DRAGON_STRIKE);
-        this.dataTracker.startTracking(AIM_YAW, 0.0f);
-        this.dataTracker.startTracking(AIM_PITCH, 0.0f);
+    protected void initDataTracker(DataTracker.Builder builder) {
+        builder.add(AGE_TICKS, 0);
+        builder.add(STRIKE_MODE, MODE_DRAGON_STRIKE);
+        builder.add(AIM_YAW, 0.0f);
+        builder.add(AIM_PITCH, 0.0f);
     }
 
     public int getStrikeAge() { return this.dataTracker.get(AGE_TICKS); }
@@ -132,7 +129,7 @@ public class DragonStrikeEntity extends Entity {
                     if (target instanceof LivingEntity living) {
                         if (HalfMagicGodHelper.isHalfMagicGod(living)) {
                             // 弱于非完美魔神：仅造成有限重击，无法秒杀半步魔神
-                            living.damage(sw.getDamageSources().magic(), 14.0f);
+                            living.damage(sw, sw.getDamageSources().magic(), 14.0f);
                         } else {
                             // 对非魔神（含 CRC/金斯福德与普通魔法师）：超绝者级近乎无穷吞噬！
                             TranscendentHelper.dealTranscendentDamage(sw, owner, living, TranscendentHelper.NEAR_INFINITE_DAMAGE);
@@ -195,7 +192,7 @@ public class DragonStrikeEntity extends Entity {
     }
 
     @Override
-    public Packet<ClientPlayPacketListener> createSpawnPacket() {
-        return new EntitySpawnS2CPacket(this);
+    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+        return false;
     }
 }

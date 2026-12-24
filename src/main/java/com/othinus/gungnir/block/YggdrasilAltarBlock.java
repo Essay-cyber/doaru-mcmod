@@ -40,8 +40,8 @@ public class YggdrasilAltarBlock extends Block {
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-        if (world.isClient() || !(player instanceof ServerPlayerEntity sp) || hand != Hand.MAIN_HAND) {
+    protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
+        if (world.isClient() || !(player instanceof ServerPlayerEntity sp)) {
             return ActionResult.SUCCESS;
         }
 

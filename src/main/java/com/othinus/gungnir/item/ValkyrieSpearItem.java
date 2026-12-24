@@ -7,7 +7,7 @@ import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
@@ -24,7 +24,7 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -37,21 +37,8 @@ import java.util.List;
  */
 public class ValkyrieSpearItem extends Item {
 
-    private final Multimap<EntityAttribute, EntityAttributeModifier> modifiers;
-
     public ValkyrieSpearItem() {
-        super(new Settings().maxCount(1).fireproof().rarity(Rarity.RARE));
-        ImmutableMultimap.Builder<EntityAttribute, EntityAttributeModifier> b = ImmutableMultimap.builder();
-        b.put(EntityAttributes.GENERIC_ATTACK_DAMAGE,
-                new EntityAttributeModifier(ATTACK_DAMAGE_MODIFIER_ID, "Valkyrie Damage", 14.0, EntityAttributeModifier.Operation.ADDITION));
-        b.put(EntityAttributes.GENERIC_ATTACK_SPEED,
-                new EntityAttributeModifier(ATTACK_SPEED_MODIFIER_ID, "Valkyrie Speed", -2.2, EntityAttributeModifier.Operation.ADDITION));
-        this.modifiers = b.build();
-    }
-
-    @Override
-    public Multimap<EntityAttribute, EntityAttributeModifier> getAttributeModifiers(EquipmentSlot slot) {
-        return slot == EquipmentSlot.MAINHAND ? this.modifiers : super.getAttributeModifiers(slot);
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).fireproof().rarity(Rarity.RARE).attributeModifiers(com.othinus.gungnir.GungnirMod.weaponModifiers(14.0, -2.2)));
     }
 
     @Override
@@ -60,11 +47,11 @@ public class ValkyrieSpearItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (!world.isClient() && user instanceof ServerPlayerEntity sp) {
             if (!PlayerMagicData.consumeMana(sp, 55f)) {
-                return TypedActionResult.fail(stack);
+                return ActionResult.FAIL;
             }
             PlayerMagicData.unlockNorseTier(sp, PlayerMagicData.TIER_YGGDRASIL_PRIEST);
             PlayerMagicData.learnSpell(sp, PlayerMagicData.SPELL_VALKYRIE_CHARGE);
@@ -81,17 +68,17 @@ public class ValkyrieSpearItem extends Item {
             Box box = sp.getBoundingBox().expand(6.0);
             for (Entity e : sw.getOtherEntities(sp, box)) {
                 if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
-                    living.damage(sw.getDamageSources().playerAttack(sp), 32.0f);
+                    living.damage(sw, sw.getDamageSources().playerAttack(sp), 32.0f);
                     living.takeKnockback(1.8, sp.getX() - living.getX(), sp.getZ() - living.getZ());
                 }
             }
-            sp.getItemCooldownManager().set(this, 30);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 30);
         }
-        return TypedActionResult.success(stack, world.isClient());
+        return ActionResult.SUCCESS;
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.shimmer("英灵殿女武神所持的北欧中阶神枪。", RainbowTextUtil.GOD_GOLD_PALETTE, 0.9f, true));
         tooltip.add(Text.literal("§e右键消耗 55 魔力：§f向前突刺并释放金色冲击波击飞重创周围敌人"));
         tooltip.add(Text.literal("§7※ 可作为「世界树仪式祭坛」晋升半步魔神的媒介"));

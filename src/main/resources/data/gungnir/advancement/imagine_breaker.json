@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "id": "gungnir:imagine_breaker" },
+    "title": { "translate": "advancement.gungnir.imagine_breaker.title", "color": "light_purple", "bold": true },
+    "description": { "translate": "advancement.gungnir.imagine_breaker.description", "color": "aqua" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "background": "minecraft:textures/block/obsidian.png"
+  },
+  "criteria": {
+    "has_ib": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:imagine_breaker"] }] }
+    }
+  }
+}

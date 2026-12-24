@@ -65,7 +65,6 @@ public class ProserpinaRitualEntity extends Entity {
     public ProserpinaRitualEntity(EntityType<? extends ProserpinaRitualEntity> type, World world) {
         super(type, world);
         this.noClip = true;
-        this.ignoreCameraFrustum = true;
     }
 
     public static void spawn(ServerWorld world, ServerPlayerEntity owner, Vec3d pos, int mode) {
@@ -79,11 +78,11 @@ public class ProserpinaRitualEntity extends Entity {
     }
 
     @Override
-    protected void initDataTracker() {
-        this.dataTracker.startTracking(RITUAL_AGE, 0);
-        this.dataTracker.startTracking(RITUAL_MODE, MODE_SPRING);
-        this.dataTracker.startTracking(SPIKE_TIPS_NBT, new NbtCompound());
-        this.dataTracker.startTracking(GROUND_OFFSET_Y, 0.0f);
+    protected void initDataTracker(DataTracker.Builder builder) {
+        builder.add(RITUAL_AGE, 0);
+        builder.add(RITUAL_MODE, MODE_SPRING);
+        builder.add(SPIKE_TIPS_NBT, new NbtCompound());
+        builder.add(GROUND_OFFSET_Y, 0.0f);
     }
 
     public int getRitualAge() { return this.dataTracker.get(RITUAL_AGE); }
@@ -186,7 +185,7 @@ public class ProserpinaRitualEntity extends Entity {
 
         Box entityArea = new Box(
                 this.getX() - 128, sw.getBottomY(), this.getZ() - 128,
-                this.getX() + 128, sw.getTopY(), this.getZ() + 128
+                this.getX() + 128, sw.getTopYInclusive(), this.getZ() + 128
         );
         for (Entity e : sw.getOtherEntities(this, entityArea)) {
             if (e instanceof LivingEntity living && living.isAlive()) {
@@ -199,7 +198,7 @@ public class ProserpinaRitualEntity extends Entity {
         BlockPos center = this.getBlockPos();
         int r = 48;
         int minY = Math.max(sw.getBottomY(), center.getY() - 16);
-        int maxY = Math.min(sw.getTopY() - 1, center.getY() + 24);
+        int maxY = Math.min(sw.getTopYInclusive() - 1, center.getY() + 24);
         BlockPos.Mutable mut = new BlockPos.Mutable();
         List<BlockPos> saplings = new ArrayList<>();
 
@@ -294,5 +293,10 @@ public class ProserpinaRitualEntity extends Entity {
         nbt.putInt("Age", getRitualAge());
         nbt.putInt("Mode", getRitualMode());
         if (this.ownerUuid != null) nbt.putUuid("Owner", this.ownerUuid);
+    }
+
+    @Override
+    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+        return false;
     }
 }

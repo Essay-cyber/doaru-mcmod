@@ -5,7 +5,7 @@ import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -21,7 +21,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -42,15 +42,15 @@ public class LotusWandItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) return TypedActionResult.success(stack);
+        if (world.isClient()) return ActionResult.SUCCESS;
 
         ServerPlayerEntity sp = (ServerPlayerEntity) user;
         ServerWorld sw = (ServerWorld) world;
 
         if (sp.isSneaking()) {
-            if (!PlayerMagicData.consumeMana(sp, 35f)) return TypedActionResult.fail(stack);
+            if (!PlayerMagicData.consumeMana(sp, 35f)) return ActionResult.FAIL;
             PlayerMagicData.unlockChristianTier(sp, 1);
             PlayerMagicData.learnSpell(sp, PlayerMagicData.SPELL_CH_LOTUS);
             sp.clearStatusEffects();
@@ -59,11 +59,11 @@ public class LotusWandItem extends Item {
             MagicCastEffectEntity.spawn(sw, sp.getPos(), sp.getYaw(), 1, MagicCastEffectEntity.COLOR_GOLD);
             sw.spawnParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.0, sp.getZ(), 28, 0.8, 1.0, 0.8, 0.06);
             sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 1.4f, 1.15f);
-            sp.getItemCooldownManager().set(this, 35);
-            return TypedActionResult.success(stack);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 35);
+            return ActionResult.SUCCESS;
         }
 
-        if (!PlayerMagicData.consumeMana(sp, 25f)) return TypedActionResult.fail(stack);
+        if (!PlayerMagicData.consumeMana(sp, 25f)) return ActionResult.FAIL;
         PlayerMagicData.unlockChristianTier(sp, 1);
         PlayerMagicData.learnSpell(sp, PlayerMagicData.SPELL_CH_LOTUS);
 
@@ -79,13 +79,13 @@ public class LotusWandItem extends Item {
             for (Entity e : sw.getOtherEntities(sp, box)) {
                 if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                     living.hurtTime = 0;
-                    living.damage(sw.getDamageSources().magic(), 18.0f);
+                    living.damage(sw, sw.getDamageSources().magic(), 18.0f);
                     living.addVelocity(dir.x * 1.1, 0.35, dir.z * 1.1);
                 }
             }
         }
-        sp.getItemCooldownManager().set(this, 18);
-        return TypedActionResult.success(stack);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 18);
+        return ActionResult.SUCCESS;
     }
 
     @Override
@@ -94,7 +94,7 @@ public class LotusWandItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(Text.literal("罗马正教 / 英国清教 · 雅妮丝部队制式灵装").formatted(Formatting.GOLD));
         tooltip.add(Text.literal("右键：发射 20 格以太圣光冲击波 (耗魔 25)").formatted(Formatting.YELLOW));
         tooltip.add(Text.literal("潜行+右键：净化祈祷，驱散负面并回复生命 (耗魔 35)").formatted(Formatting.AQUA));

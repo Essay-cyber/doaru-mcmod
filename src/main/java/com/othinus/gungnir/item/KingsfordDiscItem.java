@@ -6,7 +6,7 @@ import com.othinus.gungnir.entity.RosicrucianDomainEntity;
 import com.othinus.gungnir.magic.TranscendentHelper;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -23,8 +23,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
+import net.minecraft.util.ActionResult;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -47,7 +47,7 @@ public class KingsfordDiscItem extends Item {
     private static final int CHARGE_TICKS = 50;
 
     public KingsfordDiscItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
     }
 
     @Override
@@ -61,30 +61,30 @@ public class KingsfordDiscItem extends Item {
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack) {
+    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 72000;
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (world.isClient()) {
             if (!user.isSneaking()) user.setCurrentHand(hand);
-            return TypedActionResult.consume(stack);
+            return ActionResult.CONSUME;
         }
         ServerPlayerEntity sp = (ServerPlayerEntity) user;
         if (sp.isSneaking()) {
             castFourElementsDevour(sp);
-            return TypedActionResult.success(stack);
+            return ActionResult.SUCCESS;
         }
         sp.setCurrentHand(hand);
-        return TypedActionResult.consume(stack);
+        return ActionResult.CONSUME;
     }
 
     @Override
     public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
         if (!(user instanceof ServerPlayerEntity sp)) return;
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         if (used >= CHARGE_TICKS) {
             sp.clearActiveItem();
             castSingingDiscUltimate(sp);
@@ -92,17 +92,19 @@ public class KingsfordDiscItem extends Item {
     }
 
     @Override
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return;
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return false;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return false;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         if (used < CHARGE_TICKS) {
             castStraightLineAstrology(sp);
         }
+    
+        return true;
     }
 
     public void castStraightLineAstrology(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         ServerWorld sw = sp.getServerWorld();
 
         MagicCastEffectEntity.spawn(sw, sp.getPos(), sp.getYaw(), 2, MagicCastEffectEntity.COLOR_FROST);
@@ -124,11 +126,11 @@ public class KingsfordDiscItem extends Item {
             }
         }
         sp.sendMessage(RainbowTextUtil.flowing("✿ 直线 · 水象占星术 ✿", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.45f, true, false), true);
-        sp.getItemCooldownManager().set(this, 24);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 24);
     }
 
     public void castFourElementsDevour(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         ServerWorld sw = sp.getServerWorld();
 
         sp.clearStatusEffects();
@@ -146,18 +148,18 @@ public class KingsfordDiscItem extends Item {
             }
         }
         sp.sendMessage(RainbowTextUtil.flowing("✿ 四大元素吞噬 · 偏移 ✿", RainbowTextUtil.GOD_GOLD_PALETTE, 1.45f, true, false), true);
-        sp.getItemCooldownManager().set(this, 45);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 45);
     }
 
     public void castSingingDiscUltimate(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         ServerWorld sw = sp.getServerWorld();
 
         Vec3d target = sp.raycast(32.0, 0.0f, false).getPos();
         RosicrucianDomainEntity.spawn(sw, sp, target, RosicrucianDomainEntity.MODE_KINGSFORD);
 
         sp.sendMessage(RainbowTextUtil.rainbow("✿ 唱歌的圆盘 · Soror, Kingsford, 1888 ✿", 1.65f, true), true);
-        sp.getItemCooldownManager().set(this, 100);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 100);
     }
 
     @Override
@@ -166,7 +168,7 @@ public class KingsfordDiscItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.flowing("✿ 魔法之母 · 唱歌的圆盘 ✿", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.3f, true, false));
         tooltip.add(Text.literal("短按 / [Z]：占星术 | 潜行：四元素偏移").formatted(Formatting.GOLD));
         tooltip.add(Text.literal("[N] / 长按右键：大宇宙行星封缄").formatted(Formatting.LIGHT_PURPLE));

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AGA",
+    "SBS",
+    "GGG"
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "G": "minecraft:gold_ingot",
+    "S": "minecraft:sandstone",
+    "B": "minecraft:book"
+  },
+  "result": {
+    "id": "gungnir:golden_temple_altar",
+    "count": 1
+  }
+}

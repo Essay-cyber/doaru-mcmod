@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " A ",
+    "GBG",
+    " S "
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "G": "minecraft:gold_ingot",
+    "B": "minecraft:book",
+    "S": "minecraft:sandstone"
+  },
+  "result": {
+    "id": "gungnir:golden_grimoire",
+    "count": 1
+  }
+}

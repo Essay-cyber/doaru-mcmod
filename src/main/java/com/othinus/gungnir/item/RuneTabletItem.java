@@ -5,7 +5,7 @@ import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
 import net.minecraft.block.Blocks;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LightningEntity;
@@ -23,7 +23,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -44,12 +44,12 @@ public class RuneTabletItem extends Item {
     private final RuneType runeType;
 
     public RuneTabletItem(RuneType runeType) {
-        super(new Settings().maxCount(1).rarity(Rarity.UNCOMMON));
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.UNCOMMON));
         this.runeType = runeType;
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (!world.isClient() && user instanceof ServerPlayerEntity sp) {
             float cost = switch (runeType) {
@@ -59,7 +59,7 @@ public class RuneTabletItem extends Item {
                 case FENRIR -> 45f;
             };
             if (!PlayerMagicData.consumeMana(sp, cost)) {
-                return TypedActionResult.fail(stack);
+                return ActionResult.FAIL;
             }
 
             ServerWorld sw = sp.getServerWorld();
@@ -79,7 +79,7 @@ public class RuneTabletItem extends Item {
                     PlayerMagicData.learnSpell(sp, PlayerMagicData.SPELL_THOR_THUNDER);
                     MagicCastEffectEntity.spawn(sw, sp.getPos(), sp.getYaw(), 1, MagicCastEffectEntity.COLOR_THUNDER);
                     for (int i = 0; i < 3; i++) {
-                        LightningEntity bolt = EntityType.LIGHTNING_BOLT.create(sw);
+                        LightningEntity bolt = EntityType.LIGHTNING_BOLT.create(sw, net.minecraft.entity.SpawnReason.TRIGGERED);
                         if (bolt != null) {
                             double ox = (i == 0) ? 0 : (sw.random.nextDouble() - 0.5) * 4.5;
                             double oz = (i == 0) ? 0 : (sw.random.nextDouble() - 0.5) * 4.5;
@@ -129,9 +129,9 @@ public class RuneTabletItem extends Item {
                             l.addStatusEffect(new StatusEffectInstance(StatusEffects.WITHER, 100, 2)));
                 }
             }
-            sp.getItemCooldownManager().set(this, 24);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 24);
         }
-        return TypedActionResult.success(stack, world.isClient());
+        return ActionResult.SUCCESS;
     }
 
     private static void damageArea(ServerWorld sw, ServerPlayerEntity sp, Vec3d pos, double radius, float dmg,
@@ -139,14 +139,14 @@ public class RuneTabletItem extends Item {
         Box box = new Box(pos.x - radius, pos.y - radius, pos.z - radius, pos.x + radius, pos.y + radius, pos.z + radius);
         for (Entity e : sw.getOtherEntities(sp, box)) {
             if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
-                living.damage(sw.getDamageSources().playerAttack(sp), dmg);
+                living.damage(sw, sw.getDamageSources().playerAttack(sp), dmg);
                 if (extra != null) extra.accept(living);
             }
         }
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         switch (runeType) {
             case FIRE -> {
                 tooltip.add(RainbowTextUtil.flowing("北欧火炎术式 · 苏尔特尔之炎", RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.0f, true, false));

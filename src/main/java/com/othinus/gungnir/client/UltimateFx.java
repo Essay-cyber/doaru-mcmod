@@ -20,7 +20,7 @@ import org.joml.Matrix4f;
  */
 public final class UltimateFx {
 
-    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
 
     private UltimateFx() {}
 
@@ -316,10 +316,10 @@ public final class UltimateFx {
                               float x0, float y0, float z0, float x1, float y1, float z1,
                               float x2, float y2, float z2, float x3, float y3, float z3,
                               int r, int g, int b, int aA, int aB) {
-        vc.vertex(m, x0, y0, z0).color(r, g, b, aA).texture(0, 0).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(m, x1, y1, z1).color(r, g, b, aA).texture(1, 0).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(m, x2, y2, z2).color(r, g, b, aB).texture(1, 1).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(m, x3, y3, z3).color(r, g, b, aB).texture(0, 1).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(m, x0, y0, z0).color(r, g, b, aA).texture(0, 0).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(m, x1, y1, z1).color(r, g, b, aA).texture(1, 0).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(m, x2, y2, z2).color(r, g, b, aB).texture(1, 1).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(m, x3, y3, z3).color(r, g, b, aB).texture(0, 1).overlay(0).light(0xF000F0).normal(0, 1, 0);
     }
 
     public static float[] rgb(int hex) {

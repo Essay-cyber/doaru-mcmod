@@ -18,9 +18,9 @@ import org.joml.Matrix4f;
  * - 参照原著图 2 & 图 3：从右肩黑红裂口中呼啸而出的 8~10 条多彩立体巨龙（冰晶白、骸炎赤、翠绿毒、单眼蓝、暗黑四目、流金枪吻、纯白天使、矿石蓝、神净粉/翠绿），
  *   每条巨龙均具备多节蛇形立体躯干 + 张开大颚的 3D 龙头与双角，伴随狂暴飞舞的黑红/粉绿闪电能量条带！
  */
-public class DragonStrikeRenderer extends EntityRenderer<DragonStrikeEntity> {
+public class DragonStrikeRenderer extends EntityRenderer<DragonStrikeEntity, EntityHolderRenderState<DragonStrikeEntity>> {
 
-    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
 
     // 10 条龙的专属配色（精准还原参考图 3 的多彩八柱之龙 + 神净粉绿双苍龙）
     private static final float[][] DRAGON_COLORS = {
@@ -41,8 +41,23 @@ public class DragonStrikeRenderer extends EntityRenderer<DragonStrikeEntity> {
     }
 
     @Override
-    public void render(DragonStrikeEntity entity, float yaw, float tickDelta, MatrixStack matrices,
-                       VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<DragonStrikeEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(DragonStrikeEntity entity, EntityHolderRenderState<DragonStrikeEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<DragonStrikeEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        DragonStrikeEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float age = entity.getStrikeAge() + tickDelta;
         int mode = entity.getStrikeMode();
         float t = age / 20.0f;
@@ -93,7 +108,7 @@ public class DragonStrikeRenderer extends EntityRenderer<DragonStrikeEntity> {
         }
 
         matrices.pop();
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
     /**
@@ -335,31 +350,30 @@ public class DragonStrikeRenderer extends EntityRenderer<DragonStrikeEntity> {
                               float x2, float y2, float z2, float x3, float y3, float z3,
                               float r, float g, float b, float a) {
         int ri = (int) (r * 255), gi = (int) (g * 255), bi = (int) (b * 255), ai = (int) (a * 255);
-        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
-        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
-        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
-        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
+        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
+        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
+        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
+        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
     }
 
     private void putGlowQuad(VertexConsumer vc, Matrix4f mat,
                              float x0, float y0, float z0, float x1, float y1, float z1,
                              float x2, float y2, float z2, float x3, float y3, float z3,
                              float r, float g, float b, float a) {
-        vc.vertex(mat, x0, y0, z0).color(r, g, b, a).next();
-        vc.vertex(mat, x1, y1, z1).color(r, g, b, a).next();
-        vc.vertex(mat, x2, y2, z2).color(r, g, b, a).next();
-        vc.vertex(mat, x3, y3, z3).color(r, g, b, a).next();
-        vc.vertex(mat, x3, y3, z3).color(r, g, b, a).next();
-        vc.vertex(mat, x2, y2, z2).color(r, g, b, a).next();
-        vc.vertex(mat, x1, y1, z1).color(r, g, b, a).next();
-        vc.vertex(mat, x0, y0, z0).color(r, g, b, a).next();
+        vc.vertex(mat, x0, y0, z0).color(r, g, b, a);
+        vc.vertex(mat, x1, y1, z1).color(r, g, b, a);
+        vc.vertex(mat, x2, y2, z2).color(r, g, b, a);
+        vc.vertex(mat, x3, y3, z3).color(r, g, b, a);
+        vc.vertex(mat, x3, y3, z3).color(r, g, b, a);
+        vc.vertex(mat, x2, y2, z2).color(r, g, b, a);
+        vc.vertex(mat, x1, y1, z1).color(r, g, b, a);
+        vc.vertex(mat, x0, y0, z0).color(r, g, b, a);
     }
 
-    @Override
     public Identifier getTexture(DragonStrikeEntity entity) {
         return WHITE_TEX;
     }

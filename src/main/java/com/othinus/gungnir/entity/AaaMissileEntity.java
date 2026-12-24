@@ -43,7 +43,7 @@ public class AaaMissileEntity extends Entity {
     }
 
     @Override
-    protected void initDataTracker() {}
+    protected void initDataTracker(net.minecraft.entity.data.DataTracker.Builder builder) {}
 
     @Nullable
     private PlayerEntity getOwner() {
@@ -116,7 +116,7 @@ public class AaaMissileEntity extends Entity {
             if (e instanceof LivingEntity living) {
                 try {
                     HalfMagicGodHelper.beginAaaPiercingDamage();
-                    living.damage(owner != null ? world.getDamageSources().playerAttack(owner) : world.getDamageSources().explosion(this, owner), 65.0f);
+                    living.damage(world, owner != null ? world.getDamageSources().playerAttack(owner) : world.getDamageSources().explosion(this, owner), 65.0f);
                 } finally {
                     HalfMagicGodHelper.endAaaPiercingDamage();
                 }
@@ -137,5 +137,10 @@ public class AaaMissileEntity extends Entity {
     protected void writeCustomDataToNbt(NbtCompound nbt) {
         if (this.ownerUuid != null) nbt.putUuid("Owner", this.ownerUuid);
         nbt.putInt("Life", this.life);
+    }
+
+    @Override
+    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+        return false;
     }
 }

@@ -81,13 +81,13 @@ public final class TranscendentHelper {
         HalfMagicGodHelper.beginAaaPiercingDamage();
         try {
             if (attacker != null) {
-                target.damage(sw.getDamageSources().playerAttack(attacker), damage);
+                target.damage(sw, sw.getDamageSources().playerAttack(attacker), damage);
             } else {
-                target.damage(sw.getDamageSources().outOfWorld(), damage);
+                target.damage(sw, sw.getDamageSources().outOfWorld(), damage);
             }
             // 对非完美魔神的普通/Boss生物，若近乎无穷伤害仍未秒杀则强制处决
             if (damage >= NEAR_INFINITE_DAMAGE && target.isAlive() && !(target instanceof PlayerEntity)) {
-                target.kill();
+                target.kill(sw);
             }
         } finally {
             HalfMagicGodHelper.endAaaPiercingDamage();

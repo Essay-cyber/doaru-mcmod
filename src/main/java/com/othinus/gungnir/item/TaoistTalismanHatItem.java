@@ -3,9 +3,9 @@ package com.othinus.gungnir.item;
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityGroup;
+import net.minecraft.registry.tag.EntityTypeTags;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -22,7 +22,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
@@ -39,7 +39,7 @@ public class TaoistTalismanHatItem extends Item {
     public static final int[] TALISMAN_PALETTE = {0xFFE066, 0xFF5252, 0x2EE59D, 0xFFF3B0};
 
     public TaoistTalismanHatItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
     }
 
     @Override
@@ -48,24 +48,24 @@ public class TaoistTalismanHatItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) {
-            return TypedActionResult.success(stack);
+            return ActionResult.SUCCESS;
         }
-        if (sp.getItemCooldownManager().isCoolingDown(this)) {
-            return TypedActionResult.fail(stack);
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
+            return ActionResult.FAIL;
         }
 
         ServerWorld sw = sp.getServerWorld();
         if (sp.isSneaking()) {
             castLifeDeathRewrite(sw, sp);
-            sp.getItemCooldownManager().set(this, 60);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 60);
         } else {
             castTimeSlowTalisman(sw, sp);
-            sp.getItemCooldownManager().set(this, 50);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 50);
         }
-        return TypedActionResult.success(stack);
+        return ActionResult.SUCCESS;
     }
 
     /**
@@ -123,7 +123,7 @@ public class TaoistTalismanHatItem extends Item {
 
         Box box = sp.getBoundingBox().expand(24.0);
         for (LivingEntity living : world.getEntitiesByClass(LivingEntity.class, box, e -> e != sp && e.isAlive())) {
-            if (living.getGroup() == EntityGroup.UNDEAD) {
+            if (living.getType().isIn(EntityTypeTags.UNDEAD)) {
                 // 亡灵超度湮灭
                 world.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME,
                         living.getX(), living.getY() + living.getHeight() * 0.5, living.getZ(),
@@ -148,7 +148,7 @@ public class TaoistTalismanHatItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.rainbow("✦ 道教尸解仙灵符 ✦", 1.25f, true));
         tooltip.add(Text.literal("右键：时滞仙符 | 潜行+右键：生死简牍").formatted(Formatting.YELLOW));
     }

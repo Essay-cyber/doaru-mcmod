@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:golden_initiate",
+  "display": {
+    "icon": { "id": "gungnir:golden_temple_altar" },
+    "title": { "translate": "advancement.gungnir.golden_temple.title", "color": "yellow", "bold": true },
+    "description": { "translate": "advancement.gungnir.golden_temple.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_altar": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:golden_temple_altar"] }] }
+    }
+  }
+}

@@ -23,9 +23,9 @@ import org.joml.Matrix4f;
  *   · 65~135t：16 柱冰刺顶端同时发射冰蓝炽白光束汇聚到正二十面体上，正二十面体高速狂转膨胀；
  *   · 135~205t：正二十面体剧烈爆炸！20 块冰晶三角面四散崩飞 + 超巨型冰白冲击波光环席卷天地！
  */
-public class ProserpinaRitualRenderer extends EntityRenderer<ProserpinaRitualEntity> {
+public class ProserpinaRitualRenderer extends EntityRenderer<ProserpinaRitualEntity, EntityHolderRenderState<ProserpinaRitualEntity>> {
 
-    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
 
     private static final float PHI = (float) ((1.0 + Math.sqrt(5.0)) / 2.0);
     private static final float INV_LEN = (float) (1.0 / Math.sqrt(1.0 + PHI * PHI));
@@ -50,8 +50,23 @@ public class ProserpinaRitualRenderer extends EntityRenderer<ProserpinaRitualEnt
     }
 
     @Override
-    public void render(ProserpinaRitualEntity entity, float yaw, float tickDelta, MatrixStack matrices,
-                       VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<ProserpinaRitualEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(ProserpinaRitualEntity entity, EntityHolderRenderState<ProserpinaRitualEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<ProserpinaRitualEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        ProserpinaRitualEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float age = entity.getRitualAge() + tickDelta;
         int mode = entity.getRitualMode();
         float t = age / 20.0f;
@@ -186,7 +201,7 @@ public class ProserpinaRitualRenderer extends EntityRenderer<ProserpinaRitualEnt
         }
         matrices.pop();
 
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
     private static void drawIceConvergeBeam(MatrixStack matrices, VertexConsumerProvider consumers,
@@ -354,18 +369,17 @@ public class ProserpinaRitualRenderer extends EntityRenderer<ProserpinaRitualEnt
                              float x0, float y0, float z0, float x1, float y1, float z1,
                              float x2, float y2, float z2, float x3, float y3, float z3,
                              float r, float g, float b, float a) {
-        vc.vertex(mat, x0, y0, z0).color(r, g, b, a).next();
-        vc.vertex(mat, x1, y1, z1).color(r, g, b, a).next();
-        vc.vertex(mat, x2, y2, z2).color(r, g, b, a).next();
-        vc.vertex(mat, x3, y3, z3).color(r, g, b, a).next();
+        vc.vertex(mat, x0, y0, z0).color(r, g, b, a);
+        vc.vertex(mat, x1, y1, z1).color(r, g, b, a);
+        vc.vertex(mat, x2, y2, z2).color(r, g, b, a);
+        vc.vertex(mat, x3, y3, z3).color(r, g, b, a);
 
-        vc.vertex(mat, x3, y3, z3).color(r, g, b, a).next();
-        vc.vertex(mat, x2, y2, z2).color(r, g, b, a).next();
-        vc.vertex(mat, x1, y1, z1).color(r, g, b, a).next();
-        vc.vertex(mat, x0, y0, z0).color(r, g, b, a).next();
+        vc.vertex(mat, x3, y3, z3).color(r, g, b, a);
+        vc.vertex(mat, x2, y2, z2).color(r, g, b, a);
+        vc.vertex(mat, x1, y1, z1).color(r, g, b, a);
+        vc.vertex(mat, x0, y0, z0).color(r, g, b, a);
     }
 
-    @Override
     public Identifier getTexture(ProserpinaRitualEntity entity) {
         return WHITE_TEX;
     }

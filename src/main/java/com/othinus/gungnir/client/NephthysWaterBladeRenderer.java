@@ -15,17 +15,32 @@ import org.joml.Matrix4f;
  * 奈芙蒂斯「水の刃」3D 渲染器：
  * 渲染宽达 9 格的尼罗河新月弧形巨型水刃（外层尼罗碧蓝光刃 + 内层雪白浪沫锋刃）。
  */
-public class NephthysWaterBladeRenderer extends EntityRenderer<NephthysWaterBladeEntity> {
+public class NephthysWaterBladeRenderer extends EntityRenderer<NephthysWaterBladeEntity, EntityHolderRenderState<NephthysWaterBladeEntity>> {
 
-    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
 
     public NephthysWaterBladeRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
     }
 
     @Override
-    public void render(NephthysWaterBladeEntity entity, float yaw, float tickDelta, MatrixStack matrices,
-                       VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<NephthysWaterBladeEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(NephthysWaterBladeEntity entity, EntityHolderRenderState<NephthysWaterBladeEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<NephthysWaterBladeEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        NephthysWaterBladeEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float age = entity.getBladeAge() + tickDelta;
         float alpha = age > NephthysWaterBladeEntity.MAX_LIFETIME - 5
                 ? Math.max(0.0f, (NephthysWaterBladeEntity.MAX_LIFETIME - age) / 5.0f)
@@ -46,7 +61,7 @@ public class NephthysWaterBladeRenderer extends EntityRenderer<NephthysWaterBlad
                 0.90f, 0.99f, 1.00f, alpha * 0.92f);
 
         matrices.pop();
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
     private void drawCrescentBlade(MatrixStack matrices, VertexConsumerProvider vcp,
@@ -98,13 +113,12 @@ public class NephthysWaterBladeRenderer extends EntityRenderer<NephthysWaterBlad
                          float x2, float y2, float z2,
                          float x3, float y3, float z3,
                          int r, int g, int b, int aEdge1, int aEdge2) {
-        vc.vertex(mat, x0, y0, z0).color(r, g, b, aEdge1).texture(0, 0).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x1, y1, z1).color(r, g, b, aEdge1).texture(1, 0).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x2, y2, z2).color(r, g, b, aEdge2).texture(1, 1).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x3, y3, z3).color(r, g, b, aEdge2).texture(0, 1).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(mat, x0, y0, z0).color(r, g, b, aEdge1).texture(0, 0).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x1, y1, z1).color(r, g, b, aEdge1).texture(1, 0).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x2, y2, z2).color(r, g, b, aEdge2).texture(1, 1).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x3, y3, z3).color(r, g, b, aEdge2).texture(0, 1).overlay(0).light(0xF000F0).normal(0, 1, 0);
     }
 
-    @Override
     public Identifier getTexture(NephthysWaterBladeEntity entity) {
         return WHITE_TEX;
     }

@@ -65,7 +65,6 @@ public class BethlehemStarEntity extends Entity {
     public BethlehemStarEntity(EntityType<? extends BethlehemStarEntity> type, World world) {
         super(type, world);
         this.noClip = true;
-        this.ignoreCameraFrustum = true;
     }
 
     public static void spawn(ServerWorld world, ServerPlayerEntity owner, Vec3d playerFootPos) {
@@ -76,9 +75,9 @@ public class BethlehemStarEntity extends Entity {
     }
 
     @Override
-    protected void initDataTracker() {
-        this.dataTracker.startTracking(STAR_AGE, 0);
-        this.dataTracker.startTracking(TARGETS_NBT, new NbtCompound());
+    protected void initDataTracker(DataTracker.Builder builder) {
+        builder.add(STAR_AGE, 0);
+        builder.add(TARGETS_NBT, new NbtCompound());
     }
 
     public int getStarAge() {
@@ -247,14 +246,14 @@ public class BethlehemStarEntity extends Entity {
             if (living instanceof ServerPlayerEntity tp && HalfMagicGodHelper.isHalfMagicGod(tp)) {
                 HalfMagicGodHelper.beginAaaPiercingDamage();
                 try {
-                    tp.damage(sw.getDamageSources().outOfWorld(), 999.0f);
+                    tp.damage(sw, sw.getDamageSources().outOfWorld(), 999.0f);
                 } finally {
                     HalfMagicGodHelper.endAaaPiercingDamage();
                 }
             } else {
-                living.damage(sw.getDamageSources().outOfWorld(), 999.0f);
+                living.damage(sw, sw.getDamageSources().outOfWorld(), 999.0f);
                 if (living.isAlive() && !(living instanceof PlayerEntity)) {
-                    living.kill();
+                    living.kill(sw);
                 }
             }
             count++;
@@ -281,5 +280,10 @@ public class BethlehemStarEntity extends Entity {
         if (this.ownerUuid != null) {
             nbt.putUuid("Owner", this.ownerUuid);
         }
+    }
+
+    @Override
+    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+        return false;
     }
 }

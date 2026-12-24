@@ -5,7 +5,7 @@ import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -22,7 +22,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -41,7 +41,7 @@ import java.util.Set;
 public class JohnsPenGrimoireItem extends Item {
 
     public JohnsPenGrimoireItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
     }
 
     @Override
@@ -50,16 +50,16 @@ public class JohnsPenGrimoireItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) return TypedActionResult.success(stack);
+        if (world.isClient()) return ActionResult.SUCCESS;
         ServerPlayerEntity sp = (ServerPlayerEntity) user;
         if (sp.isSneaking()) {
             castStGeorgeSanctuary(sp);
         } else {
             castDragonsBreath(sp);
         }
-        return TypedActionResult.success(stack);
+        return ActionResult.SUCCESS;
     }
 
     private boolean checkGrimoireToxin(ServerPlayerEntity sp) {
@@ -69,7 +69,7 @@ public class JohnsPenGrimoireItem extends Item {
             sp.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 60, 0));
             sp.sendMessage(RainbowTextUtil.flowing("✖ 原典毒素反噬！请先研读《十字教魔导圣典》入门后再驾驭魔道书原典 ✖",
                     RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.3f, true, false), true);
-            sp.getItemCooldownManager().set(this, 40);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 40);
             return false;
         }
         return true;
@@ -97,13 +97,13 @@ public class JohnsPenGrimoireItem extends Item {
                 if (e instanceof LivingEntity living && hit.add(living) && !GungnirProtection.hasGungnir(living)) {
                     living.hurtTime = 0;
                     living.setOnFireFor(8);
-                    living.damage(sw.getDamageSources().outOfWorld(), 115.0f);
+                    living.damage(sw, sw.getDamageSources().outOfWorld(), 115.0f);
                 }
             }
         }
         sp.sendMessage(RainbowTextUtil.flowing("✟ 龙王的杀息 ✟",
                 RainbowTextUtil.GOD_GOLD_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this, 42);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 42);
     }
 
     public void castStGeorgeSanctuary(ServerPlayerEntity sp) {
@@ -127,12 +127,12 @@ public class JohnsPenGrimoireItem extends Item {
                 living.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 120, 2));
                 living.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 80, 0));
                 living.hurtTime = 0;
-                living.damage(sw.getDamageSources().magic(), 48.0f);
+                living.damage(sw, sw.getDamageSources().magic(), 48.0f);
             }
         }
         sp.sendMessage(RainbowTextUtil.flowing("✟ 强制咏唱 · 圣乔治圣域 ✟",
                 RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this, 85);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 85);
     }
 
     @Override
@@ -141,7 +141,7 @@ public class JohnsPenGrimoireItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(Text.literal("英国清教 · 必要恶教会 · 茵蒂克丝 [Dedicatus545]").formatted(Formatting.AQUA));
         tooltip.add(Text.literal("右键 / [Z]：「龙王的杀息」32 格炽白毁灭光束 (115 真伤，耗魔 105)").formatted(Formatting.GOLD));
         tooltip.add(Text.literal("潜行+右键 / [Shift+Z]：「强制咏唱 & 圣乔治圣域」压制 18 格敌人并展开 6 秒圣域防护 (耗魔 115)").formatted(Formatting.YELLOW));

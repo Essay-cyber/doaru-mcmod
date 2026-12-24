@@ -5,7 +5,7 @@ import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -20,7 +20,7 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -43,16 +43,16 @@ public class TerraLightCoreItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) return TypedActionResult.success(stack);
+        if (world.isClient()) return ActionResult.SUCCESS;
         ServerPlayerEntity sp = (ServerPlayerEntity) user;
         if (sp.isSneaking()) {
             castPriorityDefense(sp);
         } else {
             castLightExecutionBlade(sp);
         }
-        return TypedActionResult.success(stack);
+        return ActionResult.SUCCESS;
     }
 
     public void castLightExecutionBlade(ServerPlayerEntity sp) {
@@ -74,11 +74,11 @@ public class TerraLightCoreItem extends Item {
             for (Entity e : sw.getOtherEntities(sp, box)) {
                 if (e instanceof LivingEntity living && hit.add(living) && !GungnirProtection.hasGungnir(living)) {
                     living.hurtTime = 0;
-                    living.damage(sw.getDamageSources().outOfWorld(), 88.0f);
+                    living.damage(sw, sw.getDamageSources().outOfWorld(), 88.0f);
                 }
             }
         }
-        sp.getItemCooldownManager().set(this, 34);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 34);
     }
 
     public void castPriorityDefense(ServerPlayerEntity sp) {
@@ -95,7 +95,7 @@ public class TerraLightCoreItem extends Item {
         sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 2.0f, 1.25f);
         sp.sendMessage(RainbowTextUtil.flowing("✟ 光之处刑 · 自我上位 ✟",
                 RainbowTextUtil.GOD_GOLD_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this, 180);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 180);
     }
 
     @Override
@@ -104,7 +104,7 @@ public class TerraLightCoreItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(Text.literal("罗马正教暗部 · 神之右席「左方之地 (Terra)」").formatted(Formatting.GOLD));
         tooltip.add(Text.literal("右键 / [Z]：上下位裁定光刃，32 格无视护甲穿透切割 (88 真伤，耗魔 95)").formatted(Formatting.YELLOW));
         tooltip.add(Text.literal("潜行+右键 / [Shift+Z]：自我上位绝对防御，5 秒抗性 V (耗魔 110)").formatted(Formatting.AQUA));

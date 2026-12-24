@@ -8,7 +8,7 @@ import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -25,8 +25,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
+import net.minecraft.util.ActionResult;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -47,7 +47,7 @@ public class OllerusThroneCoreItem extends Item {
     public static final int THRONE_CHARGE_TICKS = 40; // 长按右键 2 秒释放终极大招「北欧王座」
 
     public OllerusThroneCoreItem() {
-        super(new Settings().maxCount(1).fireproof().rarity(Rarity.EPIC));
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).fireproof().rarity(Rarity.EPIC));
     }
 
     @Override
@@ -66,15 +66,15 @@ public class OllerusThroneCoreItem extends Item {
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack) {
+    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 72000;
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (user.getItemCooldownManager().isCoolingDown(this)) {
-            return TypedActionResult.fail(stack);
+        if (user.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
+            return ActionResult.FAIL;
         }
 
         // 潜行 + 右键：直接释放「妖精化（Fairy Spell）」
@@ -82,7 +82,7 @@ public class OllerusThroneCoreItem extends Item {
             if (!world.isClient() && user instanceof ServerPlayerEntity sp) {
                 castFairySpell(sp);
             }
-            return TypedActionResult.success(stack, world.isClient());
+            return ActionResult.SUCCESS;
         }
 
         // 若是通过魔导核心匣 [Z] 键或世界树魔导杖触发（非真正手持长按），直接释放不可理解之北欧冲击
@@ -90,17 +90,17 @@ public class OllerusThroneCoreItem extends Item {
             if (!world.isClient() && user instanceof ServerPlayerEntity sp) {
                 castInexplicableImpact(sp);
             }
-            return TypedActionResult.success(stack, world.isClient());
+            return ActionResult.SUCCESS;
         }
 
         // 手持右键：开始蓄力（短按松开=不可理解冲击；长按满 2 秒=终极大招「北欧王座」！）
         user.setCurrentHand(hand);
-        return TypedActionResult.consume(stack);
+        return ActionResult.CONSUME;
     }
 
     @Override
     public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
-        int used = this.getMaxUseTime(stack) - remainingUseTicks;
+        int used = this.getMaxUseTime(stack, user) - remainingUseTicks;
         if (world.isClient()) {
             if (used > 6 && used < THRONE_CHARGE_TICKS) {
                 double r = 2.0 + (used / (double) THRONE_CHARGE_TICKS) * 3.0;
@@ -109,7 +109,7 @@ public class OllerusThroneCoreItem extends Item {
                         user.getX() + Math.cos(a) * r, user.getY() + 1.2, user.getZ() + Math.sin(a) * r,
                         0, 0.12, 0);
             } else if (used >= THRONE_CHARGE_TICKS) {
-                if (user instanceof PlayerEntity p) p.getItemCooldownManager().set(this, 100);
+                if (user instanceof PlayerEntity p) p.getItemCooldownManager().set(this.getDefaultStack(), 100);
                 user.clearActiveItem();
             }
         } else if (used >= THRONE_CHARGE_TICKS && user instanceof ServerPlayerEntity sp) {
@@ -119,13 +119,15 @@ public class OllerusThroneCoreItem extends Item {
     }
 
     @Override
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return;
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
-        int used = this.getMaxUseTime(stack) - remainingUseTicks;
+    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return false;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return false;
+        int used = this.getMaxUseTime(stack, user) - remainingUseTicks;
         if (used < THRONE_CHARGE_TICKS) {
             castInexplicableImpact(sp);
         }
+    
+        return true;
     }
 
     /**
@@ -158,7 +160,7 @@ public class OllerusThroneCoreItem extends Item {
                 living.timeUntilRegen = 0;
                 try {
                     HalfMagicGodHelper.beginAaaPiercingDamage();
-                    living.damage(sw.getDamageSources().playerAttack(sp), 420.0f);
+                    living.damage(sw, sw.getDamageSources().playerAttack(sp), 420.0f);
                 } finally {
                     HalfMagicGodHelper.endAaaPiercingDamage();
                 }
@@ -173,7 +175,7 @@ public class OllerusThroneCoreItem extends Item {
         for (int dx = -crater; dx <= crater; dx++) {
             for (int dy = -crater; dy <= crater; dy++) {
                 int y = bp.getY() + dy;
-                if (y <= sw.getBottomY() + 1 || y >= sw.getTopY()) continue;
+                if (y <= sw.getBottomY() + 1 || y >= sw.getTopYInclusive()) continue;
                 for (int dz = -crater; dz <= crater; dz++) {
                     if (dx * dx + dy * dy + dz * dz > crater * crater - sw.random.nextInt(24)) continue;
                     mut.set(bp.getX() + dx, y, bp.getZ() + dz);
@@ -189,7 +191,7 @@ public class OllerusThroneCoreItem extends Item {
         sw.spawnParticles(ParticleTypes.END_ROD, center.x, center.y + 2.0, center.z, 220, 14.0, 8.0, 14.0, 0.35);
         sp.sendMessage(RainbowTextUtil.flowing("✦ 欧雷尔斯 · 终极奥义「北欧王座 (Hliðskjálf)」降临！ ✦",
                 AaaArmorItem.AAA_CYBER_PALETTE, 1.5f, true, false), true);
-        sp.getItemCooldownManager().set(this, 240);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 240);
     }
 
     /**
@@ -212,7 +214,7 @@ public class OllerusThroneCoreItem extends Item {
                 living.hurtTime = 0;
                 try {
                     HalfMagicGodHelper.beginAaaPiercingDamage();
-                    living.damage(sw.getDamageSources().playerAttack(sp), 85.0f);
+                    living.damage(sw, sw.getDamageSources().playerAttack(sp), 85.0f);
                 } finally {
                     HalfMagicGodHelper.endAaaPiercingDamage();
                 }
@@ -226,7 +228,7 @@ public class OllerusThroneCoreItem extends Item {
                 ? "✦ 妖精化特攻命中！已侵蚀 " + halfGodHits + " 位非完美魔神使其持续衰弱！ ✦"
                 : "✦ 北欧禁术 · 妖精化 (Fairy Spell) 展开！ ✦";
         sp.sendMessage(RainbowTextUtil.flowing(msg, AaaArmorItem.AAA_CYBER_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this, 80);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 80);
     }
 
     /**
@@ -250,7 +252,7 @@ public class OllerusThroneCoreItem extends Item {
                     living.hurtTime = 0;
                     try {
                         HalfMagicGodHelper.beginAaaPiercingDamage();
-                        living.damage(sw.getDamageSources().playerAttack(sp), 110.0f);
+                        living.damage(sw, sw.getDamageSources().playerAttack(sp), 110.0f);
                     } finally {
                         HalfMagicGodHelper.endAaaPiercingDamage();
                     }
@@ -260,11 +262,11 @@ public class OllerusThroneCoreItem extends Item {
         }
         sp.sendMessage(RainbowTextUtil.flowing("✦ 欧雷尔斯 · 不可理解之北欧冲击 ✦",
                 AaaArmorItem.AAA_CYBER_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this, 40);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 40);
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.shimmer("「本该成为魔神的男人 — 欧雷尔斯」", AaaArmorItem.AAA_CYBER_PALETTE, 1.0f, false));
         tooltip.add(Text.literal("短按 / [Z]：北欧冲击 | 潜行：妖精化").formatted(Formatting.AQUA));
         tooltip.add(Text.literal("[N] / 长按右键：北欧王座").formatted(Formatting.GOLD));

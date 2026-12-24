@@ -122,9 +122,9 @@ public final class PlayerMagicData {
     private static final double[] TIER_TOUGHNESS_BONUS = {0.0, 0.0, 4.0, 10.0, 16.0};
     private static final double[] TIER_HEALTH_BONUS = {0.0, 4.0, 10.0, 30.0, 40.0};
 
-    private static final UUID TIER_ARMOR_UUID = UUID.fromString("9b2f4e10-1a2b-4c3d-8e5f-223344556601");
-    private static final UUID TIER_TOUGHNESS_UUID = UUID.fromString("9b2f4e10-1a2b-4c3d-8e5f-223344556602");
-    private static final UUID TIER_HEALTH_UUID = UUID.fromString("9b2f4e10-1a2b-4c3d-8e5f-223344556603");
+    private static final net.minecraft.util.Identifier TIER_ARMOR_ID = net.minecraft.util.Identifier.of("gungnir", "tier_armor");
+    private static final net.minecraft.util.Identifier TIER_TOUGHNESS_ID = net.minecraft.util.Identifier.of("gungnir", "tier_toughness");
+    private static final net.minecraft.util.Identifier TIER_HEALTH_ID = net.minecraft.util.Identifier.of("gungnir", "tier_health");
 
     public static final class State {
         public float mana = 100f;
@@ -463,20 +463,20 @@ public final class PlayerMagicData {
 
     private static void applyTierDefenseAttributes(ServerPlayerEntity player, int tier) {
         int idx = Math.max(0, Math.min(tier, TIER_ARMOR_BONUS.length - 1));
-        updateModifier(player.getAttributeInstance(EntityAttributes.GENERIC_ARMOR), TIER_ARMOR_UUID, "Magic Tier Armor", TIER_ARMOR_BONUS[idx]);
-        updateModifier(player.getAttributeInstance(EntityAttributes.GENERIC_ARMOR_TOUGHNESS), TIER_TOUGHNESS_UUID, "Magic Tier Toughness", TIER_TOUGHNESS_BONUS[idx]);
-        updateModifier(player.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH), TIER_HEALTH_UUID, "Magic Tier Health", TIER_HEALTH_BONUS[idx]);
+        updateModifier(player.getAttributeInstance(EntityAttributes.ARMOR), TIER_ARMOR_ID, TIER_ARMOR_BONUS[idx]);
+        updateModifier(player.getAttributeInstance(EntityAttributes.ARMOR_TOUGHNESS), TIER_TOUGHNESS_ID, TIER_TOUGHNESS_BONUS[idx]);
+        updateModifier(player.getAttributeInstance(EntityAttributes.MAX_HEALTH), TIER_HEALTH_ID, TIER_HEALTH_BONUS[idx]);
     }
 
-    private static void updateModifier(EntityAttributeInstance inst, UUID uuid, String name, double value) {
+    private static void updateModifier(EntityAttributeInstance inst, net.minecraft.util.Identifier id, double value) {
         if (inst == null) return;
-        EntityAttributeModifier existing = inst.getModifier(uuid);
+        EntityAttributeModifier existing = inst.getModifier(id);
         if (existing != null) {
-            if (Math.abs(existing.getValue() - value) < 1e-4) return;
-            inst.removeModifier(uuid);
+            if (Math.abs(existing.value() - value) < 1e-4) return;
+            inst.removeModifier(id);
         }
         if (value > 0.0) {
-            inst.addPersistentModifier(new EntityAttributeModifier(uuid, name, value, EntityAttributeModifier.Operation.ADDITION));
+            inst.addPersistentModifier(new EntityAttributeModifier(id, value, EntityAttributeModifier.Operation.ADD_VALUE));
         }
     }
 }

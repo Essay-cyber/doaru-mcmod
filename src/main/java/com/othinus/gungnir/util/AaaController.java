@@ -77,7 +77,7 @@ public final class AaaController {
      * 鞘翅式自由方向飞行推进（服务端与客户端同步调用，保证高速飞行如丝顺滑、完全克服重力）。
      */
     public static void applyFlightThrust(PlayerEntity player, int tier) {
-        if (!AaaArmorItem.isWearingAaa(player) || !player.isFallFlying()) {
+        if (!AaaArmorItem.isWearingAaa(player) || !player.isGliding()) {
             return;
         }
         double targetSpeed = SPEED_TIERS[Math.max(0, Math.min(tier, SPEED_TIERS.length - 1))];
@@ -100,7 +100,7 @@ public final class AaaController {
         }
 
         // 1. 鞘翅式自由方向推进与离子尾焰
-        if (player.isFallFlying()) {
+        if (player.isGliding()) {
             int tier = getSpeedTier(player.getUuid());
             applyFlightThrust(player, tier);
             ServerWorld world = player.getServerWorld();
@@ -156,7 +156,7 @@ public final class AaaController {
                 for (int dy = -1; dy <= 1; dy++) {
                     for (int dz = -1; dz <= 1; dz++) {
                         mut.set(bp.getX() + dx, bp.getY() + dy, bp.getZ() + dz);
-                        if (mut.getY() <= world.getBottomY() + 1 || mut.getY() >= world.getTopY()) continue;
+                        if (mut.getY() <= world.getBottomY() + 1 || mut.getY() >= world.getTopYInclusive()) continue;
                         BlockState st = world.getBlockState(mut);
                         if (!st.isAir() && !st.isOf(Blocks.BEDROCK)) {
                             world.setBlockState(mut, Blocks.AIR.getDefaultState(), 2);
@@ -175,7 +175,7 @@ public final class AaaController {
                     living.timeUntilRegen = 0;
                     try {
                         HalfMagicGodHelper.beginAaaPiercingDamage();
-                        living.damage(world.getDamageSources().playerAttack(player), 220.0f);
+                        living.damage(world, world.getDamageSources().playerAttack(player), 220.0f);
                     } finally {
                         HalfMagicGodHelper.endAaaPiercingDamage();
                     }

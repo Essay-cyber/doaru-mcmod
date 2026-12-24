@@ -20,9 +20,9 @@ import org.joml.Matrix4f;
  * - 24 个凌空旋转的独立小相位「框（枠）」内悬各式仙人宝貝，随蓄能向阵心坍缩碰撞迸发漫天「位相の火花」电弧；
  * - 引爆瞬间触发屏幕微震 + 翡翠仙金全屏闪白 + 八卦冲击波 + 三层相位爆裂光球！
  */
-public class NiangNiangRitualRenderer extends EntityRenderer<NiangNiangRitualEntity> {
+public class NiangNiangRitualRenderer extends EntityRenderer<NiangNiangRitualEntity, EntityHolderRenderState<NiangNiangRitualEntity>> {
 
-    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
     private int lastShockEntityId = -1;
 
     public NiangNiangRitualRenderer(EntityRendererFactory.Context ctx) {
@@ -30,8 +30,23 @@ public class NiangNiangRitualRenderer extends EntityRenderer<NiangNiangRitualEnt
     }
 
     @Override
-    public void render(NiangNiangRitualEntity entity, float yaw, float tickDelta, MatrixStack matrices,
-                       VertexConsumerProvider vcp, int light) {
+    public EntityHolderRenderState<NiangNiangRitualEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(NiangNiangRitualEntity entity, EntityHolderRenderState<NiangNiangRitualEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<NiangNiangRitualEntity> state, MatrixStack matrices, VertexConsumerProvider vcp, int light) {
+        NiangNiangRitualEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float age = entity.getRitualAge() + tickDelta;
         float t = age / 20.0f;
         float fadeIn = Math.min(1.0f, age / 14.0f);
@@ -178,7 +193,7 @@ public class NiangNiangRitualRenderer extends EntityRenderer<NiangNiangRitualEnt
             }
         }
 
-        super.render(entity, yaw, tickDelta, matrices, vcp, light);
+        super.render(state, matrices, vcp, light);
     }
 
     /**
@@ -218,7 +233,6 @@ public class NiangNiangRitualRenderer extends EntityRenderer<NiangNiangRitualEnt
         }
     }
 
-    @Override
     public Identifier getTexture(NiangNiangRitualEntity entity) {
         return WHITE_TEX;
     }

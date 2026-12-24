@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " GR",
+    " SG",
+    "S  "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "R": "gungnir:rune_stone",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "gungnir:runic_staff",
+    "count": 1
+  }
+}

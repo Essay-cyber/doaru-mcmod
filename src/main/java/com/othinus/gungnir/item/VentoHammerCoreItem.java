@@ -5,7 +5,7 @@ import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -22,7 +22,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -43,16 +43,16 @@ public class VentoHammerCoreItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) return TypedActionResult.success(stack);
+        if (world.isClient()) return ActionResult.SUCCESS;
         ServerPlayerEntity sp = (ServerPlayerEntity) user;
         if (sp.isSneaking()) {
             castDivinePunishment(sp);
         } else {
             castAirHammer(sp);
         }
-        return TypedActionResult.success(stack);
+        return ActionResult.SUCCESS;
     }
 
     public void castAirHammer(ServerPlayerEntity sp) {
@@ -74,12 +74,12 @@ public class VentoHammerCoreItem extends Item {
         for (Entity e : sw.getOtherEntities(sp, box)) {
             if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                 living.hurtTime = 0;
-                living.damage(sw.getDamageSources().magic(), 78.0f);
+                living.damage(sw, sw.getDamageSources().magic(), 78.0f);
                 Vec3d push = living.getPos().subtract(target).normalize().multiply(2.0);
                 living.addVelocity(push.x, 1.1, push.z);
             }
         }
-        sp.getItemCooldownManager().set(this, 36);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 36);
     }
 
     public void castDivinePunishment(ServerPlayerEntity sp) {
@@ -103,14 +103,14 @@ public class VentoHammerCoreItem extends Item {
                 living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 140, 4));
                 living.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 140, 3));
                 living.hurtTime = 0;
-                living.damage(sw.getDamageSources().outOfWorld(), 64.0f);
+                living.damage(sw, sw.getDamageSources().outOfWorld(), 64.0f);
                 sw.spawnParticles(ParticleTypes.SMOKE, living.getX(), living.getY() + 1.2, living.getZ(), 18, 0.5, 0.8, 0.5, 0.05);
                 affected++;
             }
         }
         sp.sendMessage(RainbowTextUtil.flowing("✟ 天谴术式 ✟",
                 RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this, 80);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 80);
     }
 
     @Override
@@ -119,7 +119,7 @@ public class VentoHammerCoreItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(Text.literal("罗马正教暗部 · 神之右席「前方之风 (Vento)」").formatted(Formatting.LIGHT_PURPLE));
         tooltip.add(Text.literal("右键 / [Z]：召唤虚空「空气钝器」巨槌轰击落点 (78 伤害 + 强击飞，耗魔 95)").formatted(Formatting.GOLD));
         tooltip.add(Text.literal("潜行+右键 / [Shift+Z]：「天谴术式」夺取 28 格内敌意目标意识并窒息压制 (耗魔 140)").formatted(Formatting.RED));

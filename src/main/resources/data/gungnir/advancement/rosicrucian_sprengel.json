@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "id": "gungnir:sprengel_rose_staff" },
+    "title": { "translate": "advancement.gungnir.rosicrucian_sprengel.title", "color": "red", "bold": true },
+    "description": { "translate": "advancement.gungnir.rosicrucian_sprengel.description" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "background": "minecraft:textures/block/red_nether_bricks.png"
+  },
+  "criteria": {
+    "has_sprengel": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:sprengel_rose_staff"] }] }
+    }
+  }
+}

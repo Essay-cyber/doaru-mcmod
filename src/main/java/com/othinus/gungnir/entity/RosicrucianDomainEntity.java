@@ -47,7 +47,6 @@ public class RosicrucianDomainEntity extends Entity {
     public RosicrucianDomainEntity(EntityType<? extends RosicrucianDomainEntity> type, World world) {
         super(type, world);
         this.noClip = true;
-        this.ignoreCameraFrustum = true;
     }
 
     public static void spawn(ServerWorld world, ServerPlayerEntity owner, Vec3d center, int mode) {
@@ -59,9 +58,9 @@ public class RosicrucianDomainEntity extends Entity {
     }
 
     @Override
-    protected void initDataTracker() {
-        this.dataTracker.startTracking(DOMAIN_AGE, 0);
-        this.dataTracker.startTracking(DOMAIN_MODE, MODE_KINGSFORD);
+    protected void initDataTracker(DataTracker.Builder builder) {
+        builder.add(DOMAIN_AGE, 0);
+        builder.add(DOMAIN_MODE, MODE_KINGSFORD);
     }
 
     public int getDomainAge() { return this.dataTracker.get(DOMAIN_AGE); }
@@ -150,5 +149,10 @@ public class RosicrucianDomainEntity extends Entity {
         nbt.putInt("Age", getDomainAge());
         nbt.putInt("Mode", getDomainMode());
         if (this.ownerUuid != null) nbt.putUuid("Owner", this.ownerUuid);
+    }
+
+    @Override
+    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+        return false;
     }
 }

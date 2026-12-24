@@ -5,7 +5,7 @@ import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -20,7 +20,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
@@ -35,7 +35,7 @@ import java.util.List;
 public class IncompleteMagicGodCoreItem extends Item {
 
     public IncompleteMagicGodCoreItem() {
-        super(new Settings().maxCount(1).fireproof().rarity(Rarity.EPIC));
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).fireproof().rarity(Rarity.EPIC));
     }
 
     @Override
@@ -49,11 +49,11 @@ public class IncompleteMagicGodCoreItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (!world.isClient() && user instanceof ServerPlayerEntity sp) {
             if (!PlayerMagicData.consumeMana(sp, 120f)) {
-                return TypedActionResult.fail(stack);
+                return ActionResult.FAIL;
             }
             ServerWorld sw = sp.getServerWorld();
             boolean success = sw.random.nextBoolean(); // 严格 50% 成功 / 50% 失败！
@@ -70,7 +70,7 @@ public class IncompleteMagicGodCoreItem extends Item {
                 for (Entity e : sw.getOtherEntities(sp, box)) {
                     if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                         living.hurtTime = 0;
-                        living.damage(sw.getDamageSources().playerAttack(sp), 160.0f);
+                        living.damage(sw, sw.getDamageSources().playerAttack(sp), 160.0f);
                     }
                 }
             } else {
@@ -82,13 +82,13 @@ public class IncompleteMagicGodCoreItem extends Item {
                     sp.setHealth(sp.getHealth() - 4.0f);
                 }
             }
-            sp.getItemCooldownManager().set(this, 45);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 45);
         }
-        return TypedActionResult.success(stack, world.isClient());
+        return ActionResult.SUCCESS;
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.shimmer("「半步魔神 — 尚未固定为百之百的可能性」", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.0f, false));
         tooltip.add(Text.literal("右键：50% 可能性判定").formatted(Formatting.LIGHT_PURPLE));
     }

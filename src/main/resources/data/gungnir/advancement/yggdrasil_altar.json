@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:norse_initiate",
+  "display": {
+    "icon": { "id": "gungnir:yggdrasil_altar" },
+    "title": { "translate": "advancement.gungnir.yggdrasil_altar.title", "color": "yellow", "bold": true },
+    "description": { "translate": "advancement.gungnir.yggdrasil_altar.description" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_altar": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:yggdrasil_altar"] }] }
+    }
+  }
+}

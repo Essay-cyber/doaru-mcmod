@@ -88,7 +88,7 @@ public final class HalfMagicGodHelper {
                 sw.spawnParticles(ParticleTypes.WITCH, player.getX(), player.getY() + 1.0, player.getZ(), 24, 0.8, 1.0, 0.8, 0.08);
                 try {
                     beginAaaPiercingDamage();
-                    player.damage(sw.getDamageSources().magic(), 12.0f);
+                    player.damage(sw, sw.getDamageSources().magic(), 12.0f);
                 } finally {
                     endAaaPiercingDamage();
                 }

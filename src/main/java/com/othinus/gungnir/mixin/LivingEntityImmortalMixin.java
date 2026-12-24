@@ -12,6 +12,7 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.damage.DamageTypes;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -65,7 +66,7 @@ public abstract class LivingEntityImmortalMixin extends Entity {
     }
 
     @Inject(method = "damage", at = @At("HEAD"), cancellable = true)
-    private void gungnir$preventAllDamage(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    private void gungnir$preventAllDamage(ServerWorld world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
 
         // 1. 神净讨魔状态：超越完美魔神，除非是另一位神净讨魔的弑神攻击，否则免疫一切伤害！
@@ -129,7 +130,7 @@ public abstract class LivingEntityImmortalMixin extends Entity {
     }
 
     @Inject(method = "kill", at = @At("HEAD"), cancellable = true)
-    private void gungnir$preventKillCommand(CallbackInfo ci) {
+    private void gungnir$preventKillCommand(ServerWorld world, CallbackInfo ci) {
         if (ImagineBreakerHelper.isKamijouGodSlaying()) return;
         if (GungnirProtection.hasGungnir(this) || ImagineBreakerHelper.isKamijouNoTouma(this)) {
             ci.cancel();

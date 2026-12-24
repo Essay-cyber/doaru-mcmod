@@ -185,7 +185,7 @@ public final class WorldPhaseManager {
 
         if (modified) {
             Heightmap.populateHeightmaps(chunk, ALL_HEIGHTMAPS);
-            chunk.setNeedsSaving(true);
+            chunk.markNeedsSaving();
             syncChunkToPlayers(world, chunk);
         }
     }
@@ -263,7 +263,7 @@ public final class WorldPhaseManager {
         for (Map.Entry<BlockPos, NbtCompound> beEntry : snap.blockEntities.entrySet()) {
             BlockPos bePos = beEntry.getKey();
             BlockState st = chunk.getBlockState(bePos);
-            BlockEntity be = BlockEntity.createFromNbt(bePos, st, beEntry.getValue());
+            BlockEntity be = BlockEntity.createFromNbt(bePos, st, beEntry.getValue(), world.getRegistryManager());
             if (be != null) {
                 chunk.setBlockEntity(be);
             }
@@ -271,7 +271,7 @@ public final class WorldPhaseManager {
 
         // 重建区块高度图，防止客户端因高度图全空而裁剪跳过渲染！
         Heightmap.populateHeightmaps(chunk, ALL_HEIGHTMAPS);
-        chunk.setNeedsSaving(true);
+        chunk.markNeedsSaving();
         syncChunkToPlayers(world, chunk);
     }
 
@@ -300,7 +300,7 @@ public final class WorldPhaseManager {
         for (BlockPos bePos : chunk.getBlockEntityPositions()) {
             BlockEntity be = chunk.getBlockEntity(bePos);
             if (be != null) {
-                snap.blockEntities.put(bePos.toImmutable(), be.createNbtWithId());
+                snap.blockEntities.put(bePos.toImmutable(), be.createNbtWithId(chunk.getWorld().getRegistryManager()));
             }
         }
         return snap;

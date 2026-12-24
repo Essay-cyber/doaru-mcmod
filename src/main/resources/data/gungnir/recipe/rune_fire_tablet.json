@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "BRB",
+    " B "
+  ],
+  "key": {
+    "B": "minecraft:blaze_powder",
+    "R": "gungnir:rune_stone"
+  },
+  "result": {
+    "id": "gungnir:rune_fire_tablet",
+    "count": 1
+  }
+}

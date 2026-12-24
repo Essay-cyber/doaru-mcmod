@@ -116,7 +116,7 @@ public class GungnirClient implements ClientModInitializer {
             if (client.player == null) return;
 
             // 客户端同步施加鞘翅自由方向推力，确保高速穿梭丝滑无顿挫
-            if (AaaArmorItem.isWearingAaa(client.player) && client.player.isFallFlying()) {
+            if (AaaArmorItem.isWearingAaa(client.player) && client.player.isGliding()) {
                 AaaController.applyFlightThrust(client.player, localSpeedTier);
             }
 

@@ -15,7 +15,7 @@ import org.joml.Matrix4f;
  */
 public final class MagicRenderHelper {
 
-    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
 
     private MagicRenderHelper() {}
 
@@ -493,15 +493,15 @@ public final class MagicRenderHelper {
                                              float x3, float y3, float z3,
                                              float r, float g, float b, float a) {
         int ri = (int) (r * 255), gi = (int) (g * 255), bi = (int) (b * 255), ai = (int) (a * 255);
-        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
 
-        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
-        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
-        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
-        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
+        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
+        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
+        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
+        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
     }
 
     private static void drawFlatRing(VertexConsumer vc, Matrix4f mat, float rIn, float rOut, int segments,
@@ -650,14 +650,14 @@ public final class MagicRenderHelper {
                                         float x2, float y2, float z2,
                                         float x3, float y3, float z3,
                                         float r, float g, float b, float a) {
-        vc.vertex(mat, x0, y0, z0).color(r, g, b, a).next();
-        vc.vertex(mat, x1, y1, z1).color(r, g, b, a).next();
-        vc.vertex(mat, x2, y2, z2).color(r, g, b, a).next();
-        vc.vertex(mat, x3, y3, z3).color(r, g, b, a).next();
+        vc.vertex(mat, x0, y0, z0).color(r, g, b, a);
+        vc.vertex(mat, x1, y1, z1).color(r, g, b, a);
+        vc.vertex(mat, x2, y2, z2).color(r, g, b, a);
+        vc.vertex(mat, x3, y3, z3).color(r, g, b, a);
 
-        vc.vertex(mat, x3, y3, z3).color(r, g, b, a).next();
-        vc.vertex(mat, x2, y2, z2).color(r, g, b, a).next();
-        vc.vertex(mat, x1, y1, z1).color(r, g, b, a).next();
-        vc.vertex(mat, x0, y0, z0).color(r, g, b, a).next();
+        vc.vertex(mat, x3, y3, z3).color(r, g, b, a);
+        vc.vertex(mat, x2, y2, z2).color(r, g, b, a);
+        vc.vertex(mat, x1, y1, z1).color(r, g, b, a);
+        vc.vertex(mat, x0, y0, z0).color(r, g, b, a);
     }
 }

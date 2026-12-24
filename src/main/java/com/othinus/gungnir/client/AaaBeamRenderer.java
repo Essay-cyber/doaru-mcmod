@@ -16,17 +16,32 @@ import org.joml.Matrix4f;
 /**
  * 要塞大口径电磁炮光束渲染器：炽白青蓝超粗电磁光柱 + 沿途扩张音爆环。
  */
-public class AaaBeamRenderer extends EntityRenderer<AaaBeamEntity> {
+public class AaaBeamRenderer extends EntityRenderer<AaaBeamEntity, EntityHolderRenderState<AaaBeamEntity>> {
 
-    private static final Identifier TEX = new Identifier(GungnirMod.MOD_ID, "textures/item/aaa_armor.png");
+    private static final Identifier TEX = Identifier.of(GungnirMod.MOD_ID, "textures/item/aaa_armor.png");
 
     public AaaBeamRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
     }
 
     @Override
-    public void render(AaaBeamEntity entity, float yaw, float tickDelta,
-                       MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<AaaBeamEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(AaaBeamEntity entity, EntityHolderRenderState<AaaBeamEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<AaaBeamEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        AaaBeamEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float life = 1.0f - MathHelper.clamp((entity.getBeamAge() + tickDelta) / (float) AaaBeamEntity.MAX_LIFETIME, 0.0f, 1.0f);
         if (life <= 0.01f) return;
 
@@ -57,7 +72,7 @@ public class AaaBeamRenderer extends EntityRenderer<AaaBeamEntity> {
             drawOrthoRing(vc, mat, c, right, ortho, ringR * 0.85f, ringR, 24, 0.3f, 0.92f, 1.0f, life * 0.78f);
         }
 
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
     private static void drawBeamStrip(VertexConsumer vc, Matrix4f mat, Vec3d end, Vec3d rVec, Vec3d uVec,
@@ -102,18 +117,17 @@ public class AaaBeamRenderer extends EntityRenderer<AaaBeamEntity> {
                                    float x0, float y0, float z0, float x1, float y1, float z1,
                                    float x2, float y2, float z2, float x3, float y3, float z3,
                                    float r, float g, float b, float a) {
-        vc.vertex(m, x0, y0, z0).color(r, g, b, a).next();
-        vc.vertex(m, x1, y1, z1).color(r, g, b, a).next();
-        vc.vertex(m, x2, y2, z2).color(r, g, b, a).next();
-        vc.vertex(m, x3, y3, z3).color(r, g, b, a).next();
+        vc.vertex(m, x0, y0, z0).color(r, g, b, a);
+        vc.vertex(m, x1, y1, z1).color(r, g, b, a);
+        vc.vertex(m, x2, y2, z2).color(r, g, b, a);
+        vc.vertex(m, x3, y3, z3).color(r, g, b, a);
 
-        vc.vertex(m, x3, y3, z3).color(r, g, b, a).next();
-        vc.vertex(m, x2, y2, z2).color(r, g, b, a).next();
-        vc.vertex(m, x1, y1, z1).color(r, g, b, a).next();
-        vc.vertex(m, x0, y0, z0).color(r, g, b, a).next();
+        vc.vertex(m, x3, y3, z3).color(r, g, b, a);
+        vc.vertex(m, x2, y2, z2).color(r, g, b, a);
+        vc.vertex(m, x1, y1, z1).color(r, g, b, a);
+        vc.vertex(m, x0, y0, z0).color(r, g, b, a);
     }
 
-    @Override
     public Identifier getTexture(AaaBeamEntity entity) {
         return TEX;
     }

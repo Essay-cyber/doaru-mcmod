@@ -18,17 +18,32 @@ import org.joml.Matrix4f;
  * - 4 道环绕攀升的螺旋白色圣绷带光带；
  * - 触发后 360° 席卷天地的尼罗河巨型水潮双层光环！
  */
-public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity> {
+public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity, EntityHolderRenderState<NephthysRitualEntity>> {
 
-    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
 
     public NephthysRitualRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
     }
 
     @Override
-    public void render(NephthysRitualEntity entity, float yaw, float tickDelta, MatrixStack matrices,
-                       VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<NephthysRitualEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(NephthysRitualEntity entity, EntityHolderRenderState<NephthysRitualEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<NephthysRitualEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        NephthysRitualEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float age = entity.getRitualAge() + tickDelta;
         float t = age / 20.0f;
         float fadeIn = Math.min(1.0f, age / 14.0f);
@@ -121,7 +136,7 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity>
         }
 
         matrices.pop();
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
     /**
@@ -313,10 +328,10 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity>
 
     private void putTriAsQuad(VertexConsumer vc, Matrix4f mat, float[] p0, float[] p1, float[] p2,
                               int r, int g, int b, int a) {
-        vc.vertex(mat, p0[0], p0[1], p0[2]).color(r, g, b, a).texture(0, 0).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, p1[0], p1[1], p1[2]).color(r, g, b, a).texture(1, 0).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, p2[0], p2[1], p2[2]).color(r, g, b, a).texture(0.5f, 1).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, p2[0], p2[1], p2[2]).color(r, g, b, a).texture(0.5f, 1).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(mat, p0[0], p0[1], p0[2]).color(r, g, b, a).texture(0, 0).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, p1[0], p1[1], p1[2]).color(r, g, b, a).texture(1, 0).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, p2[0], p2[1], p2[2]).color(r, g, b, a).texture(0.5f, 1).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, p2[0], p2[1], p2[2]).color(r, g, b, a).texture(0.5f, 1).overlay(0).light(0xF000F0).normal(0, 1, 0);
     }
 
     private void putQuad(VertexConsumer vc, Matrix4f mat,
@@ -325,13 +340,12 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity>
                          float x2, float y2, float z2,
                          float x3, float y3, float z3,
                          int r, int g, int b, int a) {
-        vc.vertex(mat, x0, y0, z0).color(r, g, b, a).texture(0, 0).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x1, y1, z1).color(r, g, b, a).texture(1, 0).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x2, y2, z2).color(r, g, b, a).texture(1, 1).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
-        vc.vertex(mat, x3, y3, z3).color(r, g, b, a).texture(0, 1).overlay(0).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(mat, x0, y0, z0).color(r, g, b, a).texture(0, 0).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x1, y1, z1).color(r, g, b, a).texture(1, 0).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x2, y2, z2).color(r, g, b, a).texture(1, 1).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.vertex(mat, x3, y3, z3).color(r, g, b, a).texture(0, 1).overlay(0).light(0xF000F0).normal(0, 1, 0);
     }
 
-    @Override
     public Identifier getTexture(NephthysRitualEntity entity) {
         return WHITE_TEX;
     }

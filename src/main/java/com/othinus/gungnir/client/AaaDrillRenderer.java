@@ -18,17 +18,32 @@ import org.joml.Matrix4f;
  * - 巨型高速旋转多段钨钢锥形钻头（长约 6 格）
  * - 环绕旋转的电磁加速青蓝光环与后置亚雷斯塔磁场魔法阵
  */
-public class AaaDrillRenderer extends EntityRenderer<AaaDrillEntity> {
+public class AaaDrillRenderer extends EntityRenderer<AaaDrillEntity, EntityHolderRenderState<AaaDrillEntity>> {
 
-    private static final Identifier TEX = new Identifier(GungnirMod.MOD_ID, "textures/item/aaa_armor.png");
+    private static final Identifier TEX = Identifier.of(GungnirMod.MOD_ID, "textures/item/aaa_armor.png");
 
     public AaaDrillRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
     }
 
     @Override
-    public void render(AaaDrillEntity entity, float yaw, float tickDelta,
-                       MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<AaaDrillEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(AaaDrillEntity entity, EntityHolderRenderState<AaaDrillEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<AaaDrillEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        AaaDrillEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float time = (entity.getWorld().getTime() + tickDelta) / 20.0f;
 
         matrices.push();
@@ -84,25 +99,24 @@ public class AaaDrillRenderer extends EntityRenderer<AaaDrillEntity> {
         }
 
         matrices.pop();
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
     private static void doubleQuad(VertexConsumer vc, Matrix4f m,
                                    float x0, float y0, float z0, float x1, float y1, float z1,
                                    float x2, float y2, float z2, float x3, float y3, float z3,
                                    float r, float g, float b, float a) {
-        vc.vertex(m, x0, y0, z0).color(r, g, b, a).next();
-        vc.vertex(m, x1, y1, z1).color(r, g, b, a).next();
-        vc.vertex(m, x2, y2, z2).color(r, g, b, a).next();
-        vc.vertex(m, x3, y3, z3).color(r, g, b, a).next();
+        vc.vertex(m, x0, y0, z0).color(r, g, b, a);
+        vc.vertex(m, x1, y1, z1).color(r, g, b, a);
+        vc.vertex(m, x2, y2, z2).color(r, g, b, a);
+        vc.vertex(m, x3, y3, z3).color(r, g, b, a);
 
-        vc.vertex(m, x3, y3, z3).color(r, g, b, a).next();
-        vc.vertex(m, x2, y2, z2).color(r, g, b, a).next();
-        vc.vertex(m, x1, y1, z1).color(r, g, b, a).next();
-        vc.vertex(m, x0, y0, z0).color(r, g, b, a).next();
+        vc.vertex(m, x3, y3, z3).color(r, g, b, a);
+        vc.vertex(m, x2, y2, z2).color(r, g, b, a);
+        vc.vertex(m, x1, y1, z1).color(r, g, b, a);
+        vc.vertex(m, x0, y0, z0).color(r, g, b, a);
     }
 
-    @Override
     public Identifier getTexture(AaaDrillEntity entity) {
         return TEX;
     }

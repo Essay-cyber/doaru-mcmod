@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:yggdrasil_altar",
+  "display": {
+    "icon": { "id": "gungnir:silvia_gauntlet" },
+    "title": { "translate": "advancement.gungnir.silvia_saint.title", "color": "gold", "bold": true },
+    "description": { "translate": "advancement.gungnir.silvia_saint.description" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_silvia": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:silvia_gauntlet"] }] }
+    }
+  }
+}

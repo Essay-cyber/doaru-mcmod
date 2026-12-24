@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    "GBG",
+    " R "
+  ],
+  "key": {
+    "R": "gungnir:rune_stone",
+    "G": "minecraft:gold_ingot",
+    "B": "minecraft:book"
+  },
+  "result": {
+    "id": "gungnir:norse_grimoire",
+    "count": 1
+  }
+}

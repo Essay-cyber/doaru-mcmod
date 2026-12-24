@@ -6,7 +6,7 @@ import com.othinus.gungnir.entity.NiangNiangRitualEntity;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
 import net.minecraft.block.Blocks;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -23,8 +23,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
+import net.minecraft.util.ActionResult;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -49,7 +49,7 @@ public class NiangNiangPaopeiItem extends Item {
     public static final int[] SPARK_PALETTE = {0xFF5252, 0xFFD966, 0x00F5C4, 0xFFFFFF};
 
     public NiangNiangPaopeiItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
     }
 
     @Override
@@ -79,7 +79,7 @@ public class NiangNiangPaopeiItem extends Item {
                     player.setOnGround(true);
                     player.fallDistance = 0.0f;
                 }
-                if (world.isClient() && player.horizontalSpeed > 0.02f && world.getTime() % 2 == 0) {
+                if (world.isClient() && player.getVelocity().horizontalLengthSquared() > 0.001 && world.getTime() % 2 == 0) {
                     world.addParticle(ParticleTypes.SPLASH,
                             player.getX() + (world.random.nextDouble() - 0.5) * 0.6,
                             player.getY() + 0.05,
@@ -109,23 +109,23 @@ public class NiangNiangPaopeiItem extends Item {
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack) {
+    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 72000;
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (user.getItemCooldownManager().isCoolingDown(this)) {
-            return TypedActionResult.fail(stack);
+        if (user.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
+            return ActionResult.FAIL;
         }
         user.setCurrentHand(hand);
-        return TypedActionResult.consume(stack);
+        return ActionResult.CONSUME;
     }
 
     @Override
     public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
 
         if (world.isClient()) {
             if (used > 12 && used < CHARGE_TICKS && used % 2 == 0) {
@@ -145,7 +145,7 @@ public class NiangNiangPaopeiItem extends Item {
                 }
             } else if (used >= CHARGE_TICKS) {
                 if (user instanceof PlayerEntity p) {
-                    p.getItemCooldownManager().set(this, 30);
+                    p.getItemCooldownManager().set(this.getDefaultStack(), 30);
                 }
                 user.clearActiveItem();
             }
@@ -161,7 +161,7 @@ public class NiangNiangPaopeiItem extends Item {
 
         if (used >= CHARGE_TICKS) {
             sp.clearActiveItem();
-            sp.getItemCooldownManager().set(this, 30);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 30);
             ServerWorld sw = sp.getServerWorld();
             NiangNiangRitualEntity.spawn(sw, sp, sp.getPos());
             sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 3.2f, 0.95f);
@@ -170,11 +170,11 @@ public class NiangNiangPaopeiItem extends Item {
     }
 
     @Override
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return;
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return false;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return false;
 
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         if (used <= 15) {
             ServerWorld sw = sp.getServerWorld();
             if (sp.isSneaking()) {
@@ -182,8 +182,10 @@ public class NiangNiangPaopeiItem extends Item {
             } else {
                 castPaopeiVolley(sw, sp);
             }
-            sp.getItemCooldownManager().set(this, 10);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 10);
         }
+    
+        return true;
     }
 
     /**
@@ -295,7 +297,7 @@ public class NiangNiangPaopeiItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.rainbow("✦ 尸解仙魔神 · 娘娘 ✦", 1.3f, true));
         tooltip.add(Text.literal("短按右键：百兵宝貝 | 潜行+右键：位相の火花").formatted(Formatting.GREEN));
         tooltip.add(Text.literal("长按右键 5 秒：万宝归框 · 相位大碰撞").formatted(Formatting.GOLD));

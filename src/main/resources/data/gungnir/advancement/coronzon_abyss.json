@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "id": "gungnir:coronzon_flaming_sword" },
+    "title": { "translate": "advancement.gungnir.coronzon_abyss.title", "color": "gold", "bold": true },
+    "description": { "translate": "advancement.gungnir.coronzon_abyss.description", "color": "red" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "background": "minecraft:textures/block/blackstone.png"
+  },
+  "criteria": {
+    "has_sword": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:coronzon_flaming_sword"] }] }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "QRQ",
+    " B "
+  ],
+  "key": {
+    "B": "minecraft:bone_block",
+    "Q": "minecraft:quartz",
+    "R": "gungnir:rune_stone"
+  },
+  "result": {
+    "id": "gungnir:rune_fenrir_tablet",
+    "count": 1
+  }
+}

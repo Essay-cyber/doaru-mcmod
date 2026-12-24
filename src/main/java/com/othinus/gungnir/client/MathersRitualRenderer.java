@@ -13,17 +13,32 @@ import net.minecraft.util.math.RotationAxis;
  * - 东/西/南/北四方同时展开 火(五芒阵) / 水(雪花阵) / 风(雷纹三角阵) / 土(黄金十字阵) 四座独立元素大阵；
  * - 四座大阵向中央卡巴拉枢纽汇聚四条元素能量弦，中央悬浮多层立体几何融合圣阵！
  */
-public class MathersRitualRenderer extends EntityRenderer<MathersRitualEntity> {
+public class MathersRitualRenderer extends EntityRenderer<MathersRitualEntity, EntityHolderRenderState<MathersRitualEntity>> {
 
-    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
 
     public MathersRitualRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
     }
 
     @Override
-    public void render(MathersRitualEntity entity, float yaw, float tickDelta, MatrixStack matrices,
-                       VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<MathersRitualEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(MathersRitualEntity entity, EntityHolderRenderState<MathersRitualEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<MathersRitualEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        MathersRitualEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float age = entity.getRitualAge() + tickDelta;
         float t = age / 20.0f;
         float fadeIn = Math.min(1.0f, age / 18.0f);
@@ -86,10 +101,9 @@ public class MathersRitualRenderer extends EntityRenderer<MathersRitualEntity> {
         }
 
         matrices.pop();
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
-    @Override
     public Identifier getTexture(MathersRitualEntity entity) {
         return WHITE_TEX;
     }

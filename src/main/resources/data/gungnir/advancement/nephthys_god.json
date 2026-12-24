@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "id": "gungnir:nephthys_bandage" },
+    "title": { "translate": "advancement.gungnir.nephthys_god.title", "color": "aqua", "bold": true },
+    "description": { "translate": "advancement.gungnir.nephthys_god.description", "color": "gold" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "background": "minecraft:textures/block/cut_sandstone.png"
+  },
+  "criteria": {
+    "has_bandage": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:nephthys_bandage"] }] }
+    }
+  }
+}

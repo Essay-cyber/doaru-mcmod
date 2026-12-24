@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GQG",
+    "QBQ",
+    "GGG"
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "Q": "minecraft:quartz_block",
+    "B": "minecraft:book"
+  },
+  "result": {
+    "id": "gungnir:cathedral_altar",
+    "count": 1
+  }
+}

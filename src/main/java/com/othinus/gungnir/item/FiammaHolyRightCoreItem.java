@@ -7,7 +7,7 @@ import com.othinus.gungnir.magic.HalfMagicGodHelper;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -23,8 +23,8 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
+import net.minecraft.util.ActionResult;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -53,32 +53,32 @@ public class FiammaHolyRightCoreItem extends Item {
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack) {
+    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 72000;
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (world.isClient()) {
             if (!user.isSneaking()) {
                 user.setCurrentHand(hand);
             }
-            return TypedActionResult.consume(stack);
+            return ActionResult.CONSUME;
         }
         ServerPlayerEntity sp = (ServerPlayerEntity) user;
         if (sp.isSneaking()) {
             castHolyRightCounter(sp);
-            return TypedActionResult.success(stack);
+            return ActionResult.SUCCESS;
         }
         sp.setCurrentHand(hand);
-        return TypedActionResult.consume(stack);
+        return ActionResult.CONSUME;
     }
 
     @Override
     public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
         if (!(user instanceof ServerPlayerEntity sp)) return;
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         if (used == 10) {
             sp.sendMessage(RainbowTextUtil.flowing("✟ 伯利恒之星 · 构筑中 ✟",
                     RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.4f, true, false), true);
@@ -90,20 +90,22 @@ public class FiammaHolyRightCoreItem extends Item {
     }
 
     @Override
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return;
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return false;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return false;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         if (used < CHARGE_TICKS) {
             castThirdArmInstantStrike(sp);
         }
+    
+        return true;
     }
 
     /**
      * [Z] / 短按：神圣之右 · 第三只手（无需速度的必中一击）。
      */
     public void castThirdArmInstantStrike(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         if (!PlayerMagicData.consumeMana(sp, 150f)) return;
         ServerWorld sw = sp.getServerWorld();
         PlayerMagicData.unlockChristianTier(sp, 4);
@@ -130,18 +132,18 @@ public class FiammaHolyRightCoreItem extends Item {
                 if (living instanceof ServerPlayerEntity tp && HalfMagicGodHelper.isHalfMagicGod(tp)) {
                     HalfMagicGodHelper.beginAaaPiercingDamage();
                     try {
-                        tp.damage(sw.getDamageSources().outOfWorld(), dmg);
+                        tp.damage(sw, sw.getDamageSources().outOfWorld(), dmg);
                     } finally {
                         HalfMagicGodHelper.endAaaPiercingDamage();
                     }
                 } else {
-                    living.damage(sw.getDamageSources().outOfWorld(), dmg);
+                    living.damage(sw, sw.getDamageSources().outOfWorld(), dmg);
                 }
             }
         }
         sp.sendMessage(RainbowTextUtil.flowing("✟ 神圣之右 · 第三只手 ✟",
                 RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.5f, true, false), true);
-        sp.getItemCooldownManager().set(this, 36);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 36);
     }
 
     /**
@@ -149,7 +151,7 @@ public class FiammaHolyRightCoreItem extends Item {
      * 对非完美魔神具有特攻：使其持续衰弱并彻底剥离非完美魔神体质！
      */
     public void castHolyRightCounter(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         if (!PlayerMagicData.consumeMana(sp, 160f)) return;
         ServerWorld sw = sp.getServerWorld();
         PlayerMagicData.unlockChristianTier(sp, 4);
@@ -177,15 +179,15 @@ public class FiammaHolyRightCoreItem extends Item {
                     if (HalfMagicGodHelper.isHalfMagicGod(tp)) {
                         HalfMagicGodHelper.beginAaaPiercingDamage();
                         try {
-                            tp.damage(sw.getDamageSources().outOfWorld(), 95.0f);
+                            tp.damage(sw, sw.getDamageSources().outOfWorld(), 95.0f);
                         } finally {
                             HalfMagicGodHelper.endAaaPiercingDamage();
                         }
                     } else {
-                        tp.damage(sw.getDamageSources().outOfWorld(), 95.0f);
+                        tp.damage(sw, sw.getDamageSources().outOfWorld(), 95.0f);
                     }
                 } else {
-                    living.damage(sw.getDamageSources().outOfWorld(), 95.0f);
+                    living.damage(sw, sw.getDamageSources().outOfWorld(), 95.0f);
                 }
                 Vec3d push = living.getPos().subtract(sp.getPos()).normalize().multiply(2.0);
                 living.addVelocity(push.x, 0.8, push.z);
@@ -193,14 +195,14 @@ public class FiammaHolyRightCoreItem extends Item {
         }
         sp.sendMessage(RainbowTextUtil.flowing("✟ 神圣之右 · 妖精化 ✟",
                 RainbowTextUtil.GOD_GOLD_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this, 80);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 80);
     }
 
     /**
      * [N] 键大招 / 长按 2.5 秒：召唤十字教顶点术式「伯利恒之星（Star of Bethlehem）」！
      */
     public void castBethlehemStarUltimate(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
         if (!PlayerMagicData.consumeMana(sp, 380f)) return;
         ServerWorld sw = sp.getServerWorld();
         PlayerMagicData.unlockChristianTier(sp, 4);
@@ -211,7 +213,7 @@ public class FiammaHolyRightCoreItem extends Item {
         MagicCastEffectEntity.spawn(sw, sp.getPos(), sp.getYaw(), 4, MagicCastEffectEntity.COLOR_GOLD);
 
         sp.sendMessage(RainbowTextUtil.rainbow("✟ 伯利恒之星 ✟", 1.7f, true), true);
-        sp.getItemCooldownManager().set(this, 180);
+        sp.getItemCooldownManager().set(this.getDefaultStack(), 180);
     }
 
     @Nullable
@@ -245,7 +247,7 @@ public class FiammaHolyRightCoreItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(RainbowTextUtil.flowing("✦ 神之右席 · 右方之火 ✦", RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false));
         tooltip.add(Text.literal("短按 / [Z]：第三只手 | 潜行：妖精化 · 救世圣盾").formatted(Formatting.RED));
         tooltip.add(Text.literal("[N] / 长按右键：伯利恒之星").formatted(Formatting.GOLD));

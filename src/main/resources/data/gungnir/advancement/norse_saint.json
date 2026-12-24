@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:yggdrasil_altar",
+  "display": {
+    "icon": { "id": "gungnir:valkyrie_saint_blade" },
+    "title": { "translate": "advancement.gungnir.norse_saint.title", "color": "gold", "bold": true },
+    "description": { "translate": "advancement.gungnir.norse_saint.description" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_saint_blade": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:valkyrie_saint_blade"] }] }
+    }
+  }
+}

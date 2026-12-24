@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:dawn_birdway",
+  "display": {
+    "icon": { "id": "gungnir:blasting_rod" },
+    "title": { "translate": "advancement.gungnir.aleister_apex.title", "color": "light_purple", "bold": true },
+    "description": { "translate": "advancement.gungnir.aleister_apex.description", "color": "gold" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_rod": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:blasting_rod"] }] }
+    }
+  }
+}

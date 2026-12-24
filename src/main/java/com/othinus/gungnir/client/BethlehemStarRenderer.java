@@ -19,17 +19,32 @@ import net.minecraft.util.math.Vec3d;
  * 3. [65~105t] 脚下魔法阵中心向西边星星射出一道粗壮炽金充能光束；
  * 4. [105~175t] 西边的伯利恒之星向视野内所有敌对生物与玩家同时射出璀璨审判光束！
  */
-public class BethlehemStarRenderer extends EntityRenderer<BethlehemStarEntity> {
+public class BethlehemStarRenderer extends EntityRenderer<BethlehemStarEntity, EntityHolderRenderState<BethlehemStarEntity>> {
 
-    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
+    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
 
     public BethlehemStarRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
     }
 
     @Override
-    public void render(BethlehemStarEntity entity, float yaw, float tickDelta, MatrixStack matrices,
-                       VertexConsumerProvider vertexConsumers, int light) {
+    public EntityHolderRenderState<BethlehemStarEntity> createRenderState() {
+        return new EntityHolderRenderState<>();
+    }
+
+    @Override
+    public void updateRenderState(BethlehemStarEntity entity, EntityHolderRenderState<BethlehemStarEntity> state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.entity = entity;
+        state.tickDelta = tickDelta;
+    }
+
+    @Override
+    public void render(EntityHolderRenderState<BethlehemStarEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+        BethlehemStarEntity entity = state.entity;
+        if (entity == null) return;
+        float yaw = entity.getYaw();
+        float tickDelta = state.tickDelta;
         float age = entity.getStarAge() + tickDelta;
         float t = age / 20.0f;
         float fadeOut = age > (BethlehemStarEntity.MAX_LIFETIME - 18)
@@ -120,10 +135,9 @@ public class BethlehemStarRenderer extends EntityRenderer<BethlehemStarEntity> {
         }
 
         matrices.pop();
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
+        super.render(state, matrices, vertexConsumers, light);
     }
 
-    @Override
     public Identifier getTexture(BethlehemStarEntity entity) {
         return WHITE_TEX;
     }

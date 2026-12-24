@@ -184,7 +184,7 @@ public final class GungnirProtection {
             targetPlayer.timeUntilRegen = 0;
             targetPlayer.setAbsorptionAmount(0.0F);
             // 先尝试正常造成无穷大伤害以触发死亡消息和统计
-            targetPlayer.damage(world.getDamageSources().outOfWorld(), Float.POSITIVE_INFINITY);
+            targetPlayer.damage(world, world.getDamageSources().outOfWorld(), Float.POSITIVE_INFINITY);
             if (targetPlayer.isAlive()) {
                 targetPlayer.setHealth(0.0F);
                 targetPlayer.onDeath(source);
@@ -201,7 +201,7 @@ public final class GungnirProtection {
             living.hurtTime = 0;
             living.timeUntilRegen = 0;
             living.setAbsorptionAmount(0.0F);
-            living.damage(source, Float.POSITIVE_INFINITY);
+            living.damage(world, source, Float.POSITIVE_INFINITY);
             if (living.isAlive()) {
                 living.setHealth(0.0F);
                 living.onDeath(source);

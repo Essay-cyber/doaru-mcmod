@@ -46,7 +46,6 @@ public class AaaDrillEntity extends Entity {
     public AaaDrillEntity(EntityType<? extends AaaDrillEntity> type, World world) {
         super(type, world);
         this.noClip = true;
-        this.ignoreCameraFrustum = true;
     }
 
     public AaaDrillEntity(World world, PlayerEntity owner, Vec3d startPos, Vec3d dir) {
@@ -67,11 +66,11 @@ public class AaaDrillEntity extends Entity {
     }
 
     @Override
-    protected void initDataTracker() {
-        this.dataTracker.startTracking(DIR_X, 0.0f);
-        this.dataTracker.startTracking(DIR_Y, 0.0f);
-        this.dataTracker.startTracking(DIR_Z, 1.0f);
-        this.dataTracker.startTracking(AGE, 0);
+    protected void initDataTracker(DataTracker.Builder builder) {
+        builder.add(DIR_X, 0.0f);
+        builder.add(DIR_Y, 0.0f);
+        builder.add(DIR_Z, 1.0f);
+        builder.add(AGE, 0);
     }
 
     public Vec3d getDir() {
@@ -127,7 +126,7 @@ public class AaaDrillEntity extends Entity {
                     for (int dz = -r; dz <= r; dz++) {
                         if (dx * dx + dy * dy + dz * dz > 5) continue;
                         mut.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
-                        if (mut.getY() <= world.getBottomY() + 1 || mut.getY() >= world.getTopY()) continue;
+                        if (mut.getY() <= world.getBottomY() + 1 || mut.getY() >= world.getTopYInclusive()) continue;
                         BlockState st = world.getBlockState(mut);
                         if (!st.isAir() && !st.isOf(Blocks.BEDROCK)) {
                             world.setBlockState(mut, Blocks.AIR.getDefaultState(), 2);
@@ -149,7 +148,7 @@ public class AaaDrillEntity extends Entity {
                 living.timeUntilRegen = 0;
                 try {
                     HalfMagicGodHelper.beginAaaPiercingDamage();
-                    living.damage(owner != null ? world.getDamageSources().playerAttack(owner) : world.getDamageSources().magic(), 500.0f);
+                    living.damage(world, owner != null ? world.getDamageSources().playerAttack(owner) : world.getDamageSources().magic(), 500.0f);
                 } finally {
                     HalfMagicGodHelper.endAaaPiercingDamage();
                 }
@@ -188,5 +187,10 @@ public class AaaDrillEntity extends Entity {
         nbt.putFloat("DirY", this.dataTracker.get(DIR_Y));
         nbt.putFloat("DirZ", this.dataTracker.get(DIR_Z));
         nbt.putInt("Age", getDrillAge());
+    }
+
+    @Override
+    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+        return false;
     }
 }

@@ -1,0 +1,17 @@
+{
+  "display": {
+    "icon": { "id": "gungnir:niangniang_paopei" },
+    "title": { "translate": "advancement.gungnir.niangniang_god.title", "color": "green", "bold": true },
+    "description": { "translate": "advancement.gungnir.niangniang_god.description", "color": "gold" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "background": "minecraft:textures/block/emerald_block.png"
+  },
+  "criteria": {
+    "has_paopei": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:niangniang_paopei"] }] }
+    }
+  }
+}

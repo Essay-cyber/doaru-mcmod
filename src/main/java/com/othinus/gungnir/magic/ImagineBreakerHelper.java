@@ -4,6 +4,7 @@ import com.othinus.gungnir.GungnirMod;
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.entity.DragonStrikeEntity;
 import com.othinus.gungnir.util.GungnirProtection;
+import com.othinus.gungnir.util.NbtUtil;
 import com.othinus.gungnir.util.RainbowTextUtil;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -95,8 +96,7 @@ public final class ImagineBreakerHelper {
 
     public static int getStackStage(ItemStack stack) {
         if (stack.isEmpty()) return STAGE_IB;
-        NbtCompound nbt = stack.getNbt();
-        return nbt == null ? STAGE_IB : Math.max(STAGE_IB, Math.min(STAGE_KAMIJOU, nbt.getInt(NBT_STAGE)));
+        return Math.max(STAGE_IB, Math.min(STAGE_KAMIJOU, NbtUtil.getInt(stack, NBT_STAGE)));
     }
 
     public static int getStage(@Nullable Entity entity) {
@@ -115,7 +115,7 @@ public final class ImagineBreakerHelper {
                 return nbtStage;
             }
             if (cached != nbtStage) {
-                stack.getOrCreateNbt().putInt(NBT_STAGE, cached);
+                NbtUtil.putInt(stack, NBT_STAGE, cached);
             }
             return cached;
         }
@@ -132,12 +132,12 @@ public final class ImagineBreakerHelper {
             for (int i = 0; i < player.getInventory().size(); i++) {
                 ItemStack st = player.getInventory().getStack(i);
                 if (st.isOf(GungnirMod.IMAGINE_BREAKER_ITEM)) {
-                    st.getOrCreateNbt().putInt(NBT_STAGE, clamped);
+                    NbtUtil.putInt(st, NBT_STAGE, clamped);
                 }
             }
         }
         if (player.getOffHandStack().isOf(GungnirMod.IMAGINE_BREAKER_ITEM)) {
-            player.getOffHandStack().getOrCreateNbt().putInt(NBT_STAGE, clamped);
+            NbtUtil.putInt(player.getOffHandStack(), NBT_STAGE, clamped);
         }
     }
 

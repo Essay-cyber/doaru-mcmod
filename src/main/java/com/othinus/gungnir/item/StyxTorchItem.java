@@ -3,8 +3,9 @@ package com.othinus.gungnir.item;
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.entity.ProserpinaRitualEntity;
 import com.othinus.gungnir.util.GungnirProtection;
+import com.othinus.gungnir.util.NbtUtil;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
@@ -19,8 +20,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
+import net.minecraft.util.ActionResult;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,17 +45,16 @@ public class StyxTorchItem extends Item {
     public static final int[] STYX_PALETTE = {0x74B9FF, 0xE8F8FF, 0x00D2D3, 0xA4B0BE};
 
     public StyxTorchItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
     }
 
     public static boolean isStyxForm(ItemStack stack) {
-        NbtCompound nbt = stack.getNbt();
-        return nbt != null && nbt.getInt(FORM_KEY) == 1;
+        return NbtUtil.getInt(stack, FORM_KEY) == 1;
     }
 
     public static void toggleForm(ItemStack stack) {
         int next = isStyxForm(stack) ? 0 : 1;
-        stack.getOrCreateNbt().putInt(FORM_KEY, next);
+        NbtUtil.putInt(stack, FORM_KEY, next);
     }
 
     @Override
@@ -76,23 +76,23 @@ public class StyxTorchItem extends Item {
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack) {
+    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 72000;
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (user.getItemCooldownManager().isCoolingDown(this)) {
-            return TypedActionResult.fail(stack);
+        if (user.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
+            return ActionResult.FAIL;
         }
         user.setCurrentHand(hand);
-        return TypedActionResult.consume(stack);
+        return ActionResult.CONSUME;
     }
 
     @Override
     public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         boolean styx = isStyxForm(stack);
 
         if (world.isClient()) {
@@ -108,7 +108,7 @@ public class StyxTorchItem extends Item {
                         0, 0.08, 0);
             } else if (used >= CHARGE_TICKS) {
                 if (user instanceof PlayerEntity p) {
-                    p.getItemCooldownManager().set(this, 40);
+                    p.getItemCooldownManager().set(this.getDefaultStack(), 40);
                 }
                 user.clearActiveItem();
             }
@@ -127,7 +127,7 @@ public class StyxTorchItem extends Item {
         // 满 10 秒：自动取消右键状态并设 2 秒防误触冷却，释放终极权能！
         if (used >= CHARGE_TICKS) {
             sp.clearActiveItem();
-            sp.getItemCooldownManager().set(this, 40);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 40);
             ServerWorld sw = sp.getServerWorld();
 
             ProserpinaRitualEntity.spawn(sw, sp, sp.getPos(),
@@ -143,11 +143,11 @@ public class StyxTorchItem extends Item {
     }
 
     @Override
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return;
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return false;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return false;
 
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         // 短按/点击右键（未满 10 秒，且 ≤ 15 ticks 视为点击切换形态）
         if (used <= 15) {
             toggleForm(stack);
@@ -158,6 +158,8 @@ public class StyxTorchItem extends Item {
                     styx ? "❄ 形态切换：冥河女神 ❄" : "✿ 形态切换：春之女神 ✿",
                     styx ? STYX_PALETTE : SPRING_PALETTE, 1.4f, true, false), true);
         }
+    
+        return true;
     }
 
     @Override
@@ -168,7 +170,7 @@ public class StyxTorchItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         boolean styx = isStyxForm(stack);
         tooltip.add(RainbowTextUtil.rainbow("✦ 冥后魔神 · 普洛塞庇娜 ✦", 1.3f, true));
         tooltip.add(Text.literal("点击右键：切换形态【" + (styx ? "冥河女神" : "春之女神") + "】").formatted(styx ? Formatting.AQUA : Formatting.GREEN));

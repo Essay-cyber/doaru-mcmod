@@ -21,7 +21,7 @@ import com.othinus.gungnir.magic.ImagineBreakerHelper;
 import com.othinus.gungnir.magic.TranscendentHelper;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.client.item.TooltipContext;
+import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffect;
@@ -39,8 +39,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
+import net.minecraft.util.ActionResult;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -61,7 +61,7 @@ public class ImagineBreakerItem extends Item {
     public static final int RESET_TICKS = 40;       // 潜行长按 2 秒可手动重置回阶段 0
 
     public ImagineBreakerItem() {
-        super(new Settings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
     }
 
     @Override
@@ -112,11 +112,11 @@ public class ImagineBreakerItem extends Item {
                 GungnirProtection.markFlightGranted(sp.getUuid());
             }
             if (world.getTime() % 10 == 0) {
-                List<StatusEffect> harmful = new ArrayList<>();
+                List<net.minecraft.registry.entry.RegistryEntry<StatusEffect>> harmful = new ArrayList<>();
                 for (StatusEffectInstance inst : sp.getStatusEffects()) {
-                    if (!inst.getEffectType().isBeneficial()) harmful.add(inst.getEffectType());
+                    if (!inst.getEffectType().value().isBeneficial()) harmful.add(inst.getEffectType());
                 }
-                for (StatusEffect eff : harmful) sp.removeStatusEffect(eff);
+                for (net.minecraft.registry.entry.RegistryEntry<StatusEffect> eff : harmful) sp.removeStatusEffect(eff);
             }
         }
     }
@@ -152,7 +152,7 @@ public class ImagineBreakerItem extends Item {
             }
             if (HalfMagicGodHelper.isHalfMagicGod(target)) {
                 // 弱于魔神（包括非完美魔神）：只能造成有限冲击，无法秒杀半步魔神
-                target.damage(sw.getDamageSources().playerAttack(sp), 18.0f);
+                target.damage(sw, sw.getDamageSources().playerAttack(sp), 18.0f);
                 return true;
             }
             // 对普通生物、魔法师、圣人、超绝者（含 CRC/金斯福德）：近乎无穷的龙王啃噬！
@@ -167,7 +167,7 @@ public class ImagineBreakerItem extends Item {
         sw.spawnParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + target.getHeight() * 0.6, target.getZ(), 10, 0.3, 0.4, 0.3, 0.08);
         sw.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.BLOCK_GLASS_BREAK, SoundCategory.PLAYERS, 1.5f, 1.35f);
         if (!GungnirProtection.hasGungnir(target)) {
-            target.damage(sw.getDamageSources().playerAttack(sp), 18.0f);
+            target.damage(sw, sw.getDamageSources().playerAttack(sp), 18.0f);
         }
         return true;
     }
@@ -178,23 +178,23 @@ public class ImagineBreakerItem extends Item {
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack) {
+    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 72000;
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (user.getItemCooldownManager().isCoolingDown(this)) {
-            return TypedActionResult.fail(stack);
+        if (user.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
+            return ActionResult.FAIL;
         }
         user.setCurrentHand(hand);
-        return TypedActionResult.consume(stack);
+        return ActionResult.CONSUME;
     }
 
     @Override
     public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
-        int used = getMaxUseTime(stack) - remainingUseTicks;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
         int stage = ImagineBreakerHelper.getStackStage(stack);
 
         if (world.isClient()) {
@@ -215,7 +215,7 @@ public class ImagineBreakerItem extends Item {
                                 -Math.cos(a) * 0.12, 0.04, -Math.sin(a) * 0.12);
                     }
                 } else if (used >= KAMIJOU_ULT_TICKS) {
-                    if (user instanceof PlayerEntity p) p.getItemCooldownManager().set(this, 30);
+                    if (user instanceof PlayerEntity p) p.getItemCooldownManager().set(this.getDefaultStack(), 30);
                     user.clearActiveItem();
                 }
             }
@@ -228,7 +228,7 @@ public class ImagineBreakerItem extends Item {
         // 潜行长按 2 秒：收束里幻/神净，重置回阶段 0【幻想杀手】（方便反复体验三阶段！）
         if (sp.isSneaking() && stage > ImagineBreakerHelper.STAGE_IB && used >= RESET_TICKS) {
             sp.clearActiveItem();
-            sp.getItemCooldownManager().set(this, 20);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 20);
             ImagineBreakerHelper.setStage(sp, ImagineBreakerHelper.STAGE_IB);
             if (!sp.isCreative() && !sp.isSpectator() && !GungnirProtection.hasGungnir(sp)) {
                 sp.getAbilities().allowFlying = false;
@@ -249,7 +249,7 @@ public class ImagineBreakerItem extends Item {
             }
             if (used >= KAMIJOU_ULT_TICKS) {
                 sp.clearActiveItem();
-                sp.getItemCooldownManager().set(this, 35);
+                sp.getItemCooldownManager().set(this.getDefaultStack(), 35);
                 ServerWorld sw = sp.getServerWorld();
                 Vec3d look = sp.getRotationVec(1.0f).normalize();
                 DragonStrikeEntity.spawn(sw, sp, sp.getEyePos(), look, DragonStrikeEntity.MODE_KAMIJOU_ULTIMATE);
@@ -262,26 +262,28 @@ public class ImagineBreakerItem extends Item {
     }
 
     @Override
-    public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return;
-        if (sp.getItemCooldownManager().isCoolingDown(this)) return;
+    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return false;
+        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return false;
 
-        int used = getMaxUseTime(stack) - remainingUseTicks;
-        if (used > 18) return;
+        int used = getMaxUseTime(stack, user) - remainingUseTicks;
+        if (used > 18) return false;
 
         ServerWorld sw = sp.getServerWorld();
         int stage = ImagineBreakerHelper.getStage(sp);
 
         if (stage == ImagineBreakerHelper.STAGE_IB) {
             castNegationWave(sw, sp);
-            sp.getItemCooldownManager().set(this, 10);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 10);
         } else if (stage == ImagineBreakerHelper.STAGE_DRAGON) {
             castDragonStrike(sw, sp);
-            sp.getItemCooldownManager().set(this, 16);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 16);
         } else if (stage == ImagineBreakerHelper.STAGE_KAMIJOU) {
             castKamijouPulse(sw, sp);
-            sp.getItemCooldownManager().set(this, 12);
+            sp.getItemCooldownManager().set(this.getDefaultStack(), 12);
         }
+    
+        return true;
     }
 
     /**
@@ -393,7 +395,7 @@ public class ImagineBreakerItem extends Item {
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         int stage = ImagineBreakerHelper.getStackStage(stack);
         String label = switch (stage) {
             case ImagineBreakerHelper.STAGE_KAMIJOU -> "「神净讨魔」";

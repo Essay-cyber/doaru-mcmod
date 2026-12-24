@@ -153,7 +153,7 @@ public final class MagicCoreInventory {
                     RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.1f, false, false), true);
             return;
         }
-        if (player.getItemCooldownManager().isCoolingDown(core.getItem())) {
+        if (player.getItemCooldownManager().isCoolingDown(core)) {
             return;
         }
 
@@ -231,7 +231,7 @@ public final class MagicCoreInventory {
                     RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.1f, false, false), true);
             return;
         }
-        if (player.getItemCooldownManager().isCoolingDown(core.getItem())) {
+        if (player.getItemCooldownManager().isCoolingDown(core)) {
             return;
         }
 
@@ -264,7 +264,7 @@ public final class MagicCoreInventory {
         MagicNetworking.syncToPlayer(player, PlayerMagicData.get(player.getUuid()));
     }
 
-    public static void writeNbt(UUID uuid, NbtCompound nbt) {
+    public static void writeNbt(UUID uuid, NbtCompound nbt, net.minecraft.registry.RegistryWrapper.WrapperLookup lookup) {
         CoreHolder holder = HOLDERS.get(uuid);
         if (holder == null) return;
         NbtCompound tag = new NbtCompound();
@@ -273,9 +273,8 @@ public final class MagicCoreInventory {
         for (int i = 0; i < SLOT_COUNT; i++) {
             ItemStack st = holder.inventory.getStack(i);
             if (!st.isEmpty()) {
-                NbtCompound itemTag = new NbtCompound();
+                NbtCompound itemTag = (NbtCompound) st.toNbt(lookup);
                 itemTag.putByte("Slot", (byte) i);
-                st.writeNbt(itemTag);
                 list.add(itemTag);
             }
         }
@@ -283,7 +282,7 @@ public final class MagicCoreInventory {
         nbt.put("GungnirCoreBox", tag);
     }
 
-    public static void readNbt(UUID uuid, NbtCompound nbt) {
+    public static void readNbt(UUID uuid, NbtCompound nbt, net.minecraft.registry.RegistryWrapper.WrapperLookup lookup) {
         if (!nbt.contains("GungnirCoreBox", NbtElement.COMPOUND_TYPE)) return;
         NbtCompound tag = nbt.getCompound("GungnirCoreBox");
         CoreHolder holder = get(uuid);
@@ -294,7 +293,7 @@ public final class MagicCoreInventory {
             NbtCompound itemTag = list.getCompound(i);
             int slot = itemTag.getByte("Slot") & 255;
             if (slot < SLOT_COUNT) {
-                holder.inventory.setStack(slot, ItemStack.fromNbt(itemTag));
+                holder.inventory.setStack(slot, ItemStack.fromNbtOrEmpty(lookup, itemTag));
             }
         }
     }
