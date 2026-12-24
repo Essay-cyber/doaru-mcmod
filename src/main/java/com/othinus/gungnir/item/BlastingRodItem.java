@@ -202,10 +202,8 @@ public class BlastingRodItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(RainbowTextUtil.flowing("✡ 黄金黎明双顶点 (10°=1□ 至圣者) · 亚雷斯塔 [Beast666] ✡", RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false));
-        tooltip.add(Text.literal("短按 / [Z]：「精神爆破 ×10」42 格落点十倍认知增幅爆破 (240 真伤，耗魔 145)").formatted(Formatting.LIGHT_PURPLE));
-        tooltip.add(Text.literal("潜行+右键 / [Shift+Z]：「十亿可能性折射」瞬移 14 格 + 原地残影 130 真伤 + 隐身抗性 (耗魔 130)").formatted(Formatting.AQUA));
-        tooltip.add(Text.literal("[N] 终极大招 / 长按 2.5s：顶点术式「十倍宇宙大爆炸」奇点坍缩→十倍膨胀超新星 (44格 620 真伤，耗魔 380)").formatted(Formatting.GOLD));
-        tooltip.add(Text.literal("※ 与马瑟斯四象秘仪同位阶 | 可装入「魔导核心匣」[K] | 可击杀半步魔神").formatted(Formatting.GRAY));
+        tooltip.add(RainbowTextUtil.flowing("✡ 10°=1□ 至圣者 · 亚雷斯塔 [Beast666] ✡", RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false));
+        tooltip.add(Text.literal("短按 / [Z]：精神爆破 ×10 | 潜行：可能性折射").formatted(Formatting.LIGHT_PURPLE));
+        tooltip.add(Text.literal("[N] / 长按右键：十倍宇宙大爆炸").formatted(Formatting.GOLD));
     }
 }

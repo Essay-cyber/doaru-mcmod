@@ -167,11 +167,8 @@ public class KingsfordDiscItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(RainbowTextUtil.flowing("✿ 魔法之母 · 仅次于完美魔神的顶级超绝者 ✿", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.3f, true, false));
-        tooltip.add(Text.literal("被动：近乎无穷的防御（仅同等位阶强者与魔神可伤）").formatted(Formatting.AQUA));
-        tooltip.add(Text.literal("短按 / [Z]：「直线 & 水象占星术」近乎无穷伤害穿透一切非完美魔神").formatted(Formatting.GOLD));
-        tooltip.add(Text.literal("潜行+右键 / [Shift+Z]：「四大元素吞噬 & 偏移」剥夺 24 格空间活力").formatted(Formatting.YELLOW));
-        tooltip.add(Text.literal("[N] 大招 / 长按 2.5s：「唱歌的圆盘」大宇宙行星封缄与近乎无穷裁决").formatted(Formatting.LIGHT_PURPLE));
-        tooltip.add(Text.literal("※ 仅限创造模式/指令获取，生存不可合成 | 可装入「魔导核心匣」[K]").formatted(Formatting.GRAY));
+        tooltip.add(RainbowTextUtil.flowing("✿ 魔法之母 · 唱歌的圆盘 ✿", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.3f, true, false));
+        tooltip.add(Text.literal("短按 / [Z]：占星术 | 潜行：四元素偏移").formatted(Formatting.GOLD));
+        tooltip.add(Text.literal("[N] / 长按右键：大宇宙行星封缄").formatted(Formatting.LIGHT_PURPLE));
     }
 }

@@ -187,10 +187,8 @@ public class SprengelRoseStaffItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(Text.literal("蔷薇十字第一圣堂 · 安娜·施普伦格尔（同阶马瑟斯）").formatted(Formatting.RED));
-        tooltip.add(Text.literal("短按 / [Z]：「构造杀手」五道无视物质空间斩击").formatted(Formatting.GOLD));
-        tooltip.add(Text.literal("潜行+右键 / [Shift+Z]：「重力杀手 & 黑之卵」重压甩飞敌群并扰乱五感隐身庇护").formatted(Formatting.YELLOW));
-        tooltip.add(Text.literal("[N] 大招 / 长按 2.5s：「幻灭致死」染黑并抹消空间的太古魔焰").formatted(Formatting.LIGHT_PURPLE));
-        tooltip.add(Text.literal("※ 仅限创造模式/指令获取，生存不可合成 | 可装入「魔导核心匣」[K]").formatted(Formatting.GRAY));
+        tooltip.add(Text.literal("✿ 蔷薇十字 · 安娜·施普伦格尔 ✿").formatted(Formatting.RED));
+        tooltip.add(Text.literal("短按 / [Z]：构造杀手 | 潜行：重力杀手 · 黑之卵").formatted(Formatting.GOLD));
+        tooltip.add(Text.literal("[N] / 长按右键：幻灭致死").formatted(Formatting.LIGHT_PURPLE));
     }
 }

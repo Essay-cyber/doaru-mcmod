@@ -66,11 +66,12 @@ public class ProserpinaRitualRenderer extends EntityRenderer<ProserpinaRitualEnt
         matrices.push();
         if (mode == ProserpinaRitualEntity.MODE_SPRING) {
             float liftY = 0.25f + Math.min(8.5f, (age / 60.0f) * 8.5f);
-            float radius = 12.5f * expand;
+            float radius = 15.5f * expand;
 
             matrices.push();
             matrices.translate(0.0, liftY, 0.0);
-            drawRedGreenSpringCircle(matrices, vertexConsumers, radius, t, alpha);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.SPRING, radius, t, alpha);
+            drawRedGreenSpringCircle(matrices, vertexConsumers, radius * 0.78f, -t * 0.9f, alpha * 0.85f);
             matrices.pop();
 
             if (age >= ProserpinaRitualEntity.TRIGGER_TICK) {
@@ -79,19 +80,35 @@ public class ProserpinaRitualRenderer extends EntityRenderer<ProserpinaRitualEnt
                 float bottomY = liftY + (groundY - liftY) * beamProg;
                 drawColoredBeam(matrices, vertexConsumers, 0, liftY, 0, 0, bottomY, 0,
                         2.8f, 0.22f, 0.95f, 0.45f, 1.0f, 0.35f, 0.45f, alpha * 0.85f);
-                // 光柱击中地面后，在地面绽放红绿扩散波纹光环
+                // 光柱击中地面后，在地面绽放希腊铭文春之苏生大阵与翠绿光墙冲击波
                 if (beamProg >= 0.95f) {
-                    float impactProg = Math.min(1.0f, (age - ProserpinaRitualEntity.TRIGGER_TICK - 9.0f) / 30.0f);
+                    float impactProg = Math.min(1.0f, (age - ProserpinaRitualEntity.TRIGGER_TICK - 9.0f) / 38.0f);
                     matrices.push();
                     matrices.translate(0.0, groundY + 0.15, 0.0);
-                    drawRedGreenSpringCircle(matrices, vertexConsumers, 6.0f + impactProg * 18.0f, -t * 1.4f, alpha * (1.0f - impactProg * 0.5f));
+                    UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.SPRING,
+                            8.0f + impactProg * 22.0f, -t * 1.3f, alpha * (1.0f - impactProg * 0.45f));
+                    UltimateFx.drawShockwave(matrices, vertexConsumers, UltimateFx.SPRING, impactProg, 42.0f, alpha);
                     matrices.pop();
                 }
             }
         } else {
-            // === 【冥河女神 · 神罚·春逝】：移至玩家头顶上方 60 格苍穹展开 ===
+            // === 【冥河女神 · 神罚·春逝】：地面冥河希腊铭文冰阵 + 头顶 60 格苍穹十芒冰阵 ===
             float skyY = 60.0f;
-            float radius = 26.0f * expand;
+            float radius = 34.0f * expand;
+
+            // 地面呼应苍穹的冥河希腊铭文冰阵（半径 24 格）+ 冰封与爆裂两次冲击波光墙
+            matrices.push();
+            matrices.translate(0.0, 0.16, 0.0);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.STYX, 24.0f * expand, -t * 0.85f, alpha * 0.92f);
+            if (age >= ProserpinaRitualEntity.TRIGGER_TICK && age < ProserpinaRitualEntity.TRIGGER_TICK + 40) {
+                UltimateFx.drawShockwave(matrices, vertexConsumers, UltimateFx.STYX,
+                        (age - ProserpinaRitualEntity.TRIGGER_TICK) / 40.0f, 64.0f, alpha * 0.9f);
+            }
+            if (age >= ProserpinaRitualEntity.EXPLODE_TICK) {
+                UltimateFx.drawShockwave(matrices, vertexConsumers, UltimateFx.STYX,
+                        Math.min(1.0f, (age - ProserpinaRitualEntity.EXPLODE_TICK) / 55.0f), 85.0f, fadeOut);
+            }
+            matrices.pop();
 
             // 1. 16 柱冰刺顶端 → 正二十面体中心的汇聚冰蓝白光束（65~138t）
             if (age >= ProserpinaRitualEntity.BEAM_START_TICK && age <= ProserpinaRitualEntity.EXPLODE_TICK + 6) {
@@ -120,9 +137,10 @@ public class ProserpinaRitualRenderer extends EntityRenderer<ProserpinaRitualEnt
             matrices.translate(0.0, skyY, 0.0);
 
             if (age < ProserpinaRitualEntity.EXPLODE_TICK) {
-                // 蓝白色雪花冰霜阵
-                MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, radius, t * 0.95f, alpha * 0.95f, 2);
-                drawBlueWhiteOuterRing(matrices, vertexConsumers, radius * 1.12f, -t * 0.7f, alpha * 0.9f);
+                // 60 格苍穹：希腊铭文十芒冰晶大阵 + 蓝白色雪花冰霜内阵
+                UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.STYX, radius, t * 0.95f, alpha * 0.96f);
+                MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, radius * 0.72f, -t * 1.1f, alpha * 0.9f, 2);
+                drawBlueWhiteOuterRing(matrices, vertexConsumers, radius * 1.08f, -t * 0.7f, alpha * 0.9f);
 
                 // 聚能阶段（65~135t）正二十面体加速自转并急剧膨胀充能（高空 60 格等比放大确保宏伟清晰）
                 float chargeRatio = Math.max(0.0f, (age - ProserpinaRitualEntity.BEAM_START_TICK) / 70.0f);

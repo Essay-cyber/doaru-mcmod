@@ -82,6 +82,18 @@ public class NephthysRitualEntity extends Entity {
         super.tick();
         if (this.getWorld().isClient()) {
             int age = getRitualAge();
+            if (age >= TRIGGER_TICK && age < TRIGGER_TICK + 12) {
+                for (int i = 0; i < 8; i++) {
+                    double ang = this.random.nextDouble() * Math.PI * 2.0;
+                    double rad = this.random.nextDouble() * 14.0;
+                    this.getWorld().addParticle(
+                            i % 2 == 0 ? ParticleTypes.EXPLOSION_EMITTER : ParticleTypes.SONIC_BOOM,
+                            this.getX() + Math.cos(ang) * rad,
+                            this.getY() + 1.5 + this.random.nextDouble() * 10.0,
+                            this.getZ() + Math.sin(ang) * rad,
+                            0, 0.1, 0);
+                }
+            }
             if (age >= TRIGGER_TICK && age < MAX_LIFETIME - 15) {
                 // 泣女泪雨 & 尼罗河水雾粒子
                 for (int i = 0; i < 16; i++) {
@@ -107,6 +119,20 @@ public class NephthysRitualEntity extends Entity {
 
             sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.PHASE_DESTROY, SoundCategory.PLAYERS, 4.0f, 0.85f);
             sw.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ENTITY_ELDER_GUARDIAN_CURSE, SoundCategory.PLAYERS, 2.2f, 0.75f);
+            sw.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, 4.0f, 0.55f);
+            sw.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 3.0f, 0.7f);
+
+            // 尼罗河大潮物理破坏爆炸：中心巨爆 + 外圈 6 点环状连环爆破
+            sw.createExplosion(owner, this.getX(), this.getY() + 1.0, this.getZ(), 18.0f, World.ExplosionSourceType.TNT);
+            for (int i = 0; i < 6; i++) {
+                double ang = (i / 6.0) * Math.PI * 2.0;
+                double ex = this.getX() + Math.cos(ang) * 14.0;
+                double ez = this.getZ() + Math.sin(ang) * 14.0;
+                sw.createExplosion(owner, ex, this.getY() + 1.0, ez, 10.0f, World.ExplosionSourceType.TNT);
+            }
+            sw.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, this.getX(), this.getY() + 3.0, this.getZ(), 16, 8.0, 4.0, 8.0, 0.1);
+            sw.spawnParticles(ParticleTypes.SONIC_BOOM, this.getX(), this.getY() + 5.0, this.getZ(), 10, 6.0, 4.0, 6.0, 0.05);
+            sw.spawnParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 2.0, this.getZ(), 80, 10.0, 5.0, 10.0, 0.35);
 
             Box area = this.getBoundingBox().expand(KILL_RADIUS, 64.0, KILL_RADIUS);
             for (Entity target : sw.getOtherEntities(this, area)) {

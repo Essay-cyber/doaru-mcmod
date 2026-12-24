@@ -39,51 +39,60 @@ public class RosicrucianDomainRenderer extends EntityRenderer<RosicrucianDomainE
 
         matrices.push();
         if (mode == RosicrucianDomainEntity.MODE_KINGSFORD) {
-            // === 安娜·金斯福德：唱歌的圆盘 · 大宇宙行星轨道 ===
+            // === 安娜·金斯福德：唱歌的圆盘 · 大宇宙蔷薇铭文行星轨道 ===
+            matrices.push();
             matrices.translate(0.0, 0.2, 0.0);
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 18.0f * expand * burst, t * 0.8f, alpha * 0.95f, 0);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.ROSE, 23.0f * expand * burst, t * 0.8f, alpha * 0.95f);
+            if (age >= 68.0f) {
+                UltimateFx.drawShockwave(matrices, vertexConsumers, UltimateFx.ROSE,
+                        Math.min(1.0f, (age - 68.0f) / 38.0f), 50.0f, fadeOut);
+            }
+            matrices.pop();
 
             // 高空悬垂的大宇宙倾斜行星轨道圆盘 A & B
-            matrices.translate(0.0, 10.0, 0.0);
+            matrices.translate(0.0, 11.0, 0.0);
             matrices.push();
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(t * 22.0f));
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(25.0f));
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 14.0f * expand * burst, -t * 1.1f, alpha * 0.88f, 2);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.ROSE, 16.5f * expand * burst, -t * 1.1f, alpha * 0.90f);
             matrices.pop();
 
             matrices.push();
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-t * 30.0f));
             matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(28.0f));
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 10.0f * expand * burst, t * 1.5f, alpha * 0.85f, 0);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.GOLDEN, 12.0f * expand * burst, t * 1.5f, alpha * 0.86f);
             matrices.pop();
 
             if (age >= 68.0f) {
-                MagicRenderHelper.drawBrightStar(matrices, vertexConsumers, 3.6f * burst, 18.0f * burst, t * 2.0f, fadeOut);
+                MagicRenderHelper.drawBrightStar(matrices, vertexConsumers, 4.2f * burst, 21.0f * burst, t * 2.0f, fadeOut);
             }
         } else {
-            // === CRC：研钵状假地狱三层阶梯阵 + 78 张塔罗黄金圆环 + 无限光 ===
-            // 三层由窄到宽的研钵状假地狱阶梯法阵
+            // === CRC：研钵状假地狱三层蔷薇铭文阶梯阵 + 78 张塔罗黄金圆环 + 无限光 ===
             matrices.push();
             matrices.translate(0.0, 0.2, 0.0);
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 11.0f * expand * burst, t * 1.1f, alpha * 0.92f, 1);
-            matrices.translate(0.0, 4.5, 0.0);
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 16.5f * expand * burst, -t * 1.3f, alpha * 0.88f, 4);
-            matrices.translate(0.0, 5.5, 0.0);
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 22.0f * expand * burst, t * 0.9f, alpha * 0.85f, 1);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.ROSE, 13.0f * expand * burst, t * 1.1f, alpha * 0.94f);
+            if (age >= 68.0f) {
+                UltimateFx.drawShockwave(matrices, vertexConsumers, UltimateFx.ROSE,
+                        Math.min(1.0f, (age - 68.0f) / 40.0f), 56.0f, fadeOut);
+            }
+            matrices.translate(0.0, 5.0, 0.0);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.ROSE, 19.5f * expand * burst, -t * 1.3f, alpha * 0.90f);
+            matrices.translate(0.0, 6.0, 0.0);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.ROSE, 26.5f * expand * burst, t * 0.9f, alpha * 0.86f);
             matrices.pop();
 
-            // 78 张塔罗倾斜黄金圆环 + 顶部 Ain Soph Aur 无限光星核
+            // 78 张塔罗倾斜黄金铭文圆环 + 顶部 Ain Soph Aur 无限光星核
             matrices.push();
-            matrices.translate(0.0, 14.0, 0.0);
+            matrices.translate(0.0, 15.5, 0.0);
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(t * 45.0f));
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(40.0f));
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 13.0f * expand * burst, t * 1.8f, alpha * 0.92f, 0);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.GOLDEN, 15.5f * expand * burst, t * 1.8f, alpha * 0.94f);
             matrices.pop();
 
             if (age >= 68.0f) {
                 matrices.push();
-                matrices.translate(0.0, 14.0, 0.0);
-                MagicRenderHelper.drawBrightStar(matrices, vertexConsumers, 4.5f * burst, 22.0f * burst, t * 2.4f, fadeOut);
+                matrices.translate(0.0, 15.5, 0.0);
+                MagicRenderHelper.drawBrightStar(matrices, vertexConsumers, 5.2f * burst, 25.0f * burst, t * 2.4f, fadeOut);
                 matrices.pop();
             }
         }

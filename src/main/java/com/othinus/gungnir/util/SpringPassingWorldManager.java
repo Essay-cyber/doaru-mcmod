@@ -44,6 +44,8 @@ public final class SpringPassingWorldManager {
     private static final Map<RegistryKey<World>, Set<Long>> FROZEN_CHUNKS = new ConcurrentHashMap<>();
     private static final Map<RegistryKey<World>, Map<Long, ChunkSnapshot>> SNAPSHOTS = new ConcurrentHashMap<>();
     private static final Map<RegistryKey<World>, Map<Long, ChunkSnapshot>> PENDING_RESTORE = new ConcurrentHashMap<>();
+    // 延迟区块重同步队列：复原后 3 ticks 再补发一次 ChunkDataS2CPacket，防止客户端边缘区块漏刷
+    private static final Map<RegistryKey<World>, Map<Long, Integer>> PENDING_CHUNK_RESYNC = new ConcurrentHashMap<>();
     // 延迟光照同步队列：等 ServerLightingProvider 后台光照线程算完天空光后，自动补发 LightUpdateS2CPacket 给客户端
     private static final Map<RegistryKey<World>, Map<Long, Integer>> PENDING_LIGHT_SYNC = new ConcurrentHashMap<>();
 
@@ -69,7 +71,14 @@ public final class SpringPassingWorldManager {
      */
     public static List<BlockPos> activateSpringPassing(ServerWorld world, BlockPos origin) {
         RegistryKey<World> dimKey = world.getRegistryKey();
-        PENDING_RESTORE.remove(dimKey);
+        // 关键：严禁直接丢弃 PENDING_RESTORE！将尚未复原完的原始快照无损迁回 SNAPSHOTS，防止二次冰封把冰块拍成“原始地形”
+        Map<Long, ChunkSnapshot> oldPending = PENDING_RESTORE.remove(dimKey);
+        if (oldPending != null && !oldPending.isEmpty()) {
+            Map<Long, ChunkSnapshot> dimSnaps = SNAPSHOTS.computeIfAbsent(dimKey, k -> new ConcurrentHashMap<>());
+            for (Map.Entry<Long, ChunkSnapshot> e : oldPending.entrySet()) {
+                dimSnaps.putIfAbsent(e.getKey(), e.getValue());
+            }
+        }
         FROZEN_WORLDS.add(dimKey);
 
         Set<Long> frozen = FROZEN_CHUNKS.computeIfAbsent(dimKey, k -> ConcurrentHashMap.newKeySet());
@@ -139,8 +148,10 @@ public final class SpringPassingWorldManager {
                     for (int dz = -ir; dz <= ir; dz++) {
                         if (dx * dx + dz * dz <= r * r + 0.35) {
                             mut.set(sx + dx, y, sz + dz);
-                            WorldChunk ch = world.getChunkManager().getWorldChunk(mut.getX() >> 4, mut.getZ() >> 4, false);
+                            WorldChunk ch = world.getChunk(mut.getX() >> 4, mut.getZ() >> 4);
                             if (ch != null) {
+                                // 双重保险：写入任何冰刺方块前确保该区块一定先保存过原始快照
+                                freezeChunkInternal(world, ch, frozen);
                                 BlockState ice = world.random.nextBoolean()
                                         ? Blocks.BLUE_ICE.getDefaultState()
                                         : Blocks.PACKED_ICE.getDefaultState();
@@ -169,6 +180,26 @@ public final class SpringPassingWorldManager {
      */
     public static void tickWorld(ServerWorld world) {
         RegistryKey<World> dimKey = world.getRegistryKey();
+
+        // 处理延迟区块数据包补发队列（根治客户端批量复原或刚加载边缘区块时的冰块残留假象）
+        Map<Long, Integer> chunkResync = PENDING_CHUNK_RESYNC.get(dimKey);
+        if (chunkResync != null && !chunkResync.isEmpty()) {
+            List<Long> doneResync = new ArrayList<>();
+            for (Map.Entry<Long, Integer> e : chunkResync.entrySet()) {
+                int left = e.getValue() - 1;
+                if (left <= 0) {
+                    ChunkPos cp = new ChunkPos(e.getKey());
+                    WorldChunk ch = world.getChunkManager().getWorldChunk(cp.x, cp.z, false);
+                    if (ch != null) {
+                        sendChunkUpdate(world, ch);
+                    }
+                    doneResync.add(e.getKey());
+                } else {
+                    e.setValue(left);
+                }
+            }
+            for (Long k : doneResync) chunkResync.remove(k);
+        }
 
         // 处理延迟光照同步队列（待后台光照线程算完天空光后补发 LightUpdateS2CPacket，彻底消除原冰刺位置黑影）
         Map<Long, Integer> lightQueue = PENDING_LIGHT_SYNC.get(dimKey);
@@ -209,18 +240,39 @@ public final class SpringPassingWorldManager {
             return;
         }
 
+        // 主动分批强制加载并复原所有剩余（包括已卸载写入磁盘的）冻结区块：每 tick 最多 16 个，1~2 秒内 100% 写回磁盘零残留！
         Map<Long, ChunkSnapshot> pending = PENDING_RESTORE.get(dimKey);
-        if (pending != null && !pending.isEmpty() && world.getTime() % 4 == 0) {
-            List<Long> restoredKeys = new ArrayList<>();
-            for (Map.Entry<Long, ChunkSnapshot> entry : pending.entrySet()) {
-                ChunkPos cp = new ChunkPos(entry.getKey());
-                WorldChunk chunk = world.getChunkManager().getWorldChunk(cp.x, cp.z, false);
+        if (pending != null && !pending.isEmpty()) {
+            List<Long> batch = new ArrayList<>(16);
+            for (Long key : pending.keySet()) {
+                batch.add(key);
+                if (batch.size() >= 16) break;
+            }
+            for (Long key : batch) {
+                ChunkSnapshot snap = pending.remove(key);
+                if (snap == null) continue;
+                ChunkPos cp = new ChunkPos(key);
+                WorldChunk chunk = world.getChunk(cp.x, cp.z);
                 if (chunk != null) {
-                    applySnapshotToChunk(world, chunk, entry.getValue());
-                    restoredKeys.add(entry.getKey());
+                    applySnapshotToChunk(world, chunk, snap);
                 }
             }
-            for (Long k : restoredKeys) pending.remove(k);
+        }
+    }
+
+    /**
+     * 服务端停止/单人退档前，立刻将所有尚未写盘的 PENDING_RESTORE 区块同步复原，防止退档后永久留冰。
+     */
+    public static void flushAllPendingRestores(ServerWorld world) {
+        RegistryKey<World> dimKey = world.getRegistryKey();
+        Map<Long, ChunkSnapshot> pending = PENDING_RESTORE.remove(dimKey);
+        if (pending == null || pending.isEmpty()) return;
+        for (Map.Entry<Long, ChunkSnapshot> entry : pending.entrySet()) {
+            ChunkPos cp = new ChunkPos(entry.getKey());
+            WorldChunk chunk = world.getChunk(cp.x, cp.z);
+            if (chunk != null) {
+                applySnapshotToChunk(world, chunk, entry.getValue());
+            }
         }
     }
 
@@ -256,12 +308,16 @@ public final class SpringPassingWorldManager {
         Map<Long, ChunkSnapshot> dimSnaps = SNAPSHOTS.remove(dimKey);
         Map<Long, ChunkSnapshot> pending = PENDING_RESTORE.computeIfAbsent(dimKey, k -> new ConcurrentHashMap<>());
         if (dimSnaps != null && !dimSnaps.isEmpty()) {
-            pending.putAll(dimSnaps);
+            for (Map.Entry<Long, ChunkSnapshot> e : dimSnaps.entrySet()) {
+                // 若 pending 里已有更早的原始快照，优先保留更早的，避免覆盖
+                pending.putIfAbsent(e.getKey(), e.getValue());
+            }
         }
         if (pending.isEmpty()) {
             return false;
         }
 
+        // 先立即复原所有当前已加载在内存中的区块（肉眼所见瞬间恢复），剩余已卸载区块由 tickWorld 每 tick 主动强制加载 16 个在 1~2 秒内全部写盘还原！
         List<Long> doneNow = new ArrayList<>();
         for (Map.Entry<Long, ChunkSnapshot> entry : pending.entrySet()) {
             ChunkPos cp = new ChunkPos(entry.getKey());
@@ -276,15 +332,23 @@ public final class SpringPassingWorldManager {
     }
 
     /**
-     * 兜底融冰恢复（专门用于：上次崩溃/重启游戏导致内存快照丢失后，清理残留的全图蓝冰/浮冰与 16 柱冰刺）。
+     * 兜底融冰恢复（专门用于：旧版本残留或崩溃/重启导致内存快照丢失后，彻底清理周围残留的蓝冰/浮冰与 16 柱冰刺）。
+     * 采用逐列地形自适应高度判定（不再依赖施法者所处飞行高度），覆盖半径至少 16 区块（256 格）稳稳包住 100 格冰刺圈。
      */
     public static void fallbackMeltResidualIce(ServerWorld world, BlockPos center) {
-        int viewDist = Math.min(world.getServer().getPlayerManager().getViewDistance() + 2, 12);
+        int viewDist = Math.max(Math.min(world.getServer().getPlayerManager().getViewDistance() + 4, 18), 12);
         ChunkPos cc = new ChunkPos(center);
         BlockState grass = Blocks.GRASS_BLOCK.getDefaultState();
         BlockState dirt = Blocks.DIRT.getDefaultState();
         BlockState stone = Blocks.STONE.getDefaultState();
         BlockState air = Blocks.AIR.getDefaultState();
+
+        // 估算基准地表高度（扫描施法点下方首个非空气高度，避免玩家飞在高空导致误判）
+        BlockPos.Mutable groundMut = center.mutableCopy();
+        while (groundMut.getY() > world.getBottomY() && world.getBlockState(groundMut).isAir()) {
+            groundMut.move(0, -1, 0);
+        }
+        int approxGroundY = groundMut.getY();
 
         for (int dx = -viewDist; dx <= viewDist; dx++) {
             for (int dz = -viewDist; dz <= viewDist; dz++) {
@@ -293,30 +357,60 @@ public final class SpringPassingWorldManager {
                 boolean changed = false;
                 ChunkSection[] sections = chunk.getSectionArray();
                 int bottomY = chunk.getBottomY();
+                int topY = chunk.getTopY();
 
-                for (int s = 0; s < sections.length; s++) {
-                    ChunkSection sec = sections[s];
-                    if (sec == null || sec.isEmpty()) continue;
-                    int secBaseY = bottomY + (s << 4);
-                    for (int y = 0; y < 16; y++) {
-                        int worldY = secBaseY + y;
-                        for (int z = 0; z < 16; z++) {
-                            for (int x = 0; x < 16; x++) {
-                                BlockState cur = sec.getBlockState(x, y, z);
-                                if (cur.isOf(Blocks.BLUE_ICE) || cur.isOf(Blocks.PACKED_ICE)) {
-                                    // 超出周边地表高度的蓝冰/浮冰视为冰刺，融化为空气；地表层恢复为草方块/泥土/石头
-                                    if (worldY > center.getY() + 4) {
-                                        sec.setBlockState(x, y, z, air, false);
-                                    } else if (worldY >= center.getY() - 1) {
-                                        sec.setBlockState(x, y, z, grass, false);
-                                    } else if (worldY >= center.getY() - 4) {
-                                        sec.setBlockState(x, y, z, dirt, false);
-                                    } else {
-                                        sec.setBlockState(x, y, z, stone, false);
-                                    }
-                                    changed = true;
+                // 先判断该区块各列是否存在蓝冰/浮冰，按列从上往下精准复原（高耸孤立冰刺化为空气，地表还原草/土/石）
+                for (int lx = 0; lx < 16; lx++) {
+                    for (int lz = 0; lz < 16; lz++) {
+                        int colTop = chunk.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, lx, lz);
+                        int highestIceY = Integer.MIN_VALUE;
+                        int lowestIceY = Integer.MAX_VALUE;
+                        boolean hasIce = false;
+
+                        for (int y = Math.min(topY - 1, colTop + 2); y >= bottomY; y--) {
+                            int sIdx = (y - bottomY) >> 4;
+                            if (sIdx < 0 || sIdx >= sections.length) continue;
+                            ChunkSection sec = sections[sIdx];
+                            if (sec == null || sec.isEmpty()) {
+                                y = bottomY + (sIdx << 4);
+                                continue;
+                            }
+                            BlockState cur = sec.getBlockState(lx, y & 15, lz);
+                            if (cur.isOf(Blocks.BLUE_ICE) || cur.isOf(Blocks.PACKED_ICE)) {
+                                if (!hasIce) highestIceY = y;
+                                lowestIceY = y;
+                                hasIce = true;
+                            }
+                        }
+                        if (!hasIce) continue;
+
+                        // 若该列冰柱高出基准地表 16 格以上，超出部分视为冰刺尖峰清为空气
+                        int spikeCutY = Math.max(approxGroundY + 14, lowestIceY + 16);
+                        boolean seenSurface = false;
+                        int surfaceY = approxGroundY;
+
+                        for (int y = highestIceY; y >= lowestIceY; y--) {
+                            int sIdx = (y - bottomY) >> 4;
+                            if (sIdx < 0 || sIdx >= sections.length) continue;
+                            ChunkSection sec = sections[sIdx];
+                            if (sec == null || sec.isEmpty()) continue;
+                            BlockState cur = sec.getBlockState(lx, y & 15, lz);
+                            if (!cur.isOf(Blocks.BLUE_ICE) && !cur.isOf(Blocks.PACKED_ICE)) continue;
+
+                            if (highestIceY > spikeCutY && y > approxGroundY + 2) {
+                                sec.setBlockState(lx, y & 15, lz, air, false);
+                            } else {
+                                if (!seenSurface) {
+                                    seenSurface = true;
+                                    surfaceY = y;
+                                    sec.setBlockState(lx, y & 15, lz, grass, false);
+                                } else if (y >= surfaceY - 3) {
+                                    sec.setBlockState(lx, y & 15, lz, dirt, false);
+                                } else {
+                                    sec.setBlockState(lx, y & 15, lz, stone, false);
                                 }
                             }
+                            changed = true;
                         }
                     }
                 }
@@ -325,6 +419,9 @@ public final class SpringPassingWorldManager {
                     relightChunk(world, chunk);
                     chunk.setNeedsSaving(true);
                     sendChunkUpdate(world, chunk);
+                    PENDING_CHUNK_RESYNC
+                            .computeIfAbsent(world.getRegistryKey(), k -> new ConcurrentHashMap<>())
+                            .put(chunk.getPos().toLong(), 3);
                 }
             }
         }
@@ -439,6 +536,10 @@ public final class SpringPassingWorldManager {
         relightChunk(world, chunk);
         chunk.setNeedsSaving(true);
         sendChunkUpdate(world, chunk);
+        // 排入 3 ticks 后补发一次完整区块包，彻底消除客户端批量同步时的边缘冰块残留
+        PENDING_CHUNK_RESYNC
+                .computeIfAbsent(world.getRegistryKey(), k -> new ConcurrentHashMap<>())
+                .put(chunk.getPos().toLong(), 3);
     }
 
     /**

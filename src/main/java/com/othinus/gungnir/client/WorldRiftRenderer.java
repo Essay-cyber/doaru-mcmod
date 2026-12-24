@@ -39,28 +39,40 @@ public class WorldRiftRenderer extends EntityRenderer<WorldRiftEntity> {
             MagicRenderHelper.drawSkyBeam(matrices, vertexConsumers, beamRadius, 260.0f, timeSeconds, Math.min(1.0f, circleProgress * 1.4f));
             matrices.pop();
 
-            // 2. 环绕玩家脚下缓慢展开的巨大旋转魔法阵（最大半径 16 格）
+            // 2. 环绕玩家脚下缓慢展开的巨型古弗萨克卢恩九芒星魔法阵（最大半径 22 格）
             matrices.push();
             matrices.translate(0.0, 0.15, 0.0);
-            MagicRenderHelper.drawMagicCircle(matrices, vertexConsumers, 16.0f * circleProgress, timeSeconds * 0.9f, 0.95f, true);
-            matrices.translate(0.0, 0.9, 0.0);
-            MagicRenderHelper.drawMagicCircle(matrices, vertexConsumers, 11.0f * circleProgress, -timeSeconds * 1.3f, 0.72f, false);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.NORSE, 22.0f * circleProgress, timeSeconds * 0.9f, 0.96f);
+            MagicRenderHelper.drawMagicCircle(matrices, vertexConsumers, 16.0f * circleProgress, timeSeconds * 0.9f, 0.88f, true);
+            matrices.translate(0.0, 1.1, 0.0);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.NORSE, 13.5f * circleProgress, -timeSeconds * 1.3f, 0.80f);
             matrices.pop();
 
-            // 3. 玩家背后垂直缓慢展开的巨大旋转魔法阵（最大半径 14 格）
+            // 世界撕裂瞬间（RIFT_START）爆发卢恩神威冲击波光墙
+            float ageF = entity.getAgeTicks() + tickDelta;
+            if (ageF >= WorldRiftEntity.RIFT_START && ageF < WorldRiftEntity.RIFT_START + 55.0f) {
+                UltimateFx.drawShockwave(matrices, vertexConsumers, UltimateFx.NORSE,
+                        (ageF - WorldRiftEntity.RIFT_START) / 55.0f, 72.0f, 0.95f);
+            }
+
+            // 3. 玩家背后垂直缓慢展开的巨大旋转卢恩九芒星魔法阵（最大半径 18 格）
             matrices.push();
-            matrices.translate(0.0, 3.8, 0.0);
+            matrices.translate(0.0, 4.2, 0.0);
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-entity.getOwnerYaw()));
             matrices.translate(0.0, 0.0, -2.6);
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90.0f));
-            MagicRenderHelper.drawMagicCircle(matrices, vertexConsumers, 14.0f * circleProgress, timeSeconds * 0.85f, 0.92f, false);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.NORSE, 18.0f * circleProgress, timeSeconds * 0.85f, 0.94f);
             matrices.translate(0.0, -0.45, 0.0);
-            MagicRenderHelper.drawMagicCircle(matrices, vertexConsumers, 9.5f * circleProgress, -timeSeconds * 1.35f, 0.75f, true);
+            MagicRenderHelper.drawMagicCircle(matrices, vertexConsumers, 11.5f * circleProgress, -timeSeconds * 1.35f, 0.78f, true);
             matrices.pop();
         }
 
-        // 4. 头顶世界裂缝：相位终焉时不断撕裂扩大，世界归还时从苍穹反向收拢闭合
-        float riftOpen = entity.isRestoreMode() ? Math.max(0.0f, 1.0f - voidProgress) : voidProgress;
+        // 4. 头顶与四周 360° 立体时空撕裂：光束冲天起便出现空间裂纹预兆，RIFT_START 后全面崩碎扩大（世界归还则反向收拢）
+        float ageF2 = entity.getAgeTicks() + tickDelta;
+        float preRift = entity.isRestoreMode() ? 0.0f : Math.min(0.18f, Math.max(0.0f, (ageF2 - 20.0f) / 50.0f) * 0.18f);
+        float riftOpen = entity.isRestoreMode()
+                ? Math.max(0.0f, 1.0f - voidProgress)
+                : Math.min(1.0f, preRift + voidProgress * 0.88f);
         if (riftOpen > 0.005f) {
             MagicRenderHelper.drawOverheadWorldRift(matrices, vertexConsumers, riftOpen, timeSeconds);
         }

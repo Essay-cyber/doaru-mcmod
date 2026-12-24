@@ -22,6 +22,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
 import net.minecraft.util.TypedActionResult;
@@ -84,21 +85,8 @@ public class GungnirItem extends Item {
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
         tooltip.add(RainbowTextUtil.shimmer("「魔神·欧提努斯的绝对之枪 — Gungnir」", RainbowTextUtil.GOD_GOLD_PALETTE, 1.1f, false));
-        tooltip.add(RainbowTextUtil.flowing("✦ 攻击伤害：∞（无视创造与无敌的绝对抹杀）", RainbowTextUtil.RAINBOW_PALETTE, 1.4f, true, false));
-        tooltip.add(Text.empty());
-        tooltip.add(RainbowTextUtil.shimmer("以世界树梣木之枝编织而成的神枪，", RainbowTextUtil.PHASE_COSMIC_PALETTE, 0.85f, true));
         tooltip.add(RainbowTextUtil.flowing("“投出即必中，必中即必杀，纵使被击落亦会回到掌中。”", RainbowTextUtil.GOD_GOLD_PALETTE, 0.9f, false, true));
-        tooltip.add(RainbowTextUtil.breathing("“改写无数相位、重塑亿万世界——直至一切归于漆黑的虚无。”", RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 0.95f, true));
-        tooltip.add(Text.empty());
-        tooltip.add(RainbowTextUtil.flowing("【被动·完美魔神】", RainbowTextUtil.GOD_GOLD_PALETTE, 1.0f, true, false)
-                .append(Text.literal(" 免疫一切伤害（含指令与虚空），获得创造飞行").styled(s -> s.withColor(0xE8E0FF))));
-        tooltip.add(RainbowTextUtil.flowing("【左键·绝对抹杀】", RainbowTextUtil.RAINBOW_PALETTE, 1.1f, true, false)
-                .append(Text.literal(" 无穷大伤害，抹杀含创造玩家在内的一切实体").styled(s -> s.withColor(0xE8E0FF))));
-        tooltip.add(RainbowTextUtil.flowing("【右键蓄力松开】", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.1f, true, false)
-                .append(Text.literal(" 30格/秒投掷并撕裂时空，落地展开10格法阵→冲天激光→30格破坏爆炸归手").styled(s -> s.withColor(0xE8E0FF))));
-        tooltip.add(RainbowTextUtil.flowing("【长按右键10秒】", RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.3f, true, false)
-                .append(Text.literal(" 相位终焉/世界归还：撕裂世界化为虚空，再次发动可令世界完整归还").styled(s -> s.withColor(0xFFD6E0))));
-        tooltip.add(RainbowTextUtil.breathing("※ 所有攻击手段均对另一位持有主神之枪的魔神无效", RainbowTextUtil.GOD_GOLD_PALETTE, 0.8f, true));
+        tooltip.add(Text.literal("右键蓄力：投掷神枪 | 长按 10 秒：相位终焉 / 世界归还").formatted(Formatting.LIGHT_PURPLE));
     }
 
     @Override

@@ -22,6 +22,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
 import net.minecraft.util.TypedActionResult;
@@ -264,10 +265,8 @@ public class OllerusThroneCoreItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(RainbowTextUtil.shimmer("「本该成为魔神的男人 — 欧雷尔斯的王座候补之力」", AaaArmorItem.AAA_CYBER_PALETTE, 1.0f, false));
-        tooltip.add(Text.literal("§b【短按右键·耗魔85】§f不可理解之北欧冲击：32格无形空间压迫，110点破防伤害"));
-        tooltip.add(Text.literal("§d【潜行+右键·耗魔140】§f妖精化 (Fairy Spell)：对非完美魔神特攻，使其持续衰弱直至彻底失去魔神体质！"));
-        tooltip.add(Text.literal("§6【终极大招 [N] 键 / 长按右键2秒 · 耗魔220】§f「北欧王座」：半径36格、420点超高破防毁灭轰击！"));
-        tooltip.add(Text.literal("§7※ 装入「魔导核心匣」后无需手持，直接按 [Z]/[Shift+Z]/[N] 释放全套技能"));
+        tooltip.add(RainbowTextUtil.shimmer("「本该成为魔神的男人 — 欧雷尔斯」", AaaArmorItem.AAA_CYBER_PALETTE, 1.0f, false));
+        tooltip.add(Text.literal("短按 / [Z]：北欧冲击 | 潜行：妖精化").formatted(Formatting.AQUA));
+        tooltip.add(Text.literal("[N] / 长按右键：北欧王座").formatted(Formatting.GOLD));
     }
 }

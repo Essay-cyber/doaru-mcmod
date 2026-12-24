@@ -17,6 +17,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Rarity;
 import net.minecraft.util.TypedActionResult;
@@ -88,10 +89,7 @@ public class IncompleteMagicGodCoreItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(RainbowTextUtil.shimmer("「半步魔神 — 尚未固定为百之百的无限可能性」", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.0f, false));
-        tooltip.add(Text.literal("§d【被动】§f最大魔力提升至 2000，常规伤害减免 90%"));
-        tooltip.add(Text.literal("§c【弱点】§f无法抵御「A.A.A. 对魔术式驱动铠」的穿透抹杀武装"));
-        tooltip.add(Text.literal("§e【右键·消耗120魔力】§f发动 50% 可能性判定（成功：20格毁灭冲击+满血；失败：魔术反噬）"));
-        tooltip.add(Text.literal("§6【终极晋升】§f携此核心在灵脉交汇点的「世界树仪式祭坛」可铸就主神之枪！"));
+        tooltip.add(RainbowTextUtil.shimmer("「半步魔神 — 尚未固定为百之百的可能性」", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.0f, false));
+        tooltip.add(Text.literal("右键：50% 可能性判定").formatted(Formatting.LIGHT_PURPLE));
     }
 }

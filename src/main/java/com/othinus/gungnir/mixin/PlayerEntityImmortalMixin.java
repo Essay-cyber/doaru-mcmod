@@ -1,5 +1,6 @@
 package com.othinus.gungnir.mixin;
 
+import com.othinus.gungnir.magic.ImagineBreakerHelper;
 import com.othinus.gungnir.magic.MagicCoreInventory;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
@@ -27,7 +28,10 @@ public abstract class PlayerEntityImmortalMixin extends LivingEntity {
 
     @Inject(method = "damage", at = @At("HEAD"), cancellable = true)
     private void gungnir$preventPlayerDamage(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
-        if (GungnirProtection.hasGungnir(this)) {
+        if (ImagineBreakerHelper.isKamijouGodSlaying()) {
+            return;
+        }
+        if (GungnirProtection.hasGungnir(this) || ImagineBreakerHelper.isKamijouNoTouma(this)) {
             cir.setReturnValue(false);
         }
     }

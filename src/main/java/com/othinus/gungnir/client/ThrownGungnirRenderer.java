@@ -63,25 +63,27 @@ public class ThrownGungnirRenderer extends EntityRenderer<ThrownGungnirEntity> {
         );
         matrices.pop();
 
-        // 3. 落地后渲染半径 10 格的缓慢展开魔法阵
+        // 3. 落地后渲染缓慢展开的北欧卢恩九芒星大阵（放大至 1.35 倍更显震撼）
         int phase = entity.getPhase();
         if (phase >= ThrownGungnirEntity.PHASE_EXPANDING) {
-            float circleRadius = entity.getCircleRadius(tickDelta);
+            float circleRadius = entity.getCircleRadius(tickDelta) * 1.35f;
             matrices.push();
             matrices.translate(0.0, 0.12, 0.0);
-            MagicRenderHelper.drawMagicCircle(matrices, vertexConsumers, circleRadius, timeSeconds, 0.92f, true);
-            // 第二层微微浮空的辅助旋转光环
-            matrices.translate(0.0, 0.55, 0.0);
-            MagicRenderHelper.drawMagicCircle(matrices, vertexConsumers, circleRadius * 0.65f, -timeSeconds * 1.4f, 0.55f, false);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.NORSE, circleRadius, timeSeconds, 0.95f);
+            MagicRenderHelper.drawMagicCircle(matrices, vertexConsumers, circleRadius * 0.75f, -timeSeconds, 0.85f, true);
+            // 第二层微微浮空的辅助旋转卢恩光环
+            matrices.translate(0.0, 0.65, 0.0);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.NORSE, circleRadius * 0.62f, -timeSeconds * 1.4f, 0.75f);
             matrices.pop();
         }
 
-        // 4. 展开完毕 3 秒后，从法阵中心朝天空射出持续 3 秒的魔法激光
+        // 4. 展开完毕 3 秒后，从法阵中心朝天空射出持续 3 秒的魔法激光 + 爆发卢恩光墙冲击波
         if (phase == ThrownGungnirEntity.PHASE_BEAM) {
             float beamT = MathHelper.clamp((entity.getPhaseTicks() + tickDelta) / (float) ThrownGungnirEntity.BEAM_DURATION, 0.0f, 1.0f);
-            float radiusBoost = 1.6f + 1.2f * MathHelper.sin(beamT * (float) Math.PI);
+            float radiusBoost = 1.8f + 1.5f * MathHelper.sin(beamT * (float) Math.PI);
             matrices.push();
-            MagicRenderHelper.drawSkyBeam(matrices, vertexConsumers, radiusBoost, 220.0f, timeSeconds, 0.95f);
+            MagicRenderHelper.drawSkyBeam(matrices, vertexConsumers, radiusBoost, 240.0f, timeSeconds, 0.96f);
+            UltimateFx.drawShockwave(matrices, vertexConsumers, UltimateFx.NORSE, beamT, 36.0f, 0.9f);
             matrices.pop();
         }
 

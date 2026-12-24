@@ -287,10 +287,8 @@ public class MathersGrimoireItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(RainbowTextUtil.flowing("✡ 黄金黎明双顶点 (10°=1□ 至圣者) · 创始者马瑟斯 ✡", RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false));
-        tooltip.add(Text.literal("潜行+右键 / [Shift+Z]：自由切换 火杖/水杯/风剑/土盘 四象征武器并立即获得对应防壁演算").formatted(Formatting.AQUA));
-        tooltip.add(Text.literal("短按 / [Z]：施放当前武器满威能术式 (150~210真伤)，集齐 4/4 四象自动引爆 +260 真伤共鸣！ (耗魔 125)").formatted(Formatting.GOLD));
-        tooltip.add(Text.literal("[N] 终极大招 / 长按 2.5s：展开「布莱斯路秘宝 · 四元素大融合与阿布拉梅林绝灭阵」(4轮审判 + 580终局真伤，耗魔 360)").formatted(Formatting.YELLOW));
-        tooltip.add(Text.literal("※ 与亚雷斯塔冲击之杖同位阶 | 可装入「魔导核心匣」[K] | 可击杀半步魔神").formatted(Formatting.GRAY));
+        tooltip.add(RainbowTextUtil.flowing("✡ 10°=1□ 至圣者 · 创始者马瑟斯 ✡", RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false));
+        tooltip.add(Text.literal("短按 / [Z]：四象秘仪 | 潜行：切换火/水/风/土象征").formatted(Formatting.AQUA));
+        tooltip.add(Text.literal("[N] / 长按右键：布莱斯路的秘宝").formatted(Formatting.GOLD));
     }
 }

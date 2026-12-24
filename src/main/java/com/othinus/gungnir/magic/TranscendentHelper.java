@@ -48,7 +48,9 @@ public final class TranscendentHelper {
     public static boolean canAttackerHarmApexRosicrucian(@Nullable Entity attacker) {
         if (isTranscendentPiercing()) return true;
         if (!(attacker instanceof PlayerEntity p) || p.getInventory() == null) return false;
-        if (GungnirProtection.hasGungnir(p) || HalfMagicGodHelper.isHalfMagicGod(p)) return true;
+        if (GungnirProtection.hasGungnir(p)
+                || HalfMagicGodHelper.isHalfMagicGod(p)
+                || ImagineBreakerHelper.getStage(p) >= ImagineBreakerHelper.STAGE_DRAGON) return true;
         return hasItemAnywhere(p, GungnirMod.BLASTING_ROD)
                 || hasItemAnywhere(p, GungnirMod.MATHERS_GRIMOIRE)
                 || hasItemAnywhere(p, GungnirMod.FIAMMA_HOLY_RIGHT_CORE)

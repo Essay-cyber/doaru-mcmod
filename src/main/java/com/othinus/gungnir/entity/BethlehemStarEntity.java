@@ -16,6 +16,7 @@ import net.minecraft.entity.mob.Monster;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -23,6 +24,7 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.GameRules;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
@@ -56,6 +58,9 @@ public class BethlehemStarEntity extends Entity {
     @Nullable
     private UUID ownerUuid;
     private final List<UUID> lockedTargetUuids = new ArrayList<>();
+    private long nightTransitionStart = -1L;
+    private long nightTransitionDelta = 0L;
+    private static final int NIGHT_TRANSITION_TICKS = 55; // 2.75 秒清晰呈现白天→黄昏→晚霞→黑夜过程
 
     public BethlehemStarEntity(EntityType<? extends BethlehemStarEntity> type, World world) {
         super(type, world);
@@ -121,20 +126,32 @@ public class BethlehemStarEntity extends Entity {
 
         ServerPlayerEntity owner = ownerUuid != null ? sw.getServer().getPlayerManager().getPlayer(ownerUuid) : null;
 
-        // === 阶段 1（0~25t）：天空快速转换为黑夜 + 脚下展开大型魔法阵 ===
+        // === 阶段 1（0~55t）：20Hz 逐 tick 平滑将白天推进至黄昏晚霞再到深邃黑夜，肉眼清晰可见太阳落山与入夜过程 ===
         if (age == 1) {
             sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 3.2f, 0.8f);
-        }
-        if (age <= 25) {
-            // 每 tick 快速将时间推进到午夜黑夜（18000）
-            long dayTime = sw.getTimeOfDay();
-            long mod = Math.floorMod(dayTime, 24000L);
+            long curDayTime = sw.getTimeOfDay();
+            long mod = Math.floorMod(curDayTime, 24000L);
             long targetNight = 18000L;
             long diff = targetNight - mod;
             if (diff < 0) diff += 24000L;
-            if (diff > 200L) {
-                long step = Math.max(450L, diff / Math.max(1, (26 - age)));
-                sw.setTimeOfDay(dayTime + Math.min(diff, step));
+            // 若已在深夜范围（16500~19500）则仅轻微微调，否则平滑推进跨越黄昏与晚霞
+            if (mod >= 16500L && mod <= 19500L) {
+                diff = 0L;
+            }
+            this.nightTransitionStart = curDayTime;
+            this.nightTransitionDelta = diff;
+        }
+        if (age <= NIGHT_TRANSITION_TICKS && this.nightTransitionDelta > 0L && this.nightTransitionStart >= 0L) {
+            float p = age / (float) NIGHT_TRANSITION_TICKS;
+            // 平滑 S 曲线（缓入缓出）：起步加速日落，经过晚霞后沉入深夜
+            float smooth = p * p * (3.0f - 2.0f * p);
+            long nextDayTime = this.nightTransitionStart + Math.round(this.nightTransitionDelta * smooth);
+            sw.setTimeOfDay(nextDayTime);
+            // 主动每 tick 同步时间包给客户端（突破原版每 20t 才同步一次的卡顿跳变限制）
+            boolean doDaylight = sw.getGameRules().getBoolean(GameRules.DO_DAYLIGHT_CYCLE);
+            WorldTimeUpdateS2CPacket pkt = new WorldTimeUpdateS2CPacket(sw.getTime(), nextDayTime, doDaylight);
+            for (ServerPlayerEntity player : sw.getPlayers()) {
+                player.networkHandler.sendPacket(pkt);
             }
         }
 

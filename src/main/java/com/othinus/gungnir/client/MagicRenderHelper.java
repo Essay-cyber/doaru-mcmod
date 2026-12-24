@@ -1,9 +1,11 @@
 package com.othinus.gungnir.client;
 
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
@@ -12,6 +14,8 @@ import org.joml.Matrix4f;
  * 程序化魔法阵、冲天激光与时空撕裂渲染工具（参考 arcanevortex 几何光环与光束渲染思路）。
  */
 public final class MagicRenderHelper {
+
+    private static final Identifier WHITE_TEX = new Identifier("minecraft", "textures/misc/white.png");
 
     private MagicRenderHelper() {}
 
@@ -294,26 +298,31 @@ public final class MagicRenderHelper {
     }
 
     /**
-     * 在玩家头顶绘制不断撕裂扩大的巨大世界虚空裂缝。
+     * 在玩家头顶与周围空间绘制极具冲击力的「相位终焉 · 立体时空撕裂」特效：
+     * 1. 头顶苍穹巨型锯齿主撕裂口：使用标准 Alpha 混合绘制真正漆黑深邃的虚空裂口本体（彻底解决加法混合黑色透明问题），
+     *    外缘叠加电光紫、炽金与雪白高压空间电弧锯齿边；
+     * 2. 环绕玩家 360° 空间的 18 道 3D 悬浮时空裂痕（如空间玻璃寸寸崩裂，紫金电弧撕开一道道纯黑虚空缝隙）；
+     * 3. 随裂隙扩张四散剥落的空间虚空黑曜碎片！
      */
     public static void drawOverheadWorldRift(MatrixStack matrices, VertexConsumerProvider consumers,
                                              float progress, float timeSeconds) {
         if (progress <= 0.005f) return;
 
-        VertexConsumer vc = consumers.getBuffer(RenderLayer.getLightning());
+        float length = 10.0f + progress * 175.0f;
+        float maxWidth = 1.6f + progress * 92.0f;
+        int segments = 28;
+        float voidAlpha = Math.min(0.98f, 0.72f + progress * 0.26f);
+        float glowAlpha = Math.min(0.95f, 0.45f + progress * 0.50f);
+        int shardCount = 18;
+
+        // === Pass 1：严格单独使用 EntityTranslucent 绘制所有纯黑虚空裂口与崩碎空间碎片 ===
+        VertexConsumer solidVc = consumers.getBuffer(RenderLayer.getEntityTranslucent(WHITE_TEX));
+
         matrices.push();
-        // 位于玩家头顶上方
-        matrices.translate(0.0, 22.0, 0.0);
-
-        float length = 6.0f + progress * 150.0f;
-        float maxWidth = 0.8f + progress * 85.0f;
-        int segments = 24;
-
-        Matrix4f mat = matrices.peek().getPositionMatrix();
-        // 绘制多层交叉的巨大撕裂面（让整个天顶看起来像玻璃/空间被撕成漆黑深渊）
+        matrices.translate(0.0, 18.0, 0.0);
         for (int layer = 0; layer < 3; layer++) {
             matrices.push();
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(layer * 55.0f + timeSeconds * (layer == 0 ? 4.0f : -6.0f)));
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(layer * 58.0f + timeSeconds * (layer == 0 ? 3.5f : -5.0f)));
             Matrix4f lMat = matrices.peek().getPositionMatrix();
             for (int i = 0; i < segments; i++) {
                 float u0 = (float) i / segments;
@@ -322,44 +331,177 @@ public final class MagicRenderHelper {
                 float x1 = (u1 - 0.5f) * length;
                 float shape0 = MathHelper.sin(u0 * (float) Math.PI);
                 float shape1 = MathHelper.sin(u1 * (float) Math.PI);
-                float jitter0 = MathHelper.sin(i * 2.7f + timeSeconds * 3.0f) * (1.2f + progress * 6.0f);
-                float jitter1 = MathHelper.sin((i + 1) * 2.7f + timeSeconds * 3.0f) * (1.2f + progress * 6.0f);
-                float w0 = maxWidth * shape0;
-                float w1 = maxWidth * shape1;
+                float saw0 = ((i % 2 == 0) ? 1.0f : -1.0f) * (0.6f + progress * 3.2f)
+                        + MathHelper.sin(i * 2.9f + timeSeconds * 4.5f) * (1.0f + progress * 4.5f);
+                float saw1 = (((i + 1) % 2 == 0) ? 1.0f : -1.0f) * (0.6f + progress * 3.2f)
+                        + MathHelper.sin((i + 1) * 2.9f + timeSeconds * 4.5f) * (1.0f + progress * 4.5f);
+                float w0 = maxWidth * shape0 * (layer == 0 ? 1.0f : 0.62f);
+                float w1 = maxWidth * shape1 * (layer == 0 ? 1.0f : 0.62f);
 
-                // 外缘紫金/绯红燃烧撕裂光边
-                float edgeScale = 1.18f;
-                quadDoubleSided(vc, lMat,
-                        x0, 0.0f, jitter0 - w0 * edgeScale,
-                        x1, 0.0f, jitter1 - w1 * edgeScale,
-                        x1, 0.0f, jitter1 + w1 * edgeScale,
-                        x0, 0.0f, jitter0 + w0 * edgeScale,
-                        0.82f, 0.18f, 0.95f, Math.min(0.85f, 0.35f + progress * 0.5f));
+                quadSolidDoubleSided(solidVc, lMat,
+                        x0, -0.10f - layer * 0.08f, saw0 - w0,
+                        x1, -0.10f - layer * 0.08f, saw1 - w1,
+                        x1, -0.10f - layer * 0.08f, saw1 + w1,
+                        x0, -0.10f - layer * 0.08f, saw0 + w0,
+                        0.02f, 0.0f, 0.05f, voidAlpha);
+            }
+            matrices.pop();
+        }
+        matrices.pop();
 
-                // 内部深邃虚空暗核
-                quadDoubleSided(vc, lMat,
-                        x0, -0.15f, jitter0 - w0,
-                        x1, -0.15f, jitter1 - w1,
-                        x1, -0.15f, jitter1 + w1,
-                        x0, -0.15f, jitter0 + w0,
-                        0.02f, 0.0f, 0.05f, Math.min(0.98f, 0.6f + progress * 0.38f));
+        for (int i = 0; i < shardCount; i++) {
+            float appearAt = (i / (float) shardCount) * 0.45f;
+            float localP = MathHelper.clamp((progress - appearAt) / 0.45f, 0.0f, 1.0f);
+            if (localP <= 0.01f) continue;
+
+            float theta = (float) (i * Math.PI * 2.0 / shardCount) + (i % 3) * 0.25f;
+            float dist = 11.0f + (i % 4) * 7.5f + localP * 8.0f;
+            float h = 3.5f + (i % 5) * 4.2f;
+            float riftLen = (4.5f + (i % 3) * 2.5f) * (0.4f + localP * 1.35f);
+            float riftHalfW = (0.45f + (i % 2) * 0.35f) * (0.3f + localP * 1.15f);
+
+            matrices.push();
+            matrices.translate(MathHelper.cos(theta) * dist, h, MathHelper.sin(theta) * dist);
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotation(-theta + (float) (Math.PI * 0.5)));
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((i * 47 % 140) - 70.0f));
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(((i * 31 % 60) - 30.0f)));
+
+            Matrix4f rMat = matrices.peek().getPositionMatrix();
+            int rSegs = 6;
+            for (int s = 0; s < rSegs; s++) {
+                float t0 = (float) s / rSegs;
+                float t1 = (float) (s + 1) / rSegs;
+                float y0 = (t0 - 0.5f) * riftLen;
+                float y1 = (t1 - 0.5f) * riftLen;
+                float w0 = riftHalfW * MathHelper.sin(t0 * (float) Math.PI);
+                float w1 = riftHalfW * MathHelper.sin(t1 * (float) Math.PI);
+                float j0 = ((s % 2 == 0) ? 0.35f : -0.35f) * riftHalfW + MathHelper.sin(timeSeconds * 8.0f + i + s) * 0.12f;
+                float j1 = (((s + 1) % 2 == 0) ? 0.35f : -0.35f) * riftHalfW + MathHelper.sin(timeSeconds * 8.0f + i + s + 1) * 0.12f;
+
+                quadSolidDoubleSided(solidVc, rMat,
+                        j0 - w0, y0, 0.0f,
+                        j0 + w0, y0, 0.0f,
+                        j1 + w1, y1, 0.0f,
+                        j1 - w1, y1, 0.0f,
+                        0.02f, 0.0f, 0.06f, Math.min(0.96f, localP * 0.96f));
+            }
+
+            float fall = (timeSeconds * 1.4f + i * 0.7f) % 4.0f;
+            matrices.translate(riftHalfW * 1.8f, -fall * 1.2f, 0.3f);
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(timeSeconds * 95.0f + i * 40.0f));
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(timeSeconds * 60.0f));
+            float sz = 0.45f + (i % 3) * 0.28f;
+            Matrix4f fMat = matrices.peek().getPositionMatrix();
+            quadSolidDoubleSided(solidVc, fMat, -sz, -sz * 0.6f, 0, sz, -sz * 0.2f, 0, sz * 0.4f, sz, 0, -sz * 0.5f, sz * 0.7f, 0,
+                    0.04f, 0.01f, 0.09f, localP * 0.9f);
+            matrices.pop();
+        }
+
+        // === Pass 2：严格单独使用 Lightning 绘制所有紫金/炽白时空撕裂电弧边缘 ===
+        VertexConsumer glowVc = consumers.getBuffer(RenderLayer.getLightning());
+
+        matrices.push();
+        matrices.translate(0.0, 18.0, 0.0);
+        for (int layer = 0; layer < 3; layer++) {
+            matrices.push();
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(layer * 58.0f + timeSeconds * (layer == 0 ? 3.5f : -5.0f)));
+            Matrix4f lMat = matrices.peek().getPositionMatrix();
+            for (int i = 0; i < segments; i++) {
+                float u0 = (float) i / segments;
+                float u1 = (float) (i + 1) / segments;
+                float x0 = (u0 - 0.5f) * length;
+                float x1 = (u1 - 0.5f) * length;
+                float shape0 = MathHelper.sin(u0 * (float) Math.PI);
+                float shape1 = MathHelper.sin(u1 * (float) Math.PI);
+                float saw0 = ((i % 2 == 0) ? 1.0f : -1.0f) * (0.6f + progress * 3.2f)
+                        + MathHelper.sin(i * 2.9f + timeSeconds * 4.5f) * (1.0f + progress * 4.5f);
+                float saw1 = (((i + 1) % 2 == 0) ? 1.0f : -1.0f) * (0.6f + progress * 3.2f)
+                        + MathHelper.sin((i + 1) * 2.9f + timeSeconds * 4.5f) * (1.0f + progress * 4.5f);
+                float w0 = maxWidth * shape0 * (layer == 0 ? 1.0f : 0.62f);
+                float w1 = maxWidth * shape1 * (layer == 0 ? 1.0f : 0.62f);
+
+                float edgeW = 0.65f + progress * 3.8f;
+                drawFlatRibbon(glowVc, lMat, x0, saw0 - w0, x1, saw1 - w1, edgeW, 0.78f, 0.18f, 1.0f, glowAlpha);
+                drawFlatRibbon(glowVc, lMat, x0, saw0 + w0, x1, saw1 + w1, edgeW, 0.78f, 0.18f, 1.0f, glowAlpha);
+                drawFlatRibbon(glowVc, lMat, x0, saw0 - w0, x1, saw1 - w1, edgeW * 0.35f, 1.0f, 0.92f, 0.65f, glowAlpha);
+                drawFlatRibbon(glowVc, lMat, x0, saw0 + w0, x1, saw1 + w1, edgeW * 0.35f, 1.0f, 0.92f, 0.65f, glowAlpha);
             }
             matrices.pop();
         }
 
-        // 裂缝外围辐射裂纹光刃
-        for (int i = 0; i < 16; i++) {
-            float a = (float) (i * Math.PI * 2.0 / 16.0) + timeSeconds * 0.15f;
-            float rInner = maxWidth * 0.35f;
-            float rOuter = length * 0.62f;
-            float x0 = MathHelper.cos(a) * rInner;
-            float z0 = MathHelper.sin(a) * rInner;
-            float x1 = MathHelper.cos(a) * rOuter;
-            float z1 = MathHelper.sin(a) * rOuter;
-            drawFlatRibbon(vc, mat, x0, z0, x1, z1, 0.35f + progress * 1.4f, 1.0f, 0.85f, 0.35f, 0.7f);
-        }
+        Matrix4f topMat = matrices.peek().getPositionMatrix();
+        for (int i = 0; i < 20; i++) {
+            float a = (float) (i * Math.PI * 2.0 / 20.0) + timeSeconds * 0.08f;
+            float rIn = maxWidth * 0.30f;
+            float rMid = length * (0.36f + (i % 3) * 0.06f);
+            float rOut = length * (0.62f + (i % 2) * 0.12f);
+            float bend = ((i % 2 == 0) ? 0.12f : -0.12f);
 
+            float x0 = MathHelper.cos(a) * rIn, z0 = MathHelper.sin(a) * rIn;
+            float xm = MathHelper.cos(a + bend) * rMid, zm = MathHelper.sin(a + bend) * rMid;
+            float x1 = MathHelper.cos(a - bend * 0.5f) * rOut, z1 = MathHelper.sin(a - bend * 0.5f) * rOut;
+
+            float crackW = 0.45f + progress * 1.8f;
+            drawFlatRibbon(glowVc, topMat, x0, z0, xm, zm, crackW, 0.85f, 0.25f, 1.0f, glowAlpha * 0.85f);
+            drawFlatRibbon(glowVc, topMat, xm, zm, x1, z1, crackW * 0.65f, 1.0f, 0.88f, 0.45f, glowAlpha * 0.78f);
+        }
         matrices.pop();
+
+        for (int i = 0; i < shardCount; i++) {
+            float appearAt = (i / (float) shardCount) * 0.45f;
+            float localP = MathHelper.clamp((progress - appearAt) / 0.45f, 0.0f, 1.0f);
+            if (localP <= 0.01f) continue;
+
+            float theta = (float) (i * Math.PI * 2.0 / shardCount) + (i % 3) * 0.25f;
+            float dist = 11.0f + (i % 4) * 7.5f + localP * 8.0f;
+            float h = 3.5f + (i % 5) * 4.2f;
+            float riftLen = (4.5f + (i % 3) * 2.5f) * (0.4f + localP * 1.35f);
+            float riftHalfW = (0.45f + (i % 2) * 0.35f) * (0.3f + localP * 1.15f);
+
+            matrices.push();
+            matrices.translate(MathHelper.cos(theta) * dist, h, MathHelper.sin(theta) * dist);
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotation(-theta + (float) (Math.PI * 0.5)));
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((i * 47 % 140) - 70.0f));
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(((i * 31 % 60) - 30.0f)));
+
+            Matrix4f rMat = matrices.peek().getPositionMatrix();
+            int rSegs = 6;
+            for (int s = 0; s < rSegs; s++) {
+                float t0 = (float) s / rSegs;
+                float t1 = (float) (s + 1) / rSegs;
+                float y0 = (t0 - 0.5f) * riftLen;
+                float y1 = (t1 - 0.5f) * riftLen;
+                float w0 = riftHalfW * MathHelper.sin(t0 * (float) Math.PI);
+                float w1 = riftHalfW * MathHelper.sin(t1 * (float) Math.PI);
+                float j0 = ((s % 2 == 0) ? 0.35f : -0.35f) * riftHalfW + MathHelper.sin(timeSeconds * 8.0f + i + s) * 0.12f;
+                float j1 = (((s + 1) % 2 == 0) ? 0.35f : -0.35f) * riftHalfW + MathHelper.sin(timeSeconds * 8.0f + i + s + 1) * 0.12f;
+
+                float edge = 0.22f + localP * 0.38f;
+                drawThickBeamSegment(glowVc, rMat, j0 - w0, y0, 0.0f, j1 - w1, y1, 0.0f, edge, 0.78f, 0.20f, 1.0f, localP * 0.90f);
+                drawThickBeamSegment(glowVc, rMat, j0 + w0, y0, 0.0f, j1 + w1, y1, 0.0f, edge, 0.78f, 0.20f, 1.0f, localP * 0.90f);
+                drawThickBeamSegment(glowVc, rMat, j0 - w0, y0, 0.0f, j1 - w1, y1, 0.0f, edge * 0.4f, 1.0f, 0.90f, 0.50f, localP * 0.95f);
+                drawThickBeamSegment(glowVc, rMat, j0 + w0, y0, 0.0f, j1 + w1, y1, 0.0f, edge * 0.4f, 1.0f, 0.90f, 0.50f, localP * 0.95f);
+            }
+            matrices.pop();
+        }
+    }
+
+    private static void quadSolidDoubleSided(VertexConsumer vc, Matrix4f mat,
+                                             float x0, float y0, float z0,
+                                             float x1, float y1, float z1,
+                                             float x2, float y2, float z2,
+                                             float x3, float y3, float z3,
+                                             float r, float g, float b, float a) {
+        int ri = (int) (r * 255), gi = (int) (g * 255), bi = (int) (b * 255), ai = (int) (a * 255);
+        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
+        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0).next();
+
+        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
+        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
+        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
+        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0).next();
     }
 
     private static void drawFlatRing(VertexConsumer vc, Matrix4f mat, float rIn, float rOut, int segments,

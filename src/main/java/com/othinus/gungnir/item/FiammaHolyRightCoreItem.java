@@ -246,10 +246,8 @@ public class FiammaHolyRightCoreItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(RainbowTextUtil.flowing("✦ 十字教体系顶点 · 罗马正教神之右席最终形态 ✦", RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false));
-        tooltip.add(Text.literal("短按 / [Z]：「第三只手」48 格无需速度瞬间锁敌必中一击 (220 真伤，耗魔 150)").formatted(Formatting.RED));
-        tooltip.add(Text.literal("潜行+右键 / [Shift+Z]：「妖精化 (Fairy Spell) & 救世圣盾」对非完美魔神特攻使其衰弱失格并展开圣盾 (耗魔 160)").formatted(Formatting.GOLD));
-        tooltip.add(Text.literal("[N] 终极大招 / 手持长按 2.5s：召唤天体要塞「伯利恒之星」连环审判 + 42 格 550 真伤终局净化 (耗魔 380)").formatted(Formatting.YELLOW));
-        tooltip.add(Text.literal("※ 可装入「魔导核心匣」[K] 直接按 [Z]/[Shift+Z]/[N] 释放 | 可击杀半步魔神，对完美魔神无效").formatted(Formatting.GRAY));
+        tooltip.add(RainbowTextUtil.flowing("✦ 神之右席 · 右方之火 ✦", RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false));
+        tooltip.add(Text.literal("短按 / [Z]：第三只手 | 潜行：妖精化 · 救世圣盾").formatted(Formatting.RED));
+        tooltip.add(Text.literal("[N] / 长按右键：伯利恒之星").formatted(Formatting.GOLD));
     }
 }

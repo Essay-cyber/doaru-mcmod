@@ -170,14 +170,8 @@ public class StyxTorchItem extends Item {
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
         boolean styx = isStyxForm(stack);
-        tooltip.add(RainbowTextUtil.rainbow("✦ 希腊-罗马神话 · 冥后魔神普洛塞庇娜 ✦", 1.35f, true));
-        tooltip.add(Text.literal("当前形态：" + (styx ? "【冥河女神】" : "【春之女神】")).formatted(styx ? Formatting.AQUA : Formatting.GREEN));
-        tooltip.add(Text.literal("被动：完美魔神（绝对防御、免疫指令与虚空、无限魔力与创造飞行）").formatted(Formatting.GOLD));
-        tooltip.add(Text.literal("左键：无穷大绝对抹杀（可击杀创造模式玩家，对完美魔神无效）").formatted(Formatting.RED));
-        tooltip.add(Text.literal("点击右键：切换【春之女神】↔【冥河女神】形态").formatted(Formatting.YELLOW));
-        tooltip.add(Text.literal("长按右键 10 秒：").formatted(Formatting.LIGHT_PURPLE));
-        tooltip.add(Text.literal("  · 春之女神：红绿魔法阵降光束，赐予所有实体一次免死、催熟农作物与树苗，并复原【神罚·春逝】").formatted(Formatting.GREEN));
-        tooltip.add(Text.literal("  · 冥河女神：头顶蓝白阵与旋转正二十面体，大雪纷飞、全图化为蓝冰/浮冰、百格圆周升起16柱冰刺并抹杀非完美魔神").formatted(Formatting.AQUA));
-        tooltip.add(Text.literal("※ 仅限创造模式/指令获取，生存不可获得").formatted(Formatting.GRAY));
+        tooltip.add(RainbowTextUtil.rainbow("✦ 冥后魔神 · 普洛塞庇娜 ✦", 1.3f, true));
+        tooltip.add(Text.literal("点击右键：切换形态【" + (styx ? "冥河女神" : "春之女神") + "】").formatted(styx ? Formatting.AQUA : Formatting.GREEN));
+        tooltip.add(Text.literal("长按右键 10 秒：春之苏生 / 神罚·春逝").formatted(Formatting.YELLOW));
     }
 }

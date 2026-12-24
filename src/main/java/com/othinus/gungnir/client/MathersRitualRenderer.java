@@ -38,46 +38,51 @@ public class MathersRitualRenderer extends EntityRenderer<MathersRitualEntity> {
 
         matrices.push();
 
-        // 1. 中央巨型卡巴拉融合大阵（地面 + 空中倾斜立体双环）
+        // 1. 中央巨型卡巴拉神名六芒星融合大阵（地面 20 格 + 空中倾斜立体双环）
         matrices.push();
         matrices.translate(0.0, 0.15, 0.0);
-        MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 14.0f * expand * burstScale, t * 0.9f, alpha * 0.92f, 0);
-        matrices.translate(0.0, 4.5, 0.0);
+        UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.GOLDEN, 20.0f * expand * burstScale, t * 0.9f, alpha * 0.95f);
+        matrices.translate(0.0, 4.8, 0.0);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(t * 25.0f));
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(35.0f));
-        MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 9.5f * expand * burstScale, -t * 1.3f, alpha * 0.8f, 4);
+        UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.GOLDEN, 11.5f * expand * burstScale, -t * 1.3f, alpha * 0.88f);
         matrices.pop();
 
-        // 2. 东/西/南/北四方独立四元素大阵（火=1, 水=2, 风=3, 土=0）
-        float dist = 13.5f * expand;
+        // 2. 东/西/南/北四方独立四元素大阵（火=1, 水=2, 风=3, 土=0）+ 辉光外环
+        float dist = 16.5f * expand;
         float[][] dirs = {{dist, 0}, {-dist, 0}, {0, dist}, {0, -dist}};
         int[] themes = {1, 2, 3, 0}; // 东火、西水、南风、北土
+        float[][] elemRgb = {{1.0f, 0.35f, 0.2f}, {0.3f, 0.82f, 1.0f}, {0.55f, 1.0f, 0.8f}, {1.0f, 0.82f, 0.35f}};
         for (int i = 0; i < 4; i++) {
             float ox = dirs[i][0];
             float oz = dirs[i][1];
             matrices.push();
             matrices.translate(ox, 0.25, oz);
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 6.2f * expand, (i % 2 == 0 ? 1 : -1) * t * 1.4f, alpha * 0.92f, themes[i]);
+            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 7.2f * expand, (i % 2 == 0 ? 1 : -1) * t * 1.4f, alpha * 0.92f, themes[i]);
+            UltimateFx.drawGlowRing(matrices, vertexConsumers, 0.02f, 7.6f * expand, 0.22f,
+                    elemRgb[i][0], elemRgb[i][1], elemRgb[i][2], alpha * 0.9f);
             matrices.pop();
 
-            // 40t 后四元素能量弦向中央卡巴拉核心汇聚！
+            // 36t 后四元素能量弦向中央卡巴拉核心汇聚！
             if (age >= 36.0f) {
                 float linkAlpha = Math.min(1.0f, (age - 36.0f) / 15.0f) * alpha;
                 MagicRenderHelper.drawPointToPointBeam(matrices, vertexConsumers,
                         ox, 0.4f, oz,
-                        0.0f, 4.5f, 0.0f,
-                        0.32f, linkAlpha * 0.8f, i == 0);
+                        0.0f, 4.8f, 0.0f,
+                        0.38f, linkAlpha * 0.85f, i == 0);
             }
         }
 
-        // 3. 118t 终局四元素合一星核闪耀
+        // 3. 115t 终局四元素合一星核闪耀 + 卡巴拉光墙冲击波
         if (age >= 115.0f) {
             float starAlpha = fadeOut;
             matrices.push();
-            matrices.translate(0.0, 4.5, 0.0);
+            matrices.translate(0.0, 4.8, 0.0);
             MagicRenderHelper.drawBrightStar(matrices, vertexConsumers,
-                    3.5f * burstScale, 15.0f * burstScale, t * 2.0f, starAlpha);
+                    4.2f * burstScale, 18.0f * burstScale, t * 2.0f, starAlpha);
             matrices.pop();
+            UltimateFx.drawShockwave(matrices, vertexConsumers, UltimateFx.GOLDEN,
+                    Math.min(1.0f, (age - 115.0f) / 20.0f), 48.0f, starAlpha);
         }
 
         matrices.pop();

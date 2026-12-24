@@ -73,15 +73,27 @@ public class MagicCastEffectRenderer extends EntityRenderer<MagicCastEffectEntit
             matrices.pop();
         }
 
-        // === Tier 4（终极仪式/魔神领域）: 额外浮空顶层星辰法阵 + 克制收束的细微能量柱 ===
+        // === Tier 4（终极仪式/北欧王座等大招）: 专属古弗萨克卢恩文字九芒星大阵 + 扩散冲击波光墙 ===
         if (tier >= 4) {
+            UltimateFx.Style st = switch (theme) {
+                case MagicCastEffectEntity.COLOR_FIRE -> UltimateFx.ENOCHIAN;
+                case MagicCastEffectEntity.COLOR_COSMIC -> UltimateFx.NORSE;
+                case MagicCastEffectEntity.COLOR_GOLD -> UltimateFx.CHRISTIAN;
+                default -> UltimateFx.NORSE;
+            };
             matrices.push();
-            matrices.translate(0.0, 3.6, 0.0);
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 6.8f * smoothExpand, -time * 2.0f, alpha * 0.72f, theme);
+            matrices.translate(0.0, 0.16, 0.0);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, st, 16.0f * smoothExpand, time * 1.2f, alpha * 0.95f);
+            UltimateFx.drawShockwave(matrices, vertexConsumers, st, progress, 34.0f, alpha * 0.85f);
             matrices.pop();
 
             matrices.push();
-            MagicRenderHelper.drawSkyBeam(matrices, vertexConsumers, 0.55f * fadeOut, 32.0f, time * 1.5f, alpha * 0.38f);
+            matrices.translate(0.0, 4.2, 0.0);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, st, 10.5f * smoothExpand, -time * 1.8f, alpha * 0.82f);
+            matrices.pop();
+
+            matrices.push();
+            MagicRenderHelper.drawSkyBeam(matrices, vertexConsumers, 0.75f * fadeOut, 42.0f, time * 1.5f, alpha * 0.45f);
             matrices.pop();
         }
 

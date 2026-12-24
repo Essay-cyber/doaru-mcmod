@@ -175,17 +175,8 @@ public class CanopicBackupVesselItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(RainbowTextUtil.rainbow("✦ 古埃及木乃伊“内脏另存” · 集合体分裂与重构 ✦", 1.3f, true));
-        NbtCompound nbt = stack.getNbt();
-        if (nbt != null && nbt.getBoolean(KEY_HAS_ANCHOR)) {
-            tooltip.add(Text.literal(String.format("已刻录锚点：(%.1f, %.1f, %.1f)",
-                    nbt.getDouble(KEY_X), nbt.getDouble(KEY_Y), nbt.getDouble(KEY_Z))).formatted(Formatting.AQUA));
-        } else {
-            tooltip.add(Text.literal("当前状态：未刻录存在备份锚点").formatted(Formatting.GRAY));
-        }
-        tooltip.add(Text.literal("右键：在当前位置刻录 99% 集合体存在备份锚点").formatted(Formatting.YELLOW));
-        tooltip.add(Text.literal("潜行+右键：【存在重构】跨维度粒子化瞬移回归备份锚点").formatted(Formatting.AQUA));
-        tooltip.add(Text.literal("右键任意生物：【1% 粒子化重构】满血治愈、清除负面并赐予 60 秒守护").formatted(Formatting.GREEN));
-        tooltip.add(Text.literal("※ 仅限创造模式/指令获取，生存不可获得").formatted(Formatting.GRAY));
+        tooltip.add(RainbowTextUtil.rainbow("✦ 集合体 · 存在备份 ✦", 1.3f, true));
+        tooltip.add(Text.literal("右键：刻录锚点 | 潜行+右键：跨维回归").formatted(Formatting.AQUA));
+        tooltip.add(Text.literal("右键生物：1% 粒子化重构治愈").formatted(Formatting.GREEN));
     }
 }

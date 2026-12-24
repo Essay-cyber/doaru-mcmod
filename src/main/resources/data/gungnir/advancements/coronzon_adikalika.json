@@ -1,0 +1,17 @@
+{
+  "parent": "gungnir:coronzon_abyss",
+  "display": {
+    "icon": { "item": "gungnir:adikalika_relic" },
+    "title": { "translate": "advancement.gungnir.coronzon_adikalika.title", "color": "dark_red", "bold": true },
+    "description": { "translate": "advancement.gungnir.coronzon_adikalika.description", "color": "gold" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_adikalika": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["gungnir:adikalika_relic"] }] }
+    }
+  }
+}

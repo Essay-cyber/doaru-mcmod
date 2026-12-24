@@ -283,13 +283,8 @@ public class NephthysBandageItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(RainbowTextUtil.rainbow("✦ 埃及神话 · 真·格雷姆林集合体魔神奈芙蒂斯 ✦", 1.35f, true));
-        tooltip.add(Text.literal("被动：完美魔神（绝对防御、免疫指令与虚空、无限魔力与创造飞行）").formatted(Formatting.GOLD));
-        tooltip.add(Text.literal("常驻防具【包帯】：防内外劣化腐败，清除负面状态、宇宙真空亦可生存").formatted(Formatting.WHITE));
-        tooltip.add(Text.literal("左键：无穷大绝对抹杀（可击杀创造模式玩家，对完美魔神无效）").formatted(Formatting.RED));
-        tooltip.add(Text.literal("短按右键：【水の刃】抽干周围水分，挥出 48 格尼罗河无防御巨型水刃").formatted(Formatting.AQUA));
-        tooltip.add(Text.literal("潜行+右键：【伝播の涙】强制精神共鸣令敌自灭，对魔神精神亦有效（淋雨/浸水时失效）").formatted(Formatting.GREEN));
-        tooltip.add(Text.literal("长按右键 5 秒：【泣女终焉】古埃及倒金字塔大阵、螺旋圣绷带与尼罗河大潮").formatted(Formatting.YELLOW));
-        tooltip.add(Text.literal("※ 仅限创造模式/指令获取，生存不可获得").formatted(Formatting.GRAY));
+        tooltip.add(RainbowTextUtil.rainbow("✦ 泣女魔神 · 奈芙蒂斯 ✦", 1.3f, true));
+        tooltip.add(Text.literal("短按右键：水の刃 | 潜行+右键：伝播の涙").formatted(Formatting.AQUA));
+        tooltip.add(Text.literal("长按右键 5 秒：泣女终焉 · 尼罗河大潮").formatted(Formatting.GOLD));
     }
 }

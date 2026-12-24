@@ -42,17 +42,19 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity>
 
         matrices.push();
 
-        // 1. 地面古埃及黄金-尼罗蓝象形魔法阵
+        // 1. 地面古埃及安卡铭文与黄金-尼罗蓝象形大阵（扩大至 22 格）
         matrices.push();
         matrices.translate(0.0, 0.25, 0.0);
-        drawEgyptianMagicCircle(matrices, vertexConsumers, 16.0f * expand, t, alpha);
+        UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.EGYPTIAN, 22.0f * expand, t, alpha);
+        drawEgyptianMagicCircle(matrices, vertexConsumers, 15.5f * expand, -t * 0.85f, alpha * 0.88f);
         matrices.pop();
 
-        // 2. 高空（+18 格）天穹象形法阵 + 旋转 3D 黄金倒金字塔
+        // 2. 高空（+18 格）天穹安卡象形法阵 + 旋转 3D 黄金倒金字塔
         float skyY = 18.0f;
         matrices.push();
         matrices.translate(0.0, skyY, 0.0);
-        drawEgyptianMagicCircle(matrices, vertexConsumers, 12.5f * expand, -t * 1.15f, alpha * 0.9f);
+        UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.EGYPTIAN, 16.0f * expand, -t * 1.15f, alpha * 0.92f);
+        drawEgyptianMagicCircle(matrices, vertexConsumers, 11.5f * expand, t * 0.9f, alpha * 0.85f);
 
         // 悬浮倒金字塔（尖端朝下）
         matrices.push();
@@ -70,13 +72,44 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity>
         // 3. 4 道从地面盘旋攀升至高空的白色圣绷带光带
         drawSpiralBandages(matrices, vertexConsumers, 9.5f * expand, skyY, t, alpha * 0.82f);
 
-        // 4. 触发后（age >= 50t）：360° 席卷天地的尼罗河水潮光环 + 泣女泪光柱
+        // 4. 触发后（age >= 50t）：3D 爆炸冲击球体 + 三轴冲击波 + 360° 席卷天地的尼罗河水潮光环
         if (age >= NephthysRitualEntity.TRIGGER_TICK) {
-            float waveProg = Math.min(1.0f, (age - NephthysRitualEntity.TRIGGER_TICK) / 48.0f);
+            float since = age - NephthysRitualEntity.TRIGGER_TICK;
+            float waveProg = Math.min(1.0f, since / 48.0f);
             float waveAlpha = alpha * (1.0f - waveProg * 0.65f);
             float waveR = 6.0f + waveProg * 72.0f;
 
-            // 外圈尼罗河水刃巨浪环
+            // 爆发前 36 ticks：极速膨胀的双层 3D 爆炸光球 + 倾斜交叉冲击波环
+            if (since < 36.0f) {
+                float expProg = since / 36.0f;
+                float expAlpha = alpha * (1.0f - expProg * expProg);
+                float outerR = 3.0f + (float) Math.pow(expProg, 0.55) * 34.0f;
+                float innerR = 2.0f + (float) Math.pow(expProg, 0.6) * 20.0f;
+
+                matrices.push();
+                matrices.translate(0.0, 4.5, 0.0);
+                // 外层：尼罗碧蓝爆炸能量球
+                drawExplosionSphere(matrices, vertexConsumers, outerR, 0.08f, 0.80f, 0.98f, expAlpha * 0.45f);
+                // 内层：炽金白爆心球
+                drawExplosionSphere(matrices, vertexConsumers, innerR, 1.00f, 0.92f, 0.62f, expAlpha * 0.68f);
+
+                // 倾斜交叉冲击波光环
+                matrices.push();
+                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(32.0f));
+                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(24.0f));
+                drawFlatRing(matrices, vertexConsumers, 0.0f, outerR * 1.22f, 2.6f, 0.99f, 0.84f, 0.42f, expAlpha * 0.85f);
+                matrices.pop();
+
+                matrices.push();
+                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-35.0f));
+                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-20.0f));
+                drawFlatRing(matrices, vertexConsumers, 0.0f, outerR * 1.15f, 2.2f, 0.85f, 0.98f, 1.0f, expAlpha * 0.80f);
+                matrices.pop();
+                matrices.pop();
+            }
+
+            // 外圈尼罗河水刃巨浪环 + 高耸洪流冲击波光墙
+            UltimateFx.drawShockwave(matrices, vertexConsumers, UltimateFx.EGYPTIAN, waveProg, 78.0f, alpha);
             drawFlatRing(matrices, vertexConsumers, 0.6f, waveR, 3.4f, 0.06f, 0.78f, 0.96f, waveAlpha * 0.85f);
             drawFlatRing(matrices, vertexConsumers, 1.8f, waveR * 0.85f, 1.8f, 0.92f, 0.98f, 1.0f, waveAlpha * 0.75f);
 
@@ -197,6 +230,37 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity>
                 // 双面丝带
                 putQuad(vc, mat, x0, y0 - bandHalfH, z0, x1, y1 - bandHalfH, z1, x1, y1 + bandHalfH, z1, x0, y0 + bandHalfH, z0, 248, 250, 255, ai);
                 putQuad(vc, mat, x0, y0 + bandHalfH, z0, x1, y1 + bandHalfH, z1, x1, y1 - bandHalfH, z1, x0, y0 - bandHalfH, z0, 248, 250, 255, ai);
+            }
+        }
+    }
+
+    private void drawExplosionSphere(MatrixStack matrices, VertexConsumerProvider vcp,
+                                     float radius, float r, float g, float b, float a) {
+        if (radius <= 0.1f || a <= 0.01f) return;
+        Matrix4f mat = matrices.peek().getPositionMatrix();
+        VertexConsumer vc = vcp.getBuffer(RenderLayer.getBeaconBeam(WHITE_TEX, true));
+        int latSteps = 10;
+        int lonSteps = 18;
+        int ri = (int) (r * 255), gi = (int) (g * 255), bi = (int) (b * 255), ai = (int) (a * 255);
+
+        for (int i = 0; i < latSteps; i++) {
+            double phi0 = -Math.PI / 2.0 + (i / (double) latSteps) * Math.PI;
+            double phi1 = -Math.PI / 2.0 + ((i + 1) / (double) latSteps) * Math.PI;
+            float y0 = (float) (Math.sin(phi0) * radius);
+            float y1 = (float) (Math.sin(phi1) * radius);
+            float r0 = (float) (Math.cos(phi0) * radius);
+            float r1 = (float) (Math.cos(phi1) * radius);
+
+            for (int j = 0; j < lonSteps; j++) {
+                double th0 = (j / (double) lonSteps) * Math.PI * 2.0;
+                double th1 = ((j + 1) / (double) lonSteps) * Math.PI * 2.0;
+                float x00 = (float) Math.cos(th0) * r0, z00 = (float) Math.sin(th0) * r0;
+                float x01 = (float) Math.cos(th1) * r0, z01 = (float) Math.sin(th1) * r0;
+                float x10 = (float) Math.cos(th0) * r1, z10 = (float) Math.sin(th0) * r1;
+                float x11 = (float) Math.cos(th1) * r1, z11 = (float) Math.sin(th1) * r1;
+
+                putQuad(vc, mat, x00, y0, z00, x01, y0, z01, x11, y1, z11, x10, y1, z10, ri, gi, bi, ai);
+                putQuad(vc, mat, x10, y1, z10, x11, y1, z11, x01, y0, z01, x00, y0, z00, ri, gi, bi, ai);
             }
         }
     }

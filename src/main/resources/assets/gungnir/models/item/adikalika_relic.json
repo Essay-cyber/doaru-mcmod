@@ -1,0 +1,111 @@
+{
+  "credit": "Toaru: Phases & Magic - Adikalika Relic 3D Model",
+  "texture_size": [256, 256],
+  "textures": {
+    "0": "gungnir:item/adikalika_relic_3d",
+    "particle": "gungnir:item/adikalika_relic_3d"
+  },
+  "elements": [
+    {
+      "name": "pedestal_base",
+      "from": [4.5, 1.0, 4.5],
+      "to": [11.5, 3.0, 11.5],
+      "faces": {
+        "north": {"uv": [0, 0, 6, 4], "texture": "#0"},
+        "east":  {"uv": [0, 0, 6, 4], "texture": "#0"},
+        "south": {"uv": [0, 0, 6, 4], "texture": "#0"},
+        "west":  {"uv": [0, 0, 6, 4], "texture": "#0"},
+        "up":    {"uv": [0, 0, 6, 4], "texture": "#0"},
+        "down":  {"uv": [0, 0, 6, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "stem",
+      "from": [6.8, 3.0, 6.8],
+      "to": [9.2, 8.5, 9.2],
+      "faces": {
+        "north": {"uv": [0, 4, 4, 12], "texture": "#0"},
+        "east":  {"uv": [0, 4, 4, 12], "texture": "#0"},
+        "south": {"uv": [0, 4, 4, 12], "texture": "#0"},
+        "west":  {"uv": [0, 4, 4, 12], "texture": "#0"},
+        "up":    {"uv": [0, 4, 4, 8], "texture": "#0"},
+        "down":  {"uv": [0, 4, 4, 8], "texture": "#0"}
+      }
+    },
+    {
+      "name": "chalice_bowl",
+      "from": [4.2, 8.5, 4.2],
+      "to": [11.8, 13.5, 11.8],
+      "faces": {
+        "north": {"uv": [0, 0, 8, 8], "texture": "#0"},
+        "east":  {"uv": [0, 0, 8, 8], "texture": "#0"},
+        "south": {"uv": [0, 0, 8, 8], "texture": "#0"},
+        "west":  {"uv": [0, 0, 8, 8], "texture": "#0"},
+        "up":    {"uv": [8, 8, 16, 16], "texture": "#0"},
+        "down":  {"uv": [0, 0, 8, 8], "texture": "#0"}
+      }
+    },
+    {
+      "name": "ruby_1_left",
+      "from": [5.0, 10.5, 3.4],
+      "to": [6.8, 12.3, 4.4],
+      "faces": {
+        "north": {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "east":  {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "south": {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "west":  {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "up":    {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "down":  {"uv": [8, 8, 14, 14], "texture": "#0"}
+      }
+    },
+    {
+      "name": "ruby_2_right",
+      "from": [9.2, 10.5, 3.4],
+      "to": [11.0, 12.3, 4.4],
+      "faces": {
+        "north": {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "east":  {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "south": {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "west":  {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "up":    {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "down":  {"uv": [8, 8, 14, 14], "texture": "#0"}
+      }
+    },
+    {
+      "name": "ruby_3_center",
+      "from": [7.1, 8.6, 3.4],
+      "to": [8.9, 10.4, 4.4],
+      "faces": {
+        "north": {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "east":  {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "south": {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "west":  {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "up":    {"uv": [8, 8, 14, 14], "texture": "#0"},
+        "down":  {"uv": [8, 8, 14, 14], "texture": "#0"}
+      }
+    },
+    {
+      "name": "crimson_core_crystal",
+      "from": [6.2, 14.2, 6.2],
+      "to": [9.8, 17.8, 9.8],
+      "rotation": {"angle": 45, "axis": "y", "origin": [8, 16, 8]},
+      "faces": {
+        "north": {"uv": [8, 8, 16, 16], "texture": "#0"},
+        "east":  {"uv": [8, 8, 16, 16], "texture": "#0"},
+        "south": {"uv": [8, 8, 16, 16], "texture": "#0"},
+        "west":  {"uv": [8, 8, 16, 16], "texture": "#0"},
+        "up":    {"uv": [8, 8, 16, 16], "texture": "#0"},
+        "down":  {"uv": [8, 8, 16, 16], "texture": "#0"}
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {"rotation": [10, 0, 0], "translation": [0, 1.5, 0.5], "scale": [0.55, 0.55, 0.55]},
+    "thirdperson_lefthand": {"rotation": [10, 0, 0], "translation": [0, 1.5, 0.5], "scale": [0.55, 0.55, 0.55]},
+    "firstperson_righthand": {"rotation": [0, -18, 5], "translation": [1.5, 1.5, 0], "scale": [0.52, 0.52, 0.52]},
+    "firstperson_lefthand": {"rotation": [0, 18, -5], "translation": [1.5, 1.5, 0], "scale": [0.52, 0.52, 0.52]},
+    "ground": {"translation": [0, 3.0, 0], "scale": [0.5, 0.5, 0.5]},
+    "gui": {"rotation": [20, 35, 0], "translation": [0, -0.8, 0], "scale": [0.72, 0.72, 0.72]},
+    "fixed": {"translation": [0, -0.5, 0], "scale": [0.70, 0.70, 0.70]}
+  }
+}

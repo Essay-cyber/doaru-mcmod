@@ -2,6 +2,7 @@ package com.othinus.gungnir.mixin;
 
 import com.othinus.gungnir.item.AaaArmorItem;
 import com.othinus.gungnir.magic.HalfMagicGodHelper;
+import com.othinus.gungnir.magic.ImagineBreakerHelper;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.magic.SaintSystem;
 import com.othinus.gungnir.magic.TranscendentHelper;
@@ -38,6 +39,10 @@ public abstract class LivingEntityImmortalMixin extends Entity {
 
     @ModifyVariable(method = "damage", at = @At("HEAD"), argsOnly = true)
     private float gungnir$tierAndSaintDefenseReduction(float amount) {
+        // 幻想杀手阶段 0：没有绝对防御，仅有基础防御（15% 减伤）
+        if (ImagineBreakerHelper.getStage(this) == ImagineBreakerHelper.STAGE_IB) {
+            return amount * 0.85f;
+        }
         // 半步魔神免疫 90% 普通伤害，但对【A.A.A. 对魔术式驱动铠】的穿透武装毫无防御力！
         if (HalfMagicGodHelper.isHalfMagicGod(this)) {
             return HalfMagicGodHelper.isAaaPiercingDamage() ? amount : (amount * 0.1f);
@@ -61,13 +66,37 @@ public abstract class LivingEntityImmortalMixin extends Entity {
 
     @Inject(method = "damage", at = @At("HEAD"), cancellable = true)
     private void gungnir$preventAllDamage(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
-        if (GungnirProtection.hasGungnir(this)) {
+        LivingEntity self = (LivingEntity) (Object) this;
+
+        // 1. 神净讨魔状态：超越完美魔神，除非是另一位神净讨魔的弑神攻击，否则免疫一切伤害！
+        if (ImagineBreakerHelper.isKamijouNoTouma(this)) {
+            if (!(ImagineBreakerHelper.isKamijouGodSlaying() && source.getAttacker() != this && ImagineBreakerHelper.isKamijouNoTouma(source.getAttacker()))) {
+                cir.setReturnValue(false);
+                return;
+            }
+        }
+
+        // 2. 完美魔神绝对不死（但会被【神净讨魔】的弑神穿透强行击穿！）
+        if (GungnirProtection.hasGungnir(this) && !ImagineBreakerHelper.isKamijouGodSlaying()) {
             cir.setReturnValue(false);
             return;
         }
-        // 普洛塞庇娜【春之女神】赐予的一次免疫死亡效果：受到致死伤害时消耗标记并满血复活！
-        LivingEntity self = (LivingEntity) (Object) this;
+
+        // 3. 龙王之颚状态（阶段 1）：设定上只能被魔神（半步魔神 / 完美魔神）杀死，非魔神攻击全部免疫！
+        if (ImagineBreakerHelper.isDragonStrike(this)) {
+            if (!ImagineBreakerHelper.isMagicGodAttacker(source.getAttacker())) {
+                cir.setReturnValue(false);
+                return;
+            }
+        }
+
+        // 4. 致死伤害拦截：优先检测幻想杀手三阶段免死觉醒（第一次死亡→龙王之颚，第二次被魔神击杀→神净讨魔）
         if (!self.getWorld().isClient() && amount >= self.getHealth() + self.getAbsorptionAmount()) {
+            if (ImagineBreakerHelper.tryInterceptLethal(self, source.getAttacker())) {
+                cir.setReturnValue(false);
+                return;
+            }
+            // 普洛塞庇娜【春之女神】赐予的一次免疫死亡效果：受到致死伤害时消耗标记并满血复活！
             if (GungnirProtection.consumeSpringDeathImmunity(self.getUuid())) {
                 self.setHealth(self.getMaxHealth());
                 self.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
@@ -85,7 +114,7 @@ public abstract class LivingEntityImmortalMixin extends Entity {
             }
         }
         // 蔷薇十字顶级超绝者（金斯福德 / CRC）近乎无穷防御：
-        // 免疫一切常规/低阶伤害，仅同等位阶强者（亚雷斯塔、马瑟斯、右方之火、欧雷尔斯、蔷薇十字）与魔神可伤！
+        // 免疫一切常规/低阶伤害，仅同等位阶强者（亚雷斯塔、马瑟斯、右方之火、欧雷尔斯、蔷薇十字、龙王之颚）与魔神可伤！
         if (TranscendentHelper.hasApexRosicrucianDefense(this)) {
             if (!TranscendentHelper.canAttackerHarmApexRosicrucian(source.getAttacker())) {
                 cir.setReturnValue(false);
@@ -101,35 +130,56 @@ public abstract class LivingEntityImmortalMixin extends Entity {
 
     @Inject(method = "kill", at = @At("HEAD"), cancellable = true)
     private void gungnir$preventKillCommand(CallbackInfo ci) {
-        if (GungnirProtection.hasGungnir(this)) {
+        if (ImagineBreakerHelper.isKamijouGodSlaying()) return;
+        if (GungnirProtection.hasGungnir(this) || ImagineBreakerHelper.isKamijouNoTouma(this)) {
+            ci.cancel();
+            return;
+        }
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (!self.getWorld().isClient() && ImagineBreakerHelper.tryInterceptLethal(self, null)) {
             ci.cancel();
         }
     }
 
     @Inject(method = "setHealth", at = @At("HEAD"), cancellable = true)
     private void gungnir$preventZeroHealth(float health, CallbackInfo ci) {
-        if (health < this.getMaxHealth() && GungnirProtection.hasGungnir(this)) {
+        if (ImagineBreakerHelper.isKamijouGodSlaying()) return;
+        if (health < this.getMaxHealth() && (GungnirProtection.hasGungnir(this) || ImagineBreakerHelper.isKamijouNoTouma(this))) {
+            ci.cancel();
+            return;
+        }
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (health <= 0.0f && !self.getWorld().isClient() && ImagineBreakerHelper.tryInterceptLethal(self, self.getAttacker())) {
             ci.cancel();
         }
     }
 
     @Inject(method = "isDead", at = @At("HEAD"), cancellable = true)
     private void gungnir$neverDead(CallbackInfoReturnable<Boolean> cir) {
-        if (GungnirProtection.hasGungnir(this)) {
+        if (ImagineBreakerHelper.isKamijouGodSlaying()) return;
+        if (GungnirProtection.hasGungnir(this) || ImagineBreakerHelper.isKamijouNoTouma(this)) {
             cir.setReturnValue(false);
         }
     }
 
     @Inject(method = "isAlive", at = @At("HEAD"), cancellable = true)
     private void gungnir$alwaysAlive(CallbackInfoReturnable<Boolean> cir) {
-        if (GungnirProtection.hasGungnir(this)) {
+        if (ImagineBreakerHelper.isKamijouGodSlaying()) return;
+        if (GungnirProtection.hasGungnir(this) || ImagineBreakerHelper.isKamijouNoTouma(this)) {
             cir.setReturnValue(true);
         }
     }
 
     @Inject(method = "onDeath", at = @At("HEAD"), cancellable = true)
     private void gungnir$preventDeath(DamageSource damageSource, CallbackInfo ci) {
-        if (GungnirProtection.hasGungnir(this)) {
+        if (ImagineBreakerHelper.isKamijouGodSlaying()) return;
+        if (GungnirProtection.hasGungnir(this) || ImagineBreakerHelper.isKamijouNoTouma(this)) {
+            this.setHealth(this.getMaxHealth());
+            ci.cancel();
+            return;
+        }
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (!self.getWorld().isClient() && ImagineBreakerHelper.tryInterceptLethal(self, damageSource != null ? damageSource.getAttacker() : null)) {
             this.setHealth(this.getMaxHealth());
             ci.cancel();
         }

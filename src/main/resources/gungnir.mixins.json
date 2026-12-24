@@ -9,7 +9,8 @@
   "client": [
     "HeldItemRendererMixin",
     "WorldRendererVoidMixin",
-    "BackgroundRendererMixin"
+    "BackgroundRendererMixin",
+    "GameRendererShakeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

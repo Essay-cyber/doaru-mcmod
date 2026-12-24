@@ -8,27 +8,35 @@ import com.othinus.gungnir.entity.AaaDrillEntity;
 import com.othinus.gungnir.entity.AaaMissileEntity;
 import com.othinus.gungnir.entity.BethlehemStarEntity;
 import com.othinus.gungnir.entity.BigBangBombEntity;
+import com.othinus.gungnir.entity.CoronzonRitualEntity;
+import com.othinus.gungnir.entity.DragonStrikeEntity;
 import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.entity.MathersRitualEntity;
 import com.othinus.gungnir.entity.NephthysRitualEntity;
 import com.othinus.gungnir.entity.NephthysWaterBladeEntity;
+import com.othinus.gungnir.entity.NiangNiangPaopeiEntity;
+import com.othinus.gungnir.entity.NiangNiangRitualEntity;
 import com.othinus.gungnir.entity.ProserpinaRitualEntity;
 import com.othinus.gungnir.entity.RosicrucianDomainEntity;
 import com.othinus.gungnir.entity.ThrownGungnirEntity;
 import com.othinus.gungnir.entity.WorldRiftEntity;
 import com.othinus.gungnir.item.AaaArmorItem;
 import com.othinus.gungnir.item.AcquaMercyCoreItem;
+import com.othinus.gungnir.item.AdikalikaRelicItem;
 import com.othinus.gungnir.item.AlmightyThorCoreItem;
 import com.othinus.gungnir.item.BabaYagaRelicItem;
 import com.othinus.gungnir.item.BirdwayStaffItem;
 import com.othinus.gungnir.item.BlastingRodItem;
 import com.othinus.gungnir.item.CanopicBackupVesselItem;
 import com.othinus.gungnir.item.ChristianGrimoireItem;
+import com.othinus.gungnir.item.CoronzonFlamingSwordItem;
 import com.othinus.gungnir.item.CrcRoseCrossItem;
+import com.othinus.gungnir.item.DivineMixtureObeliskItem;
 import com.othinus.gungnir.item.FiammaHolyRightCoreItem;
 import com.othinus.gungnir.item.FortuneBlackBoxItem;
 import com.othinus.gungnir.item.GoldenGrimoireItem;
 import com.othinus.gungnir.item.GungnirItem;
+import com.othinus.gungnir.item.ImagineBreakerItem;
 import com.othinus.gungnir.item.IncompleteMagicGodCoreItem;
 import com.othinus.gungnir.item.InnocentiusCoreItem;
 import com.othinus.gungnir.item.JohnsPenGrimoireItem;
@@ -37,6 +45,7 @@ import com.othinus.gungnir.item.LotusWandItem;
 import com.othinus.gungnir.item.MathersGrimoireItem;
 import com.othinus.gungnir.item.MinorArcanaDeckItem;
 import com.othinus.gungnir.item.NephthysBandageItem;
+import com.othinus.gungnir.item.NiangNiangPaopeiItem;
 import com.othinus.gungnir.item.NorseGrimoireItem;
 import com.othinus.gungnir.item.OllerusThroneCoreItem;
 import com.othinus.gungnir.item.RuneTabletItem;
@@ -45,6 +54,7 @@ import com.othinus.gungnir.item.ShichitenShichitouItem;
 import com.othinus.gungnir.item.SilviaGauntletItem;
 import com.othinus.gungnir.item.SprengelRoseStaffItem;
 import com.othinus.gungnir.item.StyxTorchItem;
+import com.othinus.gungnir.item.TaoistTalismanHatItem;
 import com.othinus.gungnir.item.TerraLightCoreItem;
 import com.othinus.gungnir.item.ValkyrieSaintBladeItem;
 import com.othinus.gungnir.item.ValkyrieSpearItem;
@@ -448,6 +458,85 @@ public class GungnirMod implements ModInitializer {
                     .build()
     );
 
+    // === 以诺深渊 · 第十重天 ZAX 大恶魔：科隆尊（生存不可获得） ===
+    public static final CoronzonFlamingSwordItem CORONZON_FLAMING_SWORD_ITEM = Registry.register(
+            Registries.ITEM,
+            new Identifier(MOD_ID, "coronzon_flaming_sword"),
+            new CoronzonFlamingSwordItem()
+    );
+
+    public static final AdikalikaRelicItem ADIKALIKA_RELIC_ITEM = Registry.register(
+            Registries.ITEM,
+            new Identifier(MOD_ID, "adikalika_relic"),
+            new AdikalikaRelicItem()
+    );
+
+    public static final DivineMixtureObeliskItem DIVINE_MIXTURE_OBELISK_ITEM = Registry.register(
+            Registries.ITEM,
+            new Identifier(MOD_ID, "divine_mixture_obelisk"),
+            new DivineMixtureObeliskItem()
+    );
+
+    public static final EntityType<CoronzonRitualEntity> CORONZON_RITUAL_ENTITY = Registry.register(
+            Registries.ENTITY_TYPE,
+            new Identifier(MOD_ID, "coronzon_ritual"),
+            FabricEntityTypeBuilder.<CoronzonRitualEntity>create(SpawnGroup.MISC, CoronzonRitualEntity::new)
+                    .dimensions(EntityDimensions.fixed(1.0f, 1.0f))
+                    .trackRangeChunks(16)
+                    .trackedUpdateRate(1)
+                    .build()
+    );
+
+    // === 上条当麻 · 幻想杀手 / 龙王之颚 / 神净讨魔 ===
+    public static final ImagineBreakerItem IMAGINE_BREAKER_ITEM = Registry.register(
+            Registries.ITEM,
+            new Identifier(MOD_ID, "imagine_breaker"),
+            new ImagineBreakerItem()
+    );
+
+    public static final EntityType<DragonStrikeEntity> DRAGON_STRIKE_ENTITY = Registry.register(
+            Registries.ENTITY_TYPE,
+            new Identifier(MOD_ID, "dragon_strike"),
+            FabricEntityTypeBuilder.<DragonStrikeEntity>create(SpawnGroup.MISC, DragonStrikeEntity::new)
+                    .dimensions(EntityDimensions.fixed(2.0f, 2.0f))
+                    .trackRangeChunks(16)
+                    .trackedUpdateRate(1)
+                    .build()
+    );
+
+    // === 中国道教 · 尸解仙真魔神「娘娘（Niang-Niang / 娘々）」体系 ===
+    public static final NiangNiangPaopeiItem NIANGNIANG_PAOPEI_ITEM = Registry.register(
+            Registries.ITEM,
+            new Identifier(MOD_ID, "niangniang_paopei"),
+            new NiangNiangPaopeiItem()
+    );
+
+    public static final TaoistTalismanHatItem NIANGNIANG_TALISMAN_ITEM = Registry.register(
+            Registries.ITEM,
+            new Identifier(MOD_ID, "niangniang_talisman"),
+            new TaoistTalismanHatItem()
+    );
+
+    public static final EntityType<NiangNiangPaopeiEntity> NIANGNIANG_PAOPEI_ENTITY = Registry.register(
+            Registries.ENTITY_TYPE,
+            new Identifier(MOD_ID, "niangniang_paopei"),
+            FabricEntityTypeBuilder.<NiangNiangPaopeiEntity>create(SpawnGroup.MISC, NiangNiangPaopeiEntity::new)
+                    .dimensions(EntityDimensions.fixed(1.2f, 1.2f))
+                    .trackRangeChunks(12)
+                    .trackedUpdateRate(1)
+                    .build()
+    );
+
+    public static final EntityType<NiangNiangRitualEntity> NIANGNIANG_RITUAL_ENTITY = Registry.register(
+            Registries.ENTITY_TYPE,
+            new Identifier(MOD_ID, "niangniang_ritual"),
+            FabricEntityTypeBuilder.<NiangNiangRitualEntity>create(SpawnGroup.MISC, NiangNiangRitualEntity::new)
+                    .dimensions(EntityDimensions.fixed(1.5f, 1.5f))
+                    .trackRangeChunks(16)
+                    .trackedUpdateRate(1)
+                    .build()
+    );
+
     public static final ScreenHandlerType<MagicCoreScreenHandler> MAGIC_CORE_SCREEN_HANDLER = Registry.register(
             Registries.SCREEN_HANDLER,
             new Identifier(MOD_ID, "magic_core_box"),
@@ -621,6 +710,45 @@ public class GungnirMod implements ModInitializer {
                     .build()
     );
 
+    public static final ItemGroup ENOCHIAN_GROUP = Registry.register(
+            Registries.ITEM_GROUP,
+            new Identifier(MOD_ID, "enochian"),
+            FabricItemGroup.builder()
+                    .displayName(Text.translatable("itemGroup.gungnir.enochian"))
+                    .icon(() -> new ItemStack(CORONZON_FLAMING_SWORD_ITEM))
+                    .entries((displayContext, entries) -> {
+                        entries.add(CORONZON_FLAMING_SWORD_ITEM);
+                        entries.add(ADIKALIKA_RELIC_ITEM);
+                        entries.add(DIVINE_MIXTURE_OBELISK_ITEM);
+                    })
+                    .build()
+    );
+
+    public static final ItemGroup IMAGINE_BREAKER_GROUP = Registry.register(
+            Registries.ITEM_GROUP,
+            new Identifier(MOD_ID, "imagine_breaker"),
+            FabricItemGroup.builder()
+                    .displayName(Text.translatable("itemGroup.gungnir.imagine_breaker"))
+                    .icon(() -> new ItemStack(IMAGINE_BREAKER_ITEM))
+                    .entries((displayContext, entries) -> {
+                        entries.add(IMAGINE_BREAKER_ITEM);
+                    })
+                    .build()
+    );
+
+    public static final ItemGroup TAOIST_GROUP = Registry.register(
+            Registries.ITEM_GROUP,
+            new Identifier(MOD_ID, "taoist"),
+            FabricItemGroup.builder()
+                    .displayName(Text.translatable("itemGroup.gungnir.taoist"))
+                    .icon(() -> new ItemStack(NIANGNIANG_PAOPEI_ITEM))
+                    .entries((displayContext, entries) -> {
+                        entries.add(NIANGNIANG_PAOPEI_ITEM);
+                        entries.add(NIANGNIANG_TALISMAN_ITEM);
+                    })
+                    .build()
+    );
+
     public static final ItemGroup SCIENCE_GROUP = Registry.register(
             Registries.ITEM_GROUP,
             new Identifier(MOD_ID, "science"),
@@ -644,6 +772,13 @@ public class GungnirMod implements ModInitializer {
         ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> {
             WorldPhaseManager.onChunkLoad(world, chunk);
             SpringPassingWorldManager.onChunkLoad(world, chunk);
+        });
+
+        // 停服/退档前确保所有尚未写盘的春之女神复原区块全部落盘，绝不残留冰块
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            for (net.minecraft.server.world.ServerWorld world : server.getWorlds()) {
+                SpringPassingWorldManager.flushAllPendingRestores(world);
+            }
         });
 
         // 新玩家进服或切换维度时，自动同步当前维度的「相位终焉」纯黑虚空状态

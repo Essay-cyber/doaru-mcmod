@@ -165,7 +165,19 @@ public class ProserpinaRitualEntity extends Entity {
         sw.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.WORLD_RESTORE, SoundCategory.PLAYERS, 3.6f, 1.1f);
         sw.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ITEM_TOTEM_USE, SoundCategory.PLAYERS, 2.2f, 1.0f);
 
-        // 1. 无论是否跨重启：优先走精确快照完整还原；若因崩溃/重启丢失了内存快照，则自动融化周围残留的蓝冰/浮冰冰刺并恢复生机地表！
+        // 若同维度还有尚未到达冻结时刻的【神罚·春逝】仪式实体，先中止它们，防止复原后又被重新冰封
+        List<ProserpinaRitualEntity> styxToCancel = new ArrayList<>();
+        sw.iterateEntities().forEach(e -> {
+            if (e instanceof ProserpinaRitualEntity other && other != this
+                    && other.getRitualMode() == MODE_STYX && other.getRitualAge() < TRIGGER_TICK) {
+                styxToCancel.add(other);
+            }
+        });
+        for (ProserpinaRitualEntity other : styxToCancel) {
+            other.discard();
+        }
+
+        // 1. 优先走精确快照完整还原；若因崩溃/重启丢失了内存快照，则自动融化周围残留的蓝冰/浮冰冰刺并恢复生机地表！
         if (SpringPassingWorldManager.hasFrozenOrSnapshot(sw)) {
             SpringPassingWorldManager.restoreWorld(sw);
         } else {

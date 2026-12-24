@@ -10,12 +10,13 @@ permissions:
   contents: write
 
 jobs:
-  build-and-release:
+  build-1-20-1:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
+      - name: Checkout 1.20.1 (main)
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up JDK 17 (Temurin)
         uses: actions/setup-java@v4
@@ -24,35 +25,85 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Build Mod with Gradle
-        run: ./gradlew build --no-daemon
-
-      - name: Prepare Release Artifacts
-        id: artifacts
+      - name: Build 1.20.1 Mod
         run: |
-          mkdir -p release-assets
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+          mkdir -p dist-1.20.1
           for f in build/libs/*.jar; do
             case "$f" in
               *-sources.jar) ;;
-              *) cp "$f" release-assets/ ;;
+              *) cp "$f" dist-1.20.1/ ;;
             esac
           done
+
+      - name: Upload 1.20.1 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-1.20.1
+          path: dist-1.20.1/*.jar
+
+  build-1-21-4:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 1.21.4 branch
+        uses: actions/checkout@v4
+        with:
+          ref: 1.21.4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Build 1.21.4 Mod
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+          mkdir -p dist-1.21.4
+          for f in build/libs/*.jar; do
+            case "$f" in
+              *-sources.jar) ;;
+              *) cp "$f" dist-1.21.4/ ;;
+            esac
+          done
+
+      - name: Upload 1.21.4 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-1.21.4
+          path: dist-1.21.4/*.jar
+
+  release:
+    needs: [build-1-20-1, build-1-21-4]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all mod jars
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Resolve Release Tag
+        id: meta
+        run: |
           ls -lh release-assets/
           MOD_VER=$(grep '^mod_version=' gradle.properties | cut -d'=' -f2 | tr -d '\r')
-          echo "mod_version=$MOD_VER" >> "$GITHUB_OUTPUT"
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             echo "tag_name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
           else
             echo "tag_name=v${MOD_VER}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Create GitHub Release
+      - name: Create GitHub Release (1.20.1 + 1.21.4)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.artifacts.outputs.tag_name }}
-          name: "Toaru: Phases & Magic ${{ steps.artifacts.outputs.tag_name }} (Fabric 1.20.1)"
+          tag_name: ${{ steps.meta.outputs.tag_name }}
+          name: "Toaru: Phases & Magic ${{ steps.meta.outputs.tag_name }} (Fabric 1.20.1 & 1.21.4)"
           generate_release_notes: true
           files: release-assets/*.jar

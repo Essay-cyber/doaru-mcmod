@@ -3,6 +3,7 @@ package com.othinus.gungnir.util;
 import com.othinus.gungnir.GungnirMod;
 import com.othinus.gungnir.entity.ThrownGungnirEntity;
 import com.othinus.gungnir.entity.WorldRiftEntity;
+import com.othinus.gungnir.magic.ImagineBreakerHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
@@ -97,7 +98,9 @@ public final class GungnirProtection {
     public static boolean isPerfectGodWeapon(ItemStack stack) {
         return stack.isOf(GungnirMod.GUNGNIR_ITEM)
                 || stack.isOf(GungnirMod.STYX_TORCH_ITEM)
-                || stack.isOf(GungnirMod.NEPHTHYS_BANDAGE_ITEM);
+                || stack.isOf(GungnirMod.NEPHTHYS_BANDAGE_ITEM)
+                || stack.isOf(GungnirMod.CORONZON_FLAMING_SWORD_ITEM)
+                || stack.isOf(GungnirMod.NIANGNIANG_PAOPEI_ITEM);
     }
 
     /**
@@ -109,7 +112,10 @@ public final class GungnirProtection {
                 || entity instanceof WorldRiftEntity
                 || entity instanceof com.othinus.gungnir.entity.ProserpinaRitualEntity
                 || entity instanceof com.othinus.gungnir.entity.NephthysWaterBladeEntity
-                || entity instanceof com.othinus.gungnir.entity.NephthysRitualEntity) {
+                || entity instanceof com.othinus.gungnir.entity.NephthysRitualEntity
+                || entity instanceof com.othinus.gungnir.entity.CoronzonRitualEntity
+                || entity instanceof com.othinus.gungnir.entity.NiangNiangPaopeiEntity
+                || entity instanceof com.othinus.gungnir.entity.NiangNiangRitualEntity) {
             return true;
         }
         if (entity instanceof ItemEntity itemEntity && isPerfectGodWeapon(itemEntity.getStack())) {
@@ -129,8 +135,35 @@ public final class GungnirProtection {
         if (target instanceof EnderDragonPart part) {
             target = part.owner;
         }
-        if (target == attacker || isProtectedEntity(target)) {
+        if (target == attacker) {
             return false;
+        }
+        // 若不是「神净讨魔」弑神穿透，则对所有完美魔神与特效实体绝对无效
+        if (!ImagineBreakerHelper.isKamijouGodSlaying() && isProtectedEntity(target)) {
+            return false;
+        }
+        // 特效/掉落物实体永远不误删
+        if (target instanceof ThrownGungnirEntity
+                || target instanceof WorldRiftEntity
+                || target instanceof com.othinus.gungnir.entity.ProserpinaRitualEntity
+                || target instanceof com.othinus.gungnir.entity.NephthysWaterBladeEntity
+                || target instanceof com.othinus.gungnir.entity.NephthysRitualEntity
+                || target instanceof com.othinus.gungnir.entity.CoronzonRitualEntity
+                || target instanceof com.othinus.gungnir.entity.DragonStrikeEntity
+                || target instanceof com.othinus.gungnir.entity.NiangNiangPaopeiEntity
+                || target instanceof com.othinus.gungnir.entity.NiangNiangRitualEntity) {
+            return false;
+        }
+        // 目标持有幻想杀手时，魔神级 obliterate 须经过三阶段免死判定（第一次免死→龙王之颚，第二次免死→神净讨魔！）
+        if (target instanceof LivingEntity livingTarget) {
+            ImagineBreakerHelper.beginMagicGodAttack();
+            try {
+                if (ImagineBreakerHelper.tryInterceptLethal(livingTarget, attacker)) {
+                    return false;
+                }
+            } finally {
+                ImagineBreakerHelper.endMagicGodAttack();
+            }
         }
 
         ServerWorld world = (ServerWorld) target.getWorld();

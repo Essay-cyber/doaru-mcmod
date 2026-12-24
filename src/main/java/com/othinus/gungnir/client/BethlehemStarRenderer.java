@@ -38,17 +38,24 @@ public class BethlehemStarRenderer extends EntityRenderer<BethlehemStarEntity> {
 
         matrices.push();
 
-        // 1. 玩家脚下大型旋转黄金十字魔法阵（0~25t 迅速展开至半径 18 格）
+        // 1. 玩家脚下大型旋转黄金十字与拉丁赞美诗十二芒星大阵（0~25t 迅速展开至半径 24 格）
         float circleExpand = Math.min(1.0f, age / 25.0f);
-        float circleRadius = 18.0f * circleExpand;
+        float circleRadius = 24.0f * circleExpand;
         float circleAlpha = Math.min(1.0f, age / 10.0f) * fadeOut;
         matrices.push();
         matrices.translate(0.0, 0.12, 0.0);
-        MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, circleRadius, t * 0.9f, circleAlpha, 0);
-        // 内层反向旋转双阵
-        matrices.translate(0.0, 0.08, 0.0);
-        MagicRenderHelper.drawMagicCircle(matrices, vertexConsumers, circleRadius * 0.55f, -t * 1.35f, circleAlpha * 0.85f, true);
+        UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.CHRISTIAN, circleRadius, t, circleAlpha);
+        matrices.translate(0.0, 0.10, 0.0);
+        MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, circleRadius * 0.72f, -t * 1.1f, circleAlpha * 0.85f, 0);
         matrices.pop();
+
+        // 充能发射（65t）与天罚齐射（105t）两次圣金光墙冲击波
+        if (age >= 65.0f && age < 95.0f) {
+            UltimateFx.drawShockwave(matrices, vertexConsumers, UltimateFx.CHRISTIAN, (age - 65.0f) / 30.0f, 34.0f, fadeOut * 0.85f);
+        }
+        if (age >= 105.0f && age < 150.0f) {
+            UltimateFx.drawShockwave(matrices, vertexConsumers, UltimateFx.CHRISTIAN, (age - 105.0f) / 45.0f, 56.0f, fadeOut);
+        }
 
         // 2. 西边高空（58 格苍穹）升起一颗极其明亮的「伯利恒之星」（22t 开始升起）
         Vec3d starPos = BethlehemStarEntity.getStarLocalPos(age);
@@ -62,13 +69,13 @@ public class BethlehemStarRenderer extends EntityRenderer<BethlehemStarEntity> {
 
             // 明亮星核 + 巨型立体星芒（高空放大尺寸确保极其醒目）
             MagicRenderHelper.drawBrightStar(matrices, vertexConsumers,
-                    3.8f * chargeBoost, 16.5f * chargeBoost, t, starAlpha);
+                    4.4f * chargeBoost, 19.5f * chargeBoost, t, starAlpha);
 
-            // 环绕星星的黄金圣星光环（面向施法者倾斜展示）
+            // 环绕星星的拉丁铭文十二芒星圣环（面向施法者倾斜展示）
             matrices.push();
             matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(50.0f));
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(t * 32.0f));
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 10.5f * chargeBoost, t * 1.4f, starAlpha * 0.9f, 0);
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(t * 24.0f));
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.CHRISTIAN, 13.5f * chargeBoost, t * 1.2f, starAlpha * 0.92f);
             matrices.pop();
 
             matrices.pop();

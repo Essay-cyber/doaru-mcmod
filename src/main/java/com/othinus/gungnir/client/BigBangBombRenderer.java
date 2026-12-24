@@ -32,6 +32,17 @@ public class BigBangBombRenderer extends EntityRenderer<BigBangBombEntity> {
         if (fadeOut <= 0.01f) return;
 
         matrices.push();
+
+        // 地面投影：泰勒玛《法之书》93 巴比伦七芒星铭文大阵
+        float groundExpand = Math.min(1.0f, age / 20.0f);
+        matrices.push();
+        matrices.translate(0.0, 0.14, 0.0);
+        UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.THELEMA, 19.0f * groundExpand, t * 1.3f, fadeOut * 0.9f);
+        if (age >= 70.0f) {
+            UltimateFx.drawShockwave(matrices, vertexConsumers, UltimateFx.THELEMA, (age - 70.0f) / 45.0f, 62.0f, fadeOut);
+        }
+        matrices.pop();
+
         matrices.translate(0.0, 8.0, 0.0);
 
         if (age < 70.0f) {
@@ -41,50 +52,52 @@ public class BigBangBombRenderer extends EntityRenderer<BigBangBombEntity> {
 
             // 中心高密度奇点星核
             MagicRenderHelper.drawBrightStar(matrices, vertexConsumers,
-                    1.6f * appear * amp, 6.5f * appear * amp, t * 2.5f, appear);
+                    2.0f * appear * amp, 8.0f * appear * amp, t * 2.5f, appear);
 
-            // 高速交错倾斜紫金宇宙轨道环 A
+            // 高速交错倾斜泰勒玛七芒星铭文轨道环 A
             matrices.push();
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(t * 75.0f));
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(52.0f));
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 7.5f * appear * amp, t * 2.0f, appear * 0.9f, 4);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.THELEMA, 9.2f * appear * amp, t * 2.0f, appear * 0.92f);
             matrices.pop();
 
             // 高速交错倾斜轨道环 B
             matrices.push();
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-t * 95.0f));
             matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(58.0f));
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, 5.2f * appear * amp, -t * 2.4f, appear * 0.85f, 1);
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.GOLDEN, 6.6f * appear * amp, -t * 2.4f, appear * 0.85f);
             matrices.pop();
 
-            // 45~69t：十倍增幅扩张波纹（每 6 ticks 扩散一圈）
+            // 45~69t：十倍增幅扩张辉光波纹（每 8 ticks 扩散一圈）
             if (age >= 45.0f) {
                 float waveProg = ((age - 45.0f) % 8.0f) / 8.0f;
-                float waveR = 3.0f + waveProg * 22.0f;
-                MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, waveR, t * 3.0f, (1.0f - waveProg) * 0.9f, 0);
+                float waveR = 3.0f + waveProg * 26.0f;
+                UltimateFx.drawGlowRing(matrices, vertexConsumers, 0.0f, waveR, 0.55f, 0.72f, 0.48f, 1.0f, (1.0f - waveProg) * 0.95f);
             }
         } else {
             // === 阶段 3（70~115t）：十倍宇宙大爆炸超新星膨胀！ ===
             float exp = (age - 70.0f) / 45.0f; // 0 -> 1
             float eased = 1.0f - (1.0f - exp) * (1.0f - exp);
-            float coreR = 5.0f + eased * 18.0f;
-            float rayR = 14.0f + eased * 32.0f;
+            float coreR = 6.5f + eased * 22.0f;
+            float rayR = 16.0f + eased * 38.0f;
 
-            // 耀眼膨胀超新星核心
+            // 耀眼膨胀超新星核心 + 双层宇宙膨胀等离子球
             MagicRenderHelper.drawBrightStar(matrices, vertexConsumers, coreR, rayR, t * 3.0f, fadeOut);
+            UltimateFx.drawSphere(matrices, vertexConsumers, 4.0f + eased * 30.0f, 0.72f, 0.48f, 1.0f, fadeOut * 0.38f);
+            UltimateFx.drawSphere(matrices, vertexConsumers, 2.5f + eased * 18.0f, 0.55f, 0.96f, 1.0f, fadeOut * 0.55f);
 
-            // 三组正交急速膨胀的宇宙冲击波光环
-            float ringR = 10.0f + eased * 34.0f;
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, ringR, t * 2.5f, fadeOut * 0.92f, 4);
+            // 三组正交急速膨胀的泰勒玛宇宙铭文冲击波光环
+            float ringR = 12.0f + eased * 44.0f;
+            UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.THELEMA, ringR, t * 2.5f, fadeOut * 0.92f);
 
             matrices.push();
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90.0f));
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, ringR * 0.85f, -t * 2.8f, fadeOut * 0.8f, 1);
+            UltimateFx.drawGlowRing(matrices, vertexConsumers, 0.0f, ringR * 0.9f, 0.9f, 0.48f, 0.96f, 1.0f, fadeOut * 0.85f);
             matrices.pop();
 
             matrices.push();
             matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(90.0f));
-            MagicRenderHelper.drawThemedMagicCircle(matrices, vertexConsumers, ringR * 0.85f, t * 2.8f, fadeOut * 0.8f, 0);
+            UltimateFx.drawGlowRing(matrices, vertexConsumers, 0.0f, ringR * 0.9f, 0.9f, 1.0f, 0.82f, 0.42f, fadeOut * 0.85f);
             matrices.pop();
         }
 

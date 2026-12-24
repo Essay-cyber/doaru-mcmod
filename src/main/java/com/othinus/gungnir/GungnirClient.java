@@ -6,6 +6,8 @@ import com.othinus.gungnir.client.AaaDrillRenderer;
 import com.othinus.gungnir.client.AaaMissileRenderer;
 import com.othinus.gungnir.client.BethlehemStarRenderer;
 import com.othinus.gungnir.client.BigBangBombRenderer;
+import com.othinus.gungnir.client.CoronzonRitualRenderer;
+import com.othinus.gungnir.client.DragonStrikeRenderer;
 import com.othinus.gungnir.client.GungnirClientState;
 import com.othinus.gungnir.client.MagicCastEffectRenderer;
 import com.othinus.gungnir.client.MagicCoreScreen;
@@ -13,8 +15,11 @@ import com.othinus.gungnir.client.MagicHudRenderer;
 import com.othinus.gungnir.client.MathersRitualRenderer;
 import com.othinus.gungnir.client.NephthysRitualRenderer;
 import com.othinus.gungnir.client.NephthysWaterBladeRenderer;
+import com.othinus.gungnir.client.NiangNiangPaopeiRenderer;
+import com.othinus.gungnir.client.NiangNiangRitualRenderer;
 import com.othinus.gungnir.client.ProserpinaRitualRenderer;
 import com.othinus.gungnir.client.RosicrucianDomainRenderer;
+import com.othinus.gungnir.client.ScreenFx;
 import com.othinus.gungnir.client.ThrownGungnirRenderer;
 import com.othinus.gungnir.client.WorldRiftRenderer;
 import com.othinus.gungnir.item.AaaArmorItem;
@@ -55,6 +60,7 @@ public class GungnirClient implements ClientModInitializer {
         AaaNetworking.registerClientReceiver();
         MagicNetworking.registerClientReceivers();
         MagicHudRenderer.register();
+        ScreenFx.register();
         HandledScreens.register(GungnirMod.MAGIC_CORE_SCREEN_HANDLER, MagicCoreScreen::new);
         EntityRendererRegistry.register(GungnirMod.THROWN_GUNGNIR_ENTITY, ThrownGungnirRenderer::new);
         EntityRendererRegistry.register(GungnirMod.WORLD_RIFT_ENTITY, WorldRiftRenderer::new);
@@ -69,6 +75,10 @@ public class GungnirClient implements ClientModInitializer {
         EntityRendererRegistry.register(GungnirMod.PROSERPINA_RITUAL_ENTITY, ProserpinaRitualRenderer::new);
         EntityRendererRegistry.register(GungnirMod.NEPHTHYS_WATER_BLADE_ENTITY, NephthysWaterBladeRenderer::new);
         EntityRendererRegistry.register(GungnirMod.NEPHTHYS_RITUAL_ENTITY, NephthysRitualRenderer::new);
+        EntityRendererRegistry.register(GungnirMod.CORONZON_RITUAL_ENTITY, CoronzonRitualRenderer::new);
+        EntityRendererRegistry.register(GungnirMod.DRAGON_STRIKE_ENTITY, DragonStrikeRenderer::new);
+        EntityRendererRegistry.register(GungnirMod.NIANGNIANG_PAOPEI_ENTITY, NiangNiangPaopeiRenderer::new);
+        EntityRendererRegistry.register(GungnirMod.NIANGNIANG_RITUAL_ENTITY, NiangNiangRitualRenderer::new);
 
         // 将 A.A.A. 3D 背部重装机械翼架渲染层挂载到所有玩家渲染器
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) -> {
@@ -101,6 +111,7 @@ public class GungnirClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             GungnirClientState.tick(client);
+            ScreenFx.clientTick(client);
 
             if (client.player == null) return;
 

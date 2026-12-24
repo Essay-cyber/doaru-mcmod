@@ -12,6 +12,7 @@ import net.minecraft.recipe.Ingredient;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Rarity;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
@@ -105,20 +106,7 @@ public class AaaArmorItem extends ArmorItem implements FabricElytraItem {
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
         tooltip.add(RainbowTextUtil.shimmer("「Anti-Art Attachment — 科学外壳、魔法黑箱」", AAA_CYBER_PALETTE, 1.15f, false));
-        tooltip.add(Text.empty());
-        tooltip.add(RainbowTextUtil.shimmer("亚雷斯塔·克劳利设计、木原脑干运用的最高火力重装驱动铠。", RainbowTextUtil.PHASE_COSMIC_PALETTE, 0.85f, true));
-        tooltip.add(RainbowTextUtil.flowing("“通电回路的磁场描绘出魔法阵天线，将力量远程投射至战场。”", RainbowTextUtil.GOD_GOLD_PALETTE, 0.9f, false, true));
-        tooltip.add(Text.empty());
-        tooltip.add(RainbowTextUtil.flowing("【穿戴于胸甲槽 · 鞘翅式推进】", AAA_CYBER_PALETTE, 1.1f, true, false)
-                .append(Text.literal(" 空中按 [空格] 展开飞行，自由指向巡航且免疫撞墙/摔落").styled(s -> s.withColor(0xD8F3FF))));
-        tooltip.add(RainbowTextUtil.flowing("【[V] 引擎调速】", AAA_CYBER_PALETTE, 1.1f, true, false)
-                .append(Text.literal(" 切换 4 档推进速度（巡航 / 音速 / 超音速 / 20马赫）").styled(s -> s.withColor(0xD8F3FF))));
-        tooltip.add(RainbowTextUtil.flowing("【[R] 大口径电磁炮】", AAA_CYBER_PALETTE, 1.2f, true, false)
-                .append(Text.literal(" 要塞级铁路炮，120格超高速贯穿光束轰穿地形与目标").styled(s -> s.withColor(0xD8F3FF))));
-        tooltip.add(RainbowTextUtil.flowing("【[G] 要塞全弹发射】", RainbowTextUtil.GOD_GOLD_PALETTE, 1.1f, true, false)
-                .append(Text.literal(" 连续倾泻 16 发高速战术导弹与炮火弹幕").styled(s -> s.withColor(0xD8F3FF))));
-        tooltip.add(RainbowTextUtil.flowing("【[H] 战术彻甲切削锥】", RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.2f, true, false)
-                .append(Text.literal(" 展开磁场魔法阵排开水体，发射巨型钨钢电磁钻头贯穿一切").styled(s -> s.withColor(0xFFD6E0))));
-        tooltip.add(RainbowTextUtil.breathing("※ 当前武装无法击杀持有主神之枪的「完美魔神」", RainbowTextUtil.GOD_GOLD_PALETTE, 0.85f, true));
+        tooltip.add(Text.literal("穿戴胸甲槽：[空格] 自由推进飞行 | [V] 调速").formatted(Formatting.AQUA));
+        tooltip.add(Text.literal("[R] 电磁炮 | [G] 全弹发射 | [H] 彻甲切削锥").formatted(Formatting.GOLD));
     }
 }

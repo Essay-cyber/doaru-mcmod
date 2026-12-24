@@ -171,11 +171,8 @@ public class CrcRoseCrossItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        tooltip.add(RainbowTextUtil.flowing("✿ 蔷薇十字传说祖师 · 仅次于完美魔神的顶级超绝者 ✿", RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false));
-        tooltip.add(Text.literal("被动：「七墙之墓」近乎无穷防御（仅同等位阶强者与魔神可伤）").formatted(Formatting.AQUA));
-        tooltip.add(Text.literal("短按 / [Z]：「碳元素操作」零延迟膨胀碳弹（近乎无穷伤害秒杀非完美魔神）").formatted(Formatting.GOLD));
-        tooltip.add(Text.literal("潜行+右键 / [Shift+Z]：「变革烧瓶 & 水蒸气」净化满血、薛定谔隐匿与无限光反击").formatted(Formatting.YELLOW));
-        tooltip.add(Text.literal("[N] 大招 / 长按 2.5s：「假地狱 & 78张塔罗无限光」展开假地狱相位与无限光裁决").formatted(Formatting.RED));
-        tooltip.add(Text.literal("※ 仅限创造模式/指令获取，生存不可合成 | 可装入「魔导核心匣」[K]").formatted(Formatting.GRAY));
+        tooltip.add(RainbowTextUtil.flowing("✿ 蔷薇十字 · 七墙之墓 ✿", RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false));
+        tooltip.add(Text.literal("短按 / [Z]：膨胀碳弹 | 潜行：变革烧瓶").formatted(Formatting.GOLD));
+        tooltip.add(Text.literal("[N] / 长按右键：假地狱 · 无限光").formatted(Formatting.RED));
     }
 }
