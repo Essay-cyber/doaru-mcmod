@@ -1,5 +1,6 @@
 package com.othinus.gungnir.mixin;
 
+import com.othinus.gungnir.blade.SlashBladeCombatManager;
 import com.othinus.gungnir.item.AaaArmorItem;
 import com.othinus.gungnir.magic.HalfMagicGodHelper;
 import com.othinus.gungnir.magic.ImagineBreakerHelper;
@@ -59,6 +60,7 @@ public abstract class LivingEntityImmortalMixin extends Entity {
             if (st.saintType != SaintSystem.SaintType.NONE) {
                 mult *= SaintSystem.isStigmaActive(sp.getUuid()) ? 0.35f : 0.65f;
             }
+            mult *= SlashBladeCombatManager.getGuardDamageMultiplier(sp);
             return amount * mult;
         }
         return amount;
@@ -85,6 +87,14 @@ public abstract class LivingEntityImmortalMixin extends Entity {
         // 3. 龙王之颚状态（阶段 1）：设定上只能被魔神（半步魔神 / 完美魔神）杀死，非魔神攻击全部免疫！
         if (ImagineBreakerHelper.isDragonStrike(this)) {
             if (!ImagineBreakerHelper.isMagicGodAttacker(source.getAttacker())) {
+                cir.setReturnValue(false);
+                return;
+            }
+        }
+
+        // 3.5. 拔刀剑瞬步无敌帧与「完美见切 · 居合弹反」拦截
+        if (!self.getWorld().isClient() && self instanceof net.minecraft.server.network.ServerPlayerEntity sp) {
+            if (SlashBladeCombatManager.tryPerfectParryOrDodge(sp, source, amount)) {
                 cir.setReturnValue(false);
                 return;
             }

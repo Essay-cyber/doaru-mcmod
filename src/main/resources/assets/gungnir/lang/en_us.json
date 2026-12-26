@@ -129,6 +129,8 @@
   "item.gungnir.niangniang_talisman": "Corpse-Liberation Talisman",
   "entity.gungnir.niangniang_paopei": "Immortal Paopei",
   "entity.gungnir.niangniang_ritual": "Myriad Paopei Phase Collision",
+  "entity.gungnir.slash_effect": "Slash Arc Effect",
+  "entity.gungnir.phantom_sword": "Phantom Sword",
   "advancement.gungnir.niangniang_god.title": "Corpse-Liberation Magic God · Niang-Niang",
   "advancement.gungnir.niangniang_god.description": "Wield four-millennia Immortal Paopei, colliding isolated phase frames to unleash Sparks of Phase Conflict.",
   "advancement.gungnir.niangniang_talisman.title": "Taoist Talisman · Forehead Seal",
@@ -144,6 +146,8 @@
   "key.gungnir.cycle_core": "Cycle Active Magic Core",
   "key.gungnir.cast_core": "Cast Active Magic Core Skill",
   "key.gungnir.cast_core_ultimate": "Cast Active Magic Core Ultimate",
+  "key.gungnir.phantom_sword": "SlashBlade · Phantom Swords",
+  "key.gungnir.trick_dash": "SlashBlade · Trick Dash",
   "death.attack.gungnir": "%1$s was erased from the phase by %2$s's Gungnir",
   "death.attack.gungnir.item": "%1$s was completely obliterated by %2$s using %3$s"
 }

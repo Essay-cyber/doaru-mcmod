@@ -129,6 +129,8 @@
   "item.gungnir.niangniang_talisman": "尸解仙 · 镇额黄符",
   "entity.gungnir.niangniang_paopei": "仙人宝貝",
   "entity.gungnir.niangniang_ritual": "万宝归框 · 相位大碰撞",
+  "entity.gungnir.slash_effect": "拔刀斩击弧光",
+  "entity.gungnir.phantom_sword": "拔刀幻影剑",
   "advancement.gungnir.niangniang_god.title": "尸解仙魔神 · 娘娘",
   "advancement.gungnir.niangniang_god.description": "执掌四千年尸解仙之「宝貝」，以独立小相位框对撞再现位相冲突的火花。",
   "advancement.gungnir.niangniang_talisman.title": "道门符箓 · 镇额黄符",
@@ -144,6 +146,8 @@
   "key.gungnir.cycle_core": "切换当前激活魔导核心",
   "key.gungnir.cast_core": "施放当前激活魔导核心技能",
   "key.gungnir.cast_core_ultimate": "施放当前激活魔导核心终极大招",
+  "key.gungnir.phantom_sword": "拔刀剑 · 幻影剑齐射",
+  "key.gungnir.trick_dash": "拔刀剑 · 瞬步居合突进",
   "death.attack.gungnir": "%1$s 被 %2$s 以主神之枪从相位中抹杀",
   "death.attack.gungnir.item": "%1$s 被 %2$s 使用 %3$s 彻底抹杀"
 }

@@ -1,5 +1,8 @@
 package com.othinus.gungnir;
 
+import com.othinus.gungnir.blade.SlashBladeCombatManager;
+import com.othinus.gungnir.blade.SlashBladeNetworking;
+import com.othinus.gungnir.blade.SlashBladeWeapon;
 import com.othinus.gungnir.block.CathedralAltarBlock;
 import com.othinus.gungnir.block.GoldenTempleAltarBlock;
 import com.othinus.gungnir.block.YggdrasilAltarBlock;
@@ -18,6 +21,8 @@ import com.othinus.gungnir.entity.NiangNiangPaopeiEntity;
 import com.othinus.gungnir.entity.NiangNiangRitualEntity;
 import com.othinus.gungnir.entity.ProserpinaRitualEntity;
 import com.othinus.gungnir.entity.RosicrucianDomainEntity;
+import com.othinus.gungnir.entity.PhantomSwordEntity;
+import com.othinus.gungnir.entity.SlashEffectEntity;
 import com.othinus.gungnir.entity.ThrownGungnirEntity;
 import com.othinus.gungnir.entity.WorldRiftEntity;
 import com.othinus.gungnir.item.AaaArmorItem;
@@ -605,6 +610,27 @@ public class GungnirMod implements ModInitializer {
                     .build()
     );
 
+    public static final EntityType<SlashEffectEntity> SLASH_EFFECT_ENTITY = Registry.register(
+            Registries.ENTITY_TYPE,
+            new Identifier(MOD_ID, "slash_effect"),
+            FabricEntityTypeBuilder.<SlashEffectEntity>create(SpawnGroup.MISC, SlashEffectEntity::new)
+                    .dimensions(EntityDimensions.fixed(0.8f, 0.8f))
+                    .trackRangeChunks(10)
+                    .trackedUpdateRate(1)
+                    .build()
+    );
+
+    public static final EntityType<PhantomSwordEntity> PHANTOM_SWORD_ENTITY = Registry.register(
+            Registries.ENTITY_TYPE,
+            new Identifier(MOD_ID, "phantom_sword"),
+            FabricEntityTypeBuilder.<PhantomSwordEntity>create(SpawnGroup.MISC, PhantomSwordEntity::new)
+                    .dimensions(EntityDimensions.fixed(0.5f, 0.5f))
+                    .trackRangeChunks(12)
+                    .trackedUpdateRate(1)
+                    .forceTrackedVelocityUpdates(true)
+                    .build()
+    );
+
     public static final ItemGroup NORSE_GROUP = Registry.register(
             Registries.ITEM_GROUP,
             new Identifier(MOD_ID, "norse"),
@@ -767,6 +793,7 @@ public class GungnirMod implements ModInitializer {
         ModSounds.init();
         AaaNetworking.registerServerReceiver();
         MagicNetworking.registerServerReceivers();
+        SlashBladeNetworking.registerServerReceivers();
 
         // 监听区块加载事件：相位终焉与神罚·春逝期间自动同步新加载区块；复原后自动复原远方区块
         ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> {
@@ -784,6 +811,8 @@ public class GungnirMod implements ModInitializer {
         // 新玩家进服或切换维度时，自动同步当前维度的「相位终焉」纯黑虚空状态
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 server.execute(() -> WorldPhaseManager.syncVoidStateToPlayer(handler.player)));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                SlashBladeCombatManager.cleanup(handler.player.getUuid()));
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) ->
                 WorldPhaseManager.syncVoidStateToPlayer(player));
 
@@ -791,6 +820,12 @@ public class GungnirMod implements ModInitializer {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (!world.isClient() && player instanceof ServerPlayerEntity sp) {
                 SaintSystem.onSaintMeleeAttack(sp, entity);
+                if (SlashBladeWeapon.isSlashBlade(player.getStackInHand(hand))) {
+                    SlashBladeCombatManager.performComboSlash(sp);
+                    return ActionResult.SUCCESS;
+                }
+            } else if (world.isClient() && SlashBladeWeapon.isSlashBlade(player.getStackInHand(hand))) {
+                return ActionResult.SUCCESS;
             }
             if (GungnirProtection.isPerfectGodWeapon(player.getStackInHand(hand))) {
                 if (!world.isClient()) {
@@ -811,6 +846,7 @@ public class GungnirMod implements ModInitializer {
                 PlayerMagicData.tickPlayer(player);
                 HalfMagicGodHelper.tickFairyStatus(player);
                 SaintSystem.tickPlayer(player);
+                SlashBladeCombatManager.tickPlayer(player);
                 AaaController.tickPlayerServer(player);
                 boolean hasSpear = GungnirProtection.hasGungnir(player);
                 if (hasSpear) {
