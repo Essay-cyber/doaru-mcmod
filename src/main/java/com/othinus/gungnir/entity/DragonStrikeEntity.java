@@ -6,22 +6,24 @@ import com.othinus.gungnir.magic.HalfMagicGodHelper;
 import com.othinus.gungnir.magic.ImagineBreakerHelper;
 import com.othinus.gungnir.magic.TranscendentHelper;
 import com.othinus.gungnir.util.GungnirProtection;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-
 import java.util.UUID;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 龙王之颚 / 神净讨魔 3D 多龙呼啸实体（全程零魔法阵，纯黑红空间裂口 + 3D 群龙腾跃 + 破界粒子光效）：
@@ -37,63 +39,64 @@ public class DragonStrikeEntity extends Entity {
 
     public static final int MAX_LIFETIME = 75;
 
-    private static final TrackedData<Integer> AGE_TICKS = DataTracker.registerData(
-            DragonStrikeEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<Integer> STRIKE_MODE = DataTracker.registerData(
-            DragonStrikeEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<Float> AIM_YAW = DataTracker.registerData(
-            DragonStrikeEntity.class, TrackedDataHandlerRegistry.FLOAT);
-    private static final TrackedData<Float> AIM_PITCH = DataTracker.registerData(
-            DragonStrikeEntity.class, TrackedDataHandlerRegistry.FLOAT);
+    private static final EntityDataAccessor<Integer> AGE_TICKS = SynchedEntityData.defineId(
+            DragonStrikeEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> STRIKE_MODE = SynchedEntityData.defineId(
+            DragonStrikeEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> AIM_YAW = SynchedEntityData.defineId(
+            DragonStrikeEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> AIM_PITCH = SynchedEntityData.defineId(
+            DragonStrikeEntity.class, EntityDataSerializers.FLOAT);
 
     private UUID ownerUuid;
-    private Vec3d aimDir = new Vec3d(0, 0, 1);
+    private Vec3 aimDir = new Vec3(0, 0, 1);
 
-    public DragonStrikeEntity(EntityType<? extends DragonStrikeEntity> type, World world) {
+    public DragonStrikeEntity(EntityType<? extends DragonStrikeEntity> type, Level world) {
         super(type, world);
-        this.noClip = true;
+        this.noPhysics = true;
+        // noCulling handled by Renderer.shouldRender()=true
     }
 
-    public static DragonStrikeEntity spawn(ServerWorld world, ServerPlayerEntity owner, Vec3d pos, Vec3d dir, int mode) {
+    public static DragonStrikeEntity spawn(ServerLevel world, ServerPlayer owner, Vec3 pos, Vec3 dir, int mode) {
         DragonStrikeEntity e = new DragonStrikeEntity(GungnirMod.DRAGON_STRIKE_ENTITY, world);
-        e.setPosition(pos.x, pos.y, pos.z);
-        e.ownerUuid = owner.getUuid();
+        e.setPos(pos.x, pos.y, pos.z);
+        e.ownerUuid = owner.getUUID();
         e.aimDir = dir.normalize();
-        float yaw = (float) (MathHelper.atan2(-e.aimDir.x, e.aimDir.z) * (180.0 / Math.PI));
-        float pitch = (float) (-Math.asin(MathHelper.clamp(e.aimDir.y, -1.0, 1.0)) * (180.0 / Math.PI));
-        e.dataTracker.set(STRIKE_MODE, mode);
-        e.dataTracker.set(AIM_YAW, yaw);
-        e.dataTracker.set(AIM_PITCH, pitch);
-        world.spawnEntity(e);
+        float yaw = (float) (Mth.atan2(-e.aimDir.x, e.aimDir.z) * (180.0 / Math.PI));
+        float pitch = (float) (-Math.asin(Mth.clamp(e.aimDir.y, -1.0, 1.0)) * (180.0 / Math.PI));
+        e.entityData.set(STRIKE_MODE, mode);
+        e.entityData.set(AIM_YAW, yaw);
+        e.entityData.set(AIM_PITCH, pitch);
+        world.addFreshEntity(e);
         return e;
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        builder.add(AGE_TICKS, 0);
-        builder.add(STRIKE_MODE, MODE_DRAGON_STRIKE);
-        builder.add(AIM_YAW, 0.0f);
-        builder.add(AIM_PITCH, 0.0f);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(AGE_TICKS, 0);
+        builder.define(STRIKE_MODE, MODE_DRAGON_STRIKE);
+        builder.define(AIM_YAW, 0.0f);
+        builder.define(AIM_PITCH, 0.0f);
     }
 
-    public int getStrikeAge() { return this.dataTracker.get(AGE_TICKS); }
-    public int getStrikeMode() { return this.dataTracker.get(STRIKE_MODE); }
-    public float getAimYaw() { return this.dataTracker.get(AIM_YAW); }
-    public float getAimPitch() { return this.dataTracker.get(AIM_PITCH); }
+    public int getStrikeAge() { return this.entityData.get(AGE_TICKS); }
+    public int getStrikeMode() { return this.entityData.get(STRIKE_MODE); }
+    public float getAimYaw() { return this.entityData.get(AIM_YAW); }
+    public float getAimPitch() { return this.entityData.get(AIM_PITCH); }
 
     @Override
     public void tick() {
         super.tick();
         int mode = getStrikeMode();
 
-        if (this.getWorld().isClient()) {
+        if (this.level().isClientSide()) {
             int age = getStrikeAge();
             if (age < MAX_LIFETIME - 10) {
                 for (int i = 0; i < 6; i++) {
                     double rx = (this.random.nextDouble() - 0.5) * (mode == MODE_DRAGON_STRIKE ? 6.0 : 12.0);
                     double ry = (this.random.nextDouble() - 0.5) * 5.0;
                     double rz = (this.random.nextDouble() - 0.5) * (mode == MODE_DRAGON_STRIKE ? 6.0 : 12.0);
-                    this.getWorld().addParticle(
+                    this.level().addParticle(
                             mode == MODE_DRAGON_STRIKE
                                     ? (i % 2 == 0 ? ParticleTypes.CRIMSON_SPORE : ParticleTypes.SMOKE)
                                     : (i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.GLOW),
@@ -105,18 +108,18 @@ public class DragonStrikeEntity extends Entity {
         }
 
         int age = getStrikeAge() + 1;
-        this.dataTracker.set(AGE_TICKS, age);
-        ServerWorld sw = (ServerWorld) this.getWorld();
-        ServerPlayerEntity owner = ownerUuid != null ? sw.getServer().getPlayerManager().getPlayer(ownerUuid) : null;
+        this.entityData.set(AGE_TICKS, age);
+        ServerLevel sw = (ServerLevel) this.level();
+        ServerPlayer owner = ownerUuid != null ? sw.getServer().getPlayerList().getPlayer(ownerUuid) : null;
 
         if (mode == MODE_DRAGON_STRIKE) {
             // 龙王之颚：在 6~36t 期间沿前方 48 格推进吞噬（同阶 CRC/金斯福德，弱于魔神！）
             if (age >= 4 && age <= 36 && age % 4 == 0) {
                 double dist = ((age - 4) / 32.0) * 44.0 + 4.0;
-                Vec3d p = this.getPos().add(this.aimDir.multiply(dist));
-                sw.spawnParticles(ParticleTypes.DRAGON_BREATH, p.x, p.y, p.z, 20, 3.0, 2.2, 3.0, 0.12);
-                Box hitBox = new Box(p.x - 6.5, p.y - 5.0, p.z - 6.5, p.x + 6.5, p.y + 5.0, p.z + 6.5);
-                for (Entity target : sw.getOtherEntities(this, hitBox)) {
+                Vec3 p = this.position().add(this.aimDir.scale(dist));
+                sw.sendParticles(ParticleTypes.DRAGON_BREATH, p.x, p.y, p.z, 20, 3.0, 2.2, 3.0, 0.12);
+                AABB hitBox = new AABB(p.x - 6.5, p.y - 5.0, p.z - 6.5, p.x + 6.5, p.y + 5.0, p.z + 6.5);
+                for (Entity target : sw.getEntities(this, hitBox)) {
                     if (target == owner || target instanceof DragonStrikeEntity) continue;
                     if (ImagineBreakerItem.isNegatableSupernaturalEntity(target)) {
                         target.discard();
@@ -129,7 +132,7 @@ public class DragonStrikeEntity extends Entity {
                     if (target instanceof LivingEntity living) {
                         if (HalfMagicGodHelper.isHalfMagicGod(living)) {
                             // 弱于非完美魔神：仅造成有限重击，无法秒杀半步魔神
-                            living.damage(sw, sw.getDamageSources().magic(), 14.0f);
+                            living.hurtServer(sw, sw.damageSources().magic(), 14.0f);
                         } else {
                             // 对非魔神（含 CRC/金斯福德与普通魔法师）：超绝者级近乎无穷吞噬！
                             TranscendentHelper.dealTranscendentDamage(sw, owner, living, TranscendentHelper.NEAR_INFINITE_DAMAGE);
@@ -142,12 +145,12 @@ public class DragonStrikeEntity extends Entity {
             if (age == 8 || age == 24) {
                 double rad = (mode == MODE_KAMIJOU_ULTIMATE) ? 64.0 : 48.0;
                 if (age == 8) {
-                    sw.createExplosion(owner, this.getX(), this.getY(), this.getZ(),
-                            mode == MODE_KAMIJOU_ULTIMATE ? 14.0f : 8.0f, World.ExplosionSourceType.NONE);
-                    sw.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, this.getX(), this.getY(), this.getZ(), 10, 6.0, 4.0, 6.0, 0.1);
+                    sw.explode(owner, this.getX(), this.getY(), this.getZ(),
+                            mode == MODE_KAMIJOU_ULTIMATE ? 14.0f : 8.0f, Level.ExplosionInteraction.NONE);
+                    sw.sendParticles(ParticleTypes.EXPLOSION_EMITTER, this.getX(), this.getY(), this.getZ(), 10, 6.0, 4.0, 6.0, 0.1);
                 }
-                Box area = this.getBoundingBox().expand(rad, 42.0, rad);
-                for (Entity target : sw.getOtherEntities(this, area)) {
+                AABB area = this.getBoundingBox().inflate(rad, 42.0, rad);
+                for (Entity target : sw.getEntities(this, area)) {
                     if (target == owner || target instanceof DragonStrikeEntity) continue;
                     if (ImagineBreakerItem.isNegatableSupernaturalEntity(target)) {
                         target.discard();
@@ -165,34 +168,37 @@ public class DragonStrikeEntity extends Entity {
     }
 
     @Override
-    public boolean shouldRender(double distance) {
+    public boolean shouldRenderAtSqrDistance(double distance) {
         return distance < 320.0 * 320.0;
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
-        this.dataTracker.set(AGE_TICKS, nbt.getInt("Age"));
-        this.dataTracker.set(STRIKE_MODE, nbt.getInt("Mode"));
-        this.dataTracker.set(AIM_YAW, nbt.getFloat("Yaw"));
-        this.dataTracker.set(AIM_PITCH, nbt.getFloat("Pitch"));
-        if (nbt.containsUuid("Owner")) this.ownerUuid = nbt.getUuid("Owner");
-        this.aimDir = new Vec3d(nbt.getDouble("Dx"), nbt.getDouble("Dy"), nbt.getDouble("Dz"));
+    protected void readAdditionalSaveData(CompoundTag nbt) {
+        this.entityData.set(AGE_TICKS, nbt.getInt("Age"));
+        this.entityData.set(STRIKE_MODE, nbt.getInt("Mode"));
+        this.entityData.set(AIM_YAW, nbt.getFloat("Yaw"));
+        this.entityData.set(AIM_PITCH, nbt.getFloat("Pitch"));
+        if (nbt.hasUUID("Owner")) this.ownerUuid = nbt.getUUID("Owner");
+        this.aimDir = new Vec3(nbt.getDouble("Dx"), nbt.getDouble("Dy"), nbt.getDouble("Dz"));
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt) {
+    protected void addAdditionalSaveData(CompoundTag nbt) {
         nbt.putInt("Age", getStrikeAge());
         nbt.putInt("Mode", getStrikeMode());
         nbt.putFloat("Yaw", getAimYaw());
         nbt.putFloat("Pitch", getAimPitch());
-        if (ownerUuid != null) nbt.putUuid("Owner", ownerUuid);
+        if (ownerUuid != null) nbt.putUUID("Owner", ownerUuid);
         nbt.putDouble("Dx", aimDir.x);
         nbt.putDouble("Dy", aimDir.y);
         nbt.putDouble("Dz", aimDir.z);
     }
 
     @Override
-    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+    public Packet<ClientGamePacketListener> getAddEntityPacket(net.minecraft.server.level.ServerEntity entity) { return new ClientboundAddEntityPacket(this, entity); }
+
+    @Override
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
         return false;
     }
 }

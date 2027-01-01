@@ -2,13 +2,13 @@ package com.othinus.gungnir.magic;
 
 import com.othinus.gungnir.GungnirMod;
 import com.othinus.gungnir.util.GungnirProtection;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -35,7 +35,7 @@ public final class TranscendentHelper {
      * 判断实体是否拥有「顶级超绝者（金斯福德 / CRC）」近乎无穷防御。
      */
     public static boolean hasApexRosicrucianDefense(@Nullable Entity entity) {
-        if (!(entity instanceof PlayerEntity player) || player.getInventory() == null) {
+        if (!(entity instanceof Player player) || player.getInventory() == null) {
             return false;
         }
         return hasItemAnywhere(player, GungnirMod.KINGSFORD_DISC)
@@ -47,7 +47,7 @@ public final class TranscendentHelper {
      */
     public static boolean canAttackerHarmApexRosicrucian(@Nullable Entity attacker) {
         if (isTranscendentPiercing()) return true;
-        if (!(attacker instanceof PlayerEntity p) || p.getInventory() == null) return false;
+        if (!(attacker instanceof Player p) || p.getInventory() == null) return false;
         if (GungnirProtection.hasGungnir(p)
                 || HalfMagicGodHelper.isHalfMagicGod(p)
                 || ImagineBreakerHelper.getStage(p) >= ImagineBreakerHelper.STAGE_DRAGON) return true;
@@ -60,12 +60,12 @@ public final class TranscendentHelper {
                 || hasItemAnywhere(p, GungnirMod.CRC_ROSE_CROSS);
     }
 
-    private static boolean hasItemAnywhere(PlayerEntity player, Item item) {
-        if (player.getMainHandStack().isOf(item) || player.getOffHandStack().isOf(item)) return true;
-        if (player.getUuid() != null && MagicCoreInventory.hasItemInCoreBox(player.getUuid(), item)) return true;
-        for (int i = 0; i < player.getInventory().size(); i++) {
-            ItemStack st = player.getInventory().getStack(i);
-            if (st.isOf(item)) return true;
+    private static boolean hasItemAnywhere(Player player, Item item) {
+        if (player.getMainHandItem().is(item) || player.getOffhandItem().is(item)) return true;
+        if (player.getUUID() != null && MagicCoreInventory.hasItemInCoreBox(player.getUUID(), item)) return true;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack st = player.getInventory().getItem(i);
+            if (st.is(item)) return true;
         }
         return false;
     }
@@ -73,20 +73,20 @@ public final class TranscendentHelper {
     /**
      * 施加顶级超绝者级穿透伤害（可穿透半步魔神与同阶超绝者防御，对完美魔神无效）。
      */
-    public static void dealTranscendentDamage(ServerWorld sw, @Nullable ServerPlayerEntity attacker, LivingEntity target, float damage) {
+    public static void dealTranscendentDamage(ServerLevel sw, @Nullable ServerPlayer attacker, LivingEntity target, float damage) {
         if (GungnirProtection.hasGungnir(target)) return;
         target.hurtTime = 0;
-        target.timeUntilRegen = 0;
+        target.invulnerableTime = 0;
         beginTranscendentPiercing();
         HalfMagicGodHelper.beginAaaPiercingDamage();
         try {
             if (attacker != null) {
-                target.damage(sw, sw.getDamageSources().playerAttack(attacker), damage);
+                target.hurtServer(sw, sw.damageSources().playerAttack(attacker), damage);
             } else {
-                target.damage(sw, sw.getDamageSources().outOfWorld(), damage);
+                target.hurtServer(sw, sw.damageSources().fellOutOfWorld(), damage);
             }
             // 对非完美魔神的普通/Boss生物，若近乎无穷伤害仍未秒杀则强制处决
-            if (damage >= NEAR_INFINITE_DAMAGE && target.isAlive() && !(target instanceof PlayerEntity)) {
+            if (damage >= NEAR_INFINITE_DAMAGE && target.isAlive() && !(target instanceof Player)) {
                 target.kill(sw);
             }
         } finally {

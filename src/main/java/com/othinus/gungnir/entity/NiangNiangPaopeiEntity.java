@@ -2,22 +2,24 @@ package com.othinus.gungnir.entity;
 
 import com.othinus.gungnir.GungnirMod;
 import com.othinus.gungnir.util.GungnirProtection;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-
 import java.util.UUID;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 娘娘 · 仙人「宝貝（パオペイ）」飞兵实体：
@@ -30,56 +32,57 @@ public class NiangNiangPaopeiEntity extends Entity {
     public static final int MAX_LIFETIME = 28; // 约 64 格射程
     private static final double SPEED = 2.3;
 
-    private static final TrackedData<Integer> AGE_TICKS = DataTracker.registerData(
-            NiangNiangPaopeiEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<Integer> WEAPON_KIND = DataTracker.registerData(
-            NiangNiangPaopeiEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<Float> SHOT_YAW = DataTracker.registerData(
-            NiangNiangPaopeiEntity.class, TrackedDataHandlerRegistry.FLOAT);
-    private static final TrackedData<Float> SHOT_PITCH = DataTracker.registerData(
-            NiangNiangPaopeiEntity.class, TrackedDataHandlerRegistry.FLOAT);
+    private static final EntityDataAccessor<Integer> AGE_TICKS = SynchedEntityData.defineId(
+            NiangNiangPaopeiEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> WEAPON_KIND = SynchedEntityData.defineId(
+            NiangNiangPaopeiEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> SHOT_YAW = SynchedEntityData.defineId(
+            NiangNiangPaopeiEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> SHOT_PITCH = SynchedEntityData.defineId(
+            NiangNiangPaopeiEntity.class, EntityDataSerializers.FLOAT);
 
     private UUID ownerUuid;
-    private Vec3d dir = new Vec3d(0, 0, 1);
+    private Vec3 dir = new Vec3(0, 0, 1);
 
-    public NiangNiangPaopeiEntity(EntityType<? extends NiangNiangPaopeiEntity> type, World world) {
+    public NiangNiangPaopeiEntity(EntityType<? extends NiangNiangPaopeiEntity> type, Level world) {
         super(type, world);
-        this.noClip = true;
+        this.noPhysics = true;
+        // noCulling handled by Renderer.shouldRender()=true
     }
 
-    public static NiangNiangPaopeiEntity spawn(ServerWorld world, ServerPlayerEntity owner, Vec3d pos, Vec3d direction, int kind) {
+    public static NiangNiangPaopeiEntity spawn(ServerLevel world, ServerPlayer owner, Vec3 pos, Vec3 direction, int kind) {
         NiangNiangPaopeiEntity e = new NiangNiangPaopeiEntity(GungnirMod.NIANGNIANG_PAOPEI_ENTITY, world);
-        e.setPosition(pos.x, pos.y, pos.z);
-        e.ownerUuid = owner.getUuid();
+        e.setPos(pos.x, pos.y, pos.z);
+        e.ownerUuid = owner.getUUID();
         e.dir = direction.normalize();
-        float yaw = (float) (MathHelper.atan2(-e.dir.x, e.dir.z) * (180.0 / Math.PI));
-        float pitch = (float) (-Math.asin(MathHelper.clamp(e.dir.y, -1.0, 1.0)) * (180.0 / Math.PI));
-        e.dataTracker.set(WEAPON_KIND, kind % 6);
-        e.dataTracker.set(SHOT_YAW, yaw);
-        e.dataTracker.set(SHOT_PITCH, pitch);
-        world.spawnEntity(e);
+        float yaw = (float) (Mth.atan2(-e.dir.x, e.dir.z) * (180.0 / Math.PI));
+        float pitch = (float) (-Math.asin(Mth.clamp(e.dir.y, -1.0, 1.0)) * (180.0 / Math.PI));
+        e.entityData.set(WEAPON_KIND, kind % 6);
+        e.entityData.set(SHOT_YAW, yaw);
+        e.entityData.set(SHOT_PITCH, pitch);
+        world.addFreshEntity(e);
         return e;
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        builder.add(AGE_TICKS, 0);
-        builder.add(WEAPON_KIND, 0);
-        builder.add(SHOT_YAW, 0.0f);
-        builder.add(SHOT_PITCH, 0.0f);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(AGE_TICKS, 0);
+        builder.define(WEAPON_KIND, 0);
+        builder.define(SHOT_YAW, 0.0f);
+        builder.define(SHOT_PITCH, 0.0f);
     }
 
-    public int getPaopeiAge() { return this.dataTracker.get(AGE_TICKS); }
-    public int getWeaponKind() { return this.dataTracker.get(WEAPON_KIND); }
-    public float getShotYaw() { return this.dataTracker.get(SHOT_YAW); }
-    public float getShotPitch() { return this.dataTracker.get(SHOT_PITCH); }
+    public int getPaopeiAge() { return this.entityData.get(AGE_TICKS); }
+    public int getWeaponKind() { return this.entityData.get(WEAPON_KIND); }
+    public float getShotYaw() { return this.entityData.get(SHOT_YAW); }
+    public float getShotPitch() { return this.entityData.get(SHOT_PITCH); }
 
     @Override
     public void tick() {
         super.tick();
-        if (this.getWorld().isClient()) {
+        if (this.level().isClientSide()) {
             for (int i = 0; i < 2; i++) {
-                this.getWorld().addParticle(
+                this.level().addParticle(
                         i == 0 ? ParticleTypes.WAX_ON : ParticleTypes.ELECTRIC_SPARK,
                         this.getX() + (this.random.nextDouble() - 0.5) * 0.6,
                         this.getY() + (this.random.nextDouble() - 0.5) * 0.6,
@@ -90,23 +93,23 @@ public class NiangNiangPaopeiEntity extends Entity {
         }
 
         int age = getPaopeiAge() + 1;
-        this.dataTracker.set(AGE_TICKS, age);
+        this.entityData.set(AGE_TICKS, age);
 
-        Vec3d next = this.getPos().add(this.dir.multiply(SPEED));
-        this.setPosition(next.x, next.y, next.z);
+        Vec3 next = this.position().add(this.dir.scale(SPEED));
+        this.setPos(next.x, next.y, next.z);
 
-        ServerWorld sw = (ServerWorld) this.getWorld();
+        ServerLevel sw = (ServerLevel) this.level();
         Entity owner = ownerUuid != null ? sw.getEntity(ownerUuid) : null;
 
-        Box hitBox = this.getBoundingBox().expand(2.4);
-        for (Entity target : sw.getOtherEntities(this, hitBox)) {
+        AABB hitBox = this.getBoundingBox().inflate(2.4);
+        for (Entity target : sw.getEntities(this, hitBox)) {
             if (target == owner || target instanceof NiangNiangPaopeiEntity || target instanceof NiangNiangRitualEntity) {
                 continue;
             }
             if (GungnirProtection.isProtectedEntity(target)) continue;
             if (target instanceof LivingEntity) {
-                sw.spawnParticles(ParticleTypes.ELECTRIC_SPARK, target.getX(), target.getY() + 1.0, target.getZ(), 18, 0.5, 0.6, 0.5, 0.16);
-                sw.spawnParticles(ParticleTypes.FLAME, target.getX(), target.getY() + 1.0, target.getZ(), 10, 0.4, 0.5, 0.4, 0.08);
+                sw.sendParticles(ParticleTypes.ELECTRIC_SPARK, target.getX(), target.getY() + 1.0, target.getZ(), 18, 0.5, 0.6, 0.5, 0.16);
+                sw.sendParticles(ParticleTypes.FLAME, target.getX(), target.getY() + 1.0, target.getZ(), 10, 0.4, 0.5, 0.4, 0.08);
                 GungnirProtection.obliterate(target, owner);
             }
         }
@@ -117,34 +120,37 @@ public class NiangNiangPaopeiEntity extends Entity {
     }
 
     @Override
-    public boolean shouldRender(double distance) {
+    public boolean shouldRenderAtSqrDistance(double distance) {
         return distance < 256.0 * 256.0;
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
-        this.dataTracker.set(AGE_TICKS, nbt.getInt("Age"));
-        this.dataTracker.set(WEAPON_KIND, nbt.getInt("Kind"));
-        this.dataTracker.set(SHOT_YAW, nbt.getFloat("Yaw"));
-        this.dataTracker.set(SHOT_PITCH, nbt.getFloat("Pitch"));
-        if (nbt.containsUuid("Owner")) this.ownerUuid = nbt.getUuid("Owner");
-        this.dir = new Vec3d(nbt.getDouble("Dx"), nbt.getDouble("Dy"), nbt.getDouble("Dz"));
+    protected void readAdditionalSaveData(CompoundTag nbt) {
+        this.entityData.set(AGE_TICKS, nbt.getInt("Age"));
+        this.entityData.set(WEAPON_KIND, nbt.getInt("Kind"));
+        this.entityData.set(SHOT_YAW, nbt.getFloat("Yaw"));
+        this.entityData.set(SHOT_PITCH, nbt.getFloat("Pitch"));
+        if (nbt.hasUUID("Owner")) this.ownerUuid = nbt.getUUID("Owner");
+        this.dir = new Vec3(nbt.getDouble("Dx"), nbt.getDouble("Dy"), nbt.getDouble("Dz"));
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt) {
+    protected void addAdditionalSaveData(CompoundTag nbt) {
         nbt.putInt("Age", getPaopeiAge());
         nbt.putInt("Kind", getWeaponKind());
         nbt.putFloat("Yaw", getShotYaw());
         nbt.putFloat("Pitch", getShotPitch());
-        if (ownerUuid != null) nbt.putUuid("Owner", ownerUuid);
+        if (ownerUuid != null) nbt.putUUID("Owner", ownerUuid);
         nbt.putDouble("Dx", dir.x);
         nbt.putDouble("Dy", dir.y);
         nbt.putDouble("Dz", dir.z);
     }
 
     @Override
-    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+    public Packet<ClientGamePacketListener> getAddEntityPacket(net.minecraft.server.level.ServerEntity entity) { return new ClientboundAddEntityPacket(this, entity); }
+
+    @Override
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
         return false;
     }
 }

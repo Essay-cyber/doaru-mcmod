@@ -5,26 +5,26 @@ import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.item.MathersGrimoireItem;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 马瑟斯终极奥义实体 —— 「布莱斯路的秘宝 · 四元素大融合与阿布拉梅林绝灭阵」：
@@ -36,71 +36,72 @@ public class MathersRitualEntity extends Entity {
 
     public static final int MAX_LIFETIME = 135; // 6.75 秒
 
-    private static final TrackedData<Integer> RITUAL_AGE =
-            DataTracker.registerData(MathersRitualEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final EntityDataAccessor<Integer> RITUAL_AGE =
+            SynchedEntityData.defineId(MathersRitualEntity.class, EntityDataSerializers.INT);
 
     @Nullable
     private UUID ownerUuid;
 
-    public MathersRitualEntity(EntityType<? extends MathersRitualEntity> type, World world) {
+    public MathersRitualEntity(EntityType<? extends MathersRitualEntity> type, Level world) {
         super(type, world);
-        this.noClip = true;
+        this.noPhysics = true;
+        // noCulling handled by Renderer.shouldRender()=true
     }
 
-    public static void spawn(ServerWorld world, ServerPlayerEntity owner, Vec3d center) {
+    public static void spawn(ServerLevel world, ServerPlayer owner, Vec3 center) {
         MathersRitualEntity entity = new MathersRitualEntity(GungnirMod.MATHERS_RITUAL_ENTITY, world);
-        entity.setPosition(center.x, center.y, center.z);
-        entity.ownerUuid = owner.getUuid();
-        world.spawnEntity(entity);
+        entity.setPos(center.x, center.y, center.z);
+        entity.ownerUuid = owner.getUUID();
+        world.addFreshEntity(entity);
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        builder.add(RITUAL_AGE, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(RITUAL_AGE, 0);
     }
 
     public int getRitualAge() {
-        return this.dataTracker.get(RITUAL_AGE);
+        return this.entityData.get(RITUAL_AGE);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (this.getWorld().isClient()) {
+        if (this.level().isClientSide()) {
             int a = getRitualAge();
             if (a % 2 == 0) {
                 double ang = a * 0.25;
                 double r = 12.0;
-                this.getWorld().addParticle(ParticleTypes.FLAME, this.getX() + Math.cos(ang) * r, this.getY() + 0.6, this.getZ() + Math.sin(ang) * r, 0, 0.12, 0);
-                this.getWorld().addParticle(ParticleTypes.END_ROD, this.getX() - Math.cos(ang) * r, this.getY() + 0.6, this.getZ() - Math.sin(ang) * r, 0, 0.12, 0);
+                this.level().addParticle(ParticleTypes.FLAME, this.getX() + Math.cos(ang) * r, this.getY() + 0.6, this.getZ() + Math.sin(ang) * r, 0, 0.12, 0);
+                this.level().addParticle(ParticleTypes.END_ROD, this.getX() - Math.cos(ang) * r, this.getY() + 0.6, this.getZ() - Math.sin(ang) * r, 0, 0.12, 0);
             }
             return;
         }
 
-        ServerWorld sw = (ServerWorld) this.getWorld();
+        ServerLevel sw = (ServerLevel) this.level();
         int age = getRitualAge() + 1;
-        this.dataTracker.set(RITUAL_AGE, age);
-        ServerPlayerEntity owner = ownerUuid != null ? sw.getServer().getPlayerManager().getPlayer(ownerUuid) : null;
+        this.entityData.set(RITUAL_AGE, age);
+        ServerPlayer owner = ownerUuid != null ? sw.getServer().getPlayerList().getPlayer(ownerUuid) : null;
 
         double radius = 38.0;
-        Box area = new Box(this.getX() - radius, this.getY() - 14, this.getZ() - radius,
+        AABB area = new AABB(this.getX() - radius, this.getY() - 14, this.getZ() - radius,
                 this.getX() + radius, this.getY() + 28, this.getZ() + radius);
 
         if (age == 1) {
-            sw.playSound(null, this.getX(), this.getY() + 4, this.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 3.6f, 0.75f);
+            sw.playSound(null, this.getX(), this.getY() + 4, this.getZ(), ModSounds.MAGIC_CIRCLE, SoundSource.PLAYERS, 3.6f, 0.75f);
         }
 
         // 0~115t：四象结界重力向中心聚拢 + 剥离敌方增益
         if (age <= 115 && age % 8 == 0) {
-            for (Entity e : sw.getOtherEntities(owner, area)) {
+            for (Entity e : sw.getEntities(owner, area)) {
                 if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
-                    Vec3d pull = this.getPos().subtract(living.getPos());
-                    if (pull.lengthSquared() > 9.0) {
-                        Vec3d dir = pull.normalize().multiply(0.55);
-                        living.addVelocity(dir.x, 0.08, dir.z);
+                    Vec3 pull = this.position().subtract(living.position());
+                    if (pull.lengthSqr() > 9.0) {
+                        Vec3 dir = pull.normalize().scale(0.55);
+                        living.push(dir.x, 0.08, dir.z);
                     }
-                    living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 25, 3));
-                    living.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 25, 2));
+                    living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 3));
+                    living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 25, 2));
                 }
             }
         }
@@ -108,27 +109,27 @@ public class MathersRitualEntity extends Entity {
         // 40~100t：四象轮回审判（火 → 水 → 风 → 土）
         if (age == 45 || age == 62 || age == 79 || age == 96) {
             int phase = (age - 45) / 17;
-            sw.playSound(null, this.getX(), this.getY() + 4, this.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 2.8f, 0.9f + phase * 0.12f);
-            for (Entity e : sw.getOtherEntities(owner, area)) {
+            sw.playSound(null, this.getX(), this.getY() + 4, this.getZ(), ModSounds.MAGIC_CIRCLE, SoundSource.PLAYERS, 2.8f, 0.9f + phase * 0.12f);
+            for (Entity e : sw.getEntities(owner, area)) {
                 if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
-                    living.clearStatusEffects();
+                    living.removeAllEffects();
                     MathersGrimoireItem.dealApexDamage(sw, living, 120.0f);
-                    if (phase == 0) living.setOnFireFor(8);
-                    else if (phase == 1) living.setFrozenTicks(180);
-                    else if (phase == 2) living.addVelocity(0, 1.1, 0);
-                    else living.addVelocity(0, -1.6, 0);
+                    if (phase == 0) living.igniteForSeconds(8);
+                    else if (phase == 1) living.setTicksFrozen(180);
+                    else if (phase == 2) living.push(0, 1.1, 0);
+                    else living.push(0, -1.6, 0);
                 }
             }
         }
 
         // 120t：布莱斯路秘宝 · 阿布拉梅林终极绝灭！
         if (age == 120) {
-            sw.playSound(null, this.getX(), this.getY() + 4, this.getZ(), ModSounds.PHASE_DESTROY, SoundCategory.PLAYERS, 4.0f, 0.8f);
-            sw.playSound(null, this.getX(), this.getY() + 4, this.getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, 3.6f, 0.55f);
-            sw.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, this.getX(), this.getY() + 3.0, this.getZ(), 14, 10.0, 5.0, 10.0, 0);
-            sw.spawnParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 4.0, this.getZ(), 240, 15.0, 8.0, 15.0, 0.35);
+            sw.playSound(null, this.getX(), this.getY() + 4, this.getZ(), ModSounds.PHASE_DESTROY, SoundSource.PLAYERS, 4.0f, 0.8f);
+            sw.playSound(null, this.getX(), this.getY() + 4, this.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 3.6f, 0.55f);
+            sw.sendParticles(ParticleTypes.EXPLOSION_EMITTER, this.getX(), this.getY() + 3.0, this.getZ(), 14, 10.0, 5.0, 10.0, 0);
+            sw.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 4.0, this.getZ(), 240, 15.0, 8.0, 15.0, 0.35);
 
-            for (Entity e : sw.getOtherEntities(owner, area)) {
+            for (Entity e : sw.getEntities(owner, area)) {
                 if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                     MathersGrimoireItem.dealApexDamage(sw, living, 580.0f);
                 }
@@ -141,24 +142,24 @@ public class MathersRitualEntity extends Entity {
     }
 
     @Override
-    public boolean shouldRender(double distance) {
+    public boolean shouldRenderAtSqrDistance(double distance) {
         return distance < 320.0 * 320.0;
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
-        this.dataTracker.set(RITUAL_AGE, nbt.getInt("Age"));
-        if (nbt.containsUuid("Owner")) this.ownerUuid = nbt.getUuid("Owner");
+    protected void readAdditionalSaveData(CompoundTag nbt) {
+        this.entityData.set(RITUAL_AGE, nbt.getInt("Age"));
+        if (nbt.hasUUID("Owner")) this.ownerUuid = nbt.getUUID("Owner");
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt) {
+    protected void addAdditionalSaveData(CompoundTag nbt) {
         nbt.putInt("Age", getRitualAge());
-        if (this.ownerUuid != null) nbt.putUuid("Owner", this.ownerUuid);
+        if (this.ownerUuid != null) nbt.putUUID("Owner", this.ownerUuid);
     }
 
     @Override
-    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
         return false;
     }
 }

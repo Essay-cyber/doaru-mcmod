@@ -1,7 +1,7 @@
 package com.othinus.gungnir.magic;
 
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 
 /**
  * 《魔法禁书目录》原著“地脉（Ley Line）”系统：
@@ -18,7 +18,7 @@ public final class LeyLineManager {
     /**
      * 计算指定世界指定区块的地脉浓度（0.08 ~ 1.00）。
      */
-    public static float getLeyLineStrength(ServerWorld world, ChunkPos chunkPos) {
+    public static float getLeyLineStrength(ServerLevel world, ChunkPos chunkPos) {
         long seed = world.getSeed();
         double sx = (seed & 0xFFFFL) * 0.013;
         double sz = ((seed >> 16) & 0xFFFFL) * 0.017;
@@ -39,7 +39,7 @@ public final class LeyLineManager {
         return (float) (0.08 + sharpened * 0.92);
     }
 
-    public static boolean isLeyLineNexus(ServerWorld world, ChunkPos chunkPos) {
+    public static boolean isLeyLineNexus(ServerLevel world, ChunkPos chunkPos) {
         return getLeyLineStrength(world, chunkPos) >= NEXUS_THRESHOLD;
     }
 }

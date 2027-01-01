@@ -1,33 +1,34 @@
 package com.othinus.gungnir.item;
+import net.minecraft.world.InteractionResult;
 
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 俄罗斯成教 · 歼灭白书首领 · 瓦西里莎「食人魔女圣像（生命之水）」：
@@ -36,62 +37,63 @@ import java.util.List;
  */
 public class BabaYagaRelicItem extends Item {
 
-    public BabaYagaRelicItem(Settings settings) {
+    public BabaYagaRelicItem(Properties settings) {
         super(settings);
     }
 
     @Override
-    public ActionResult use(World world, PlayerEntity user, Hand hand) {
-        ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) return ActionResult.SUCCESS;
+    public InteractionResult use(Level world, Player user, InteractionHand hand) {
+        ItemStack stack = user.getItemInHand(hand);
+        if (world.isClientSide()) return InteractionResult.SUCCESS;
 
-        ServerPlayerEntity sp = (ServerPlayerEntity) user;
+        ServerPlayer sp = (ServerPlayer) user;
         castWaterOfLife(sp);
-        return ActionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
-    public void castWaterOfLife(ServerPlayerEntity sp) {
+    public void castWaterOfLife(ServerPlayer sp) {
         if (!PlayerMagicData.consumeMana(sp, 85f)) return;
-        ServerWorld sw = sp.getServerWorld();
+        ServerLevel sw = sp.serverLevel();
         PlayerMagicData.unlockChristianTier(sp, 2);
         PlayerMagicData.learnSpell(sp, PlayerMagicData.SPELL_CH_BABA_YAGA);
 
         // 惊人的生命之水再生秘仪
         sp.heal(18.0f);
-        sp.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 160, 2));
-        sp.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 240, 2));
-        sp.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 120, 1));
+        sp.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 160, 2));
+        sp.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 240, 2));
+        sp.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 120, 1));
 
-        MagicCastEffectEntity.spawn(sw, sp.getPos(), sp.getYaw(), 2, MagicCastEffectEntity.COLOR_FROST);
-        sw.spawnParticles(ParticleTypes.SPLASH, sp.getX(), sp.getY() + 1.0, sp.getZ(), 80, 2.0, 1.5, 2.0, 0.2);
-        sw.spawnParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.0, sp.getZ(), 45, 2.2, 1.5, 2.2, 0.08);
-        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 1.9f, 1.1f);
-        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ENTITY_PLAYER_SPLASH_HIGH_SPEED, SoundCategory.PLAYERS, 1.6f, 0.9f);
+        MagicCastEffectEntity.spawn(sw, sp.position(), sp.getYRot(), 2, MagicCastEffectEntity.COLOR_FROST);
+        sw.sendParticles(ParticleTypes.SPLASH, sp.getX(), sp.getY() + 1.0, sp.getZ(), 80, 2.0, 1.5, 2.0, 0.2);
+        sw.sendParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.0, sp.getZ(), 45, 2.2, 1.5, 2.2, 0.08);
+        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundSource.PLAYERS, 1.9f, 1.1f);
+        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 1.6f, 0.9f);
 
-        Box box = new Box(sp.getX() - 8.5, sp.getY() - 3.0, sp.getZ() - 8.5, sp.getX() + 8.5, sp.getY() + 5.0, sp.getZ() + 8.5);
-        for (Entity e : sw.getOtherEntities(sp, box)) {
+        AABB box = new AABB(sp.getX() - 8.5, sp.getY() - 3.0, sp.getZ() - 8.5, sp.getX() + 8.5, sp.getY() + 5.0, sp.getZ() + 8.5);
+        for (Entity e : sw.getEntities(sp, box)) {
             if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                 living.hurtTime = 0;
-                float dmg = living.getType().isIn(net.minecraft.registry.tag.EntityTypeTags.UNDEAD) ? 65.0f : 32.0f;
-                living.damage(sw, sw.getDamageSources().magic(), dmg);
-                Vec3d push = living.getPos().subtract(sp.getPos()).normalize().multiply(1.6);
-                living.addVelocity(push.x, 0.5, push.z);
+                living.invulnerableTime = 0;
+                float dmg = living.isInvertedHealAndHarm() ? 65.0f : 32.0f;
+                living.hurtServer(sw, sw.damageSources().magic(), dmg);
+                Vec3 push = living.position().subtract(sp.position()).normalize().scale(1.6);
+                living.push(push.x, 0.5, push.z);
             }
         }
-        sp.sendMessage(RainbowTextUtil.flowing("✟ 生命之水 ✟",
+        sp.displayClientMessage(RainbowTextUtil.flowing("✟ 生命之水 ✟",
                 RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.2f, true, false), true);
-        sp.getItemCooldownManager().set(this.getDefaultStack(), 80);
+        sp.getCooldowns().addCooldown(new ItemStack(this), 80);
     }
 
     @Override
-    public Text getName(ItemStack stack) {
+    public Component getName(ItemStack stack) {
         return RainbowTextUtil.flowing("食人魔女圣像 · 生命之水", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.2f, true, false);
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
-        tooltip.add(Text.literal("俄罗斯成教 · 歼灭白书 · 瓦西里莎秘仪灵装").formatted(Formatting.AQUA));
-        tooltip.add(Text.literal("右键 / [Z]：汲取「生命之水」瞬间回复 18 血 + 再生/护盾，并除魔震退周围敌人 (耗魔 85)").formatted(Formatting.GOLD));
-        tooltip.add(Text.literal("※ 对亡灵生物造成双倍除魔重创 | 可装入「魔导核心匣」[K]").formatted(Formatting.GRAY));
+    public void appendHoverText(ItemStack stack, Item.TooltipContext world, List<Component> tooltip, TooltipFlag context) {
+        tooltip.add(Component.literal("俄罗斯成教 · 歼灭白书 · 瓦西里莎秘仪灵装").withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.literal("右键 / [Z]：汲取「生命之水」瞬间回复 18 血 + 再生/护盾，并除魔震退周围敌人 (耗魔 85)").withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.literal("※ 对亡灵生物造成双倍除魔重创 | 可装入「魔导核心匣」[K]").withStyle(ChatFormatting.GRAY));
     }
 }

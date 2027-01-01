@@ -1,16 +1,16 @@
 package com.othinus.gungnir.entity;
 
 import com.othinus.gungnir.GungnirMod;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 通用施法魔法阵视觉实体（4 阶随魔法等级递增华丽度）：
@@ -27,20 +27,21 @@ public class MagicCastEffectEntity extends Entity {
     public static final int COLOR_THUNDER = 3; // 雷霆青蓝（托尔）
     public static final int COLOR_COSMIC = 4;  // 深渊紫金（芬里尔/魔神）
 
-    private static final TrackedData<Integer> TIER = DataTracker.registerData(MagicCastEffectEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<Integer> COLOR_THEME = DataTracker.registerData(MagicCastEffectEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<Float> CAST_YAW = DataTracker.registerData(MagicCastEffectEntity.class, TrackedDataHandlerRegistry.FLOAT);
-    private static final TrackedData<Integer> AGE = DataTracker.registerData(MagicCastEffectEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<Integer> MAX_AGE = DataTracker.registerData(MagicCastEffectEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final EntityDataAccessor<Integer> TIER = SynchedEntityData.defineId(MagicCastEffectEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> COLOR_THEME = SynchedEntityData.defineId(MagicCastEffectEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> CAST_YAW = SynchedEntityData.defineId(MagicCastEffectEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(MagicCastEffectEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> MAX_AGE = SynchedEntityData.defineId(MagicCastEffectEntity.class, EntityDataSerializers.INT);
 
-    public MagicCastEffectEntity(EntityType<? extends MagicCastEffectEntity> type, World world) {
+    public MagicCastEffectEntity(EntityType<? extends MagicCastEffectEntity> type, Level world) {
         super(type, world);
-        this.noClip = true;
+        this.noPhysics = true;
+        // noCulling handled by Renderer.shouldRender()=true
     }
 
-    public static void spawn(ServerWorld world, Vec3d pos, float yaw, int tier, int colorTheme) {
+    public static void spawn(ServerLevel world, Vec3 pos, float yaw, int tier, int colorTheme) {
         MagicCastEffectEntity fx = new MagicCastEffectEntity(GungnirMod.MAGIC_CAST_EFFECT_ENTITY, world);
-        fx.setPosition(pos.x, pos.y, pos.z);
+        fx.setPos(pos.x, pos.y, pos.z);
         int clampedTier = Math.max(1, Math.min(4, tier));
         int maxAge = switch (clampedTier) {
             case 1 -> 28; // 1.4s
@@ -48,38 +49,38 @@ public class MagicCastEffectEntity extends Entity {
             case 3 -> 46; // 2.3s
             default -> 58; // 2.9s
         };
-        fx.dataTracker.set(TIER, clampedTier);
-        fx.dataTracker.set(COLOR_THEME, colorTheme);
-        fx.dataTracker.set(CAST_YAW, yaw);
-        fx.dataTracker.set(MAX_AGE, maxAge);
-        world.spawnEntity(fx);
+        fx.entityData.set(TIER, clampedTier);
+        fx.entityData.set(COLOR_THEME, colorTheme);
+        fx.entityData.set(CAST_YAW, yaw);
+        fx.entityData.set(MAX_AGE, maxAge);
+        world.addFreshEntity(fx);
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        builder.add(TIER, 1);
-        builder.add(COLOR_THEME, COLOR_GOLD);
-        builder.add(CAST_YAW, 0.0f);
-        builder.add(AGE, 0);
-        builder.add(MAX_AGE, 30);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(TIER, 1);
+        builder.define(COLOR_THEME, COLOR_GOLD);
+        builder.define(CAST_YAW, 0.0f);
+        builder.define(AGE, 0);
+        builder.define(MAX_AGE, 30);
     }
 
-    public int getTier() { return this.dataTracker.get(TIER); }
-    public int getColorTheme() { return this.dataTracker.get(COLOR_THEME); }
-    public float getCastYaw() { return this.dataTracker.get(CAST_YAW); }
-    public int getEffectAge() { return this.dataTracker.get(AGE); }
-    public int getMaxAge() { return Math.max(1, this.dataTracker.get(MAX_AGE)); }
+    public int getTier() { return this.entityData.get(TIER); }
+    public int getColorTheme() { return this.entityData.get(COLOR_THEME); }
+    public float getCastYaw() { return this.entityData.get(CAST_YAW); }
+    public int getEffectAge() { return this.entityData.get(AGE); }
+    public int getMaxAge() { return Math.max(1, this.entityData.get(MAX_AGE)); }
 
     @Override
     public void tick() {
         super.tick();
-        if (this.getWorld().isClient()) {
+        if (this.level().isClientSide()) {
             int tier = getTier();
-            if (this.age % 2 == 0) {
+            if (this.tickCount % 2 == 0) {
                 double r = 1.5 + tier * 1.4;
                 for (int i = 0; i < tier * 2; i++) {
                     double a = this.random.nextDouble() * Math.PI * 2.0;
-                    this.getWorld().addParticle(
+                    this.level().addParticle(
                             tier >= 3 ? ParticleTypes.END_ROD : ParticleTypes.ENCHANT,
                             this.getX() + Math.cos(a) * r,
                             this.getY() + 0.2 + this.random.nextDouble() * (tier * 0.8),
@@ -95,26 +96,26 @@ public class MagicCastEffectEntity extends Entity {
         if (age >= getMaxAge()) {
             this.discard();
         } else {
-            this.dataTracker.set(AGE, age);
+            this.entityData.set(AGE, age);
         }
     }
 
     @Override
-    public boolean shouldRender(double distance) {
+    public boolean shouldRenderAtSqrDistance(double distance) {
         return distance < 256.0 * 256.0;
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
-        this.dataTracker.set(TIER, nbt.getInt("Tier"));
-        this.dataTracker.set(COLOR_THEME, nbt.getInt("Theme"));
-        this.dataTracker.set(CAST_YAW, nbt.getFloat("CastYaw"));
-        this.dataTracker.set(AGE, nbt.getInt("Age"));
-        this.dataTracker.set(MAX_AGE, Math.max(1, nbt.getInt("MaxAge")));
+    protected void readAdditionalSaveData(CompoundTag nbt) {
+        this.entityData.set(TIER, nbt.getInt("Tier"));
+        this.entityData.set(COLOR_THEME, nbt.getInt("Theme"));
+        this.entityData.set(CAST_YAW, nbt.getFloat("CastYaw"));
+        this.entityData.set(AGE, nbt.getInt("Age"));
+        this.entityData.set(MAX_AGE, Math.max(1, nbt.getInt("MaxAge")));
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt) {
+    protected void addAdditionalSaveData(CompoundTag nbt) {
         nbt.putInt("Tier", getTier());
         nbt.putInt("Theme", getColorTheme());
         nbt.putFloat("CastYaw", getCastYaw());
@@ -123,7 +124,7 @@ public class MagicCastEffectEntity extends Entity {
     }
 
     @Override
-    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
         return false;
     }
 }

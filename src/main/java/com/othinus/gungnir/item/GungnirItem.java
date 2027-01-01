@@ -1,4 +1,5 @@
 package com.othinus.gungnir.item;
+import net.minecraft.world.InteractionResult;
 
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
@@ -8,30 +9,30 @@ import com.othinus.gungnir.entity.WorldRiftEntity;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
 import com.othinus.gungnir.util.WorldPhaseManager;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Rarity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.item.consume.UseAction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 主神之枪（Gungnir）——源自《魔法禁书目录 新约》魔神欧提努斯的绝对之枪。
@@ -42,61 +43,62 @@ public class GungnirItem extends Item {
     public static final int MIN_THROW_TICKS = 6;         // 至少长按 0.3 秒松开才投掷
 
     public GungnirItem() {
-        super(com.othinus.gungnir.GungnirMod.baseItemSettings()
-                .maxCount(1)
-                .fireproof()
-                .rarity(Rarity.EPIC).attributeModifiers(com.othinus.gungnir.GungnirMod.weaponModifiers(1000000.0, -2.0)));
+        super(com.othinus.gungnir.GungnirMod.baseItemProperties()
+                .stacksTo(1)
+                .fireResistant()
+                .rarity(Rarity.EPIC)
+                .attributes(com.othinus.gungnir.GungnirMod.weaponModifiers(Double.POSITIVE_INFINITY, -2.0)));
     }
 
     @Override
-    public Text getName(ItemStack stack) {
+    public Component getName(ItemStack stack) {
         return RainbowTextUtil.rainbow("主神之枪", 1.8f, true);
     }
 
     @Override
-    public boolean hasGlint(ItemStack stack) {
+    public boolean isFoil(ItemStack stack) {
         return true;
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext world, List<Component> tooltip, TooltipFlag context) {
         tooltip.add(RainbowTextUtil.shimmer("「魔神·欧提努斯的绝对之枪 — Gungnir」", RainbowTextUtil.GOD_GOLD_PALETTE, 1.1f, false));
         tooltip.add(RainbowTextUtil.flowing("“投出即必中，必中即必杀，纵使被击落亦会回到掌中。”", RainbowTextUtil.GOD_GOLD_PALETTE, 0.9f, false, true));
-        tooltip.add(Text.literal("右键蓄力：投掷神枪 | 长按 10 秒：相位终焉 / 世界归还").formatted(Formatting.LIGHT_PURPLE));
+        tooltip.add(Component.literal("右键蓄力：投掷神枪 | 长按 10 秒：相位终焉 / 世界归还").withStyle(ChatFormatting.LIGHT_PURPLE));
     }
 
     @Override
-    public boolean postHit(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         GungnirProtection.obliterate(target, attacker);
         return true;
     }
 
     @Override
-    public UseAction getUseAction(ItemStack stack) {
-        return UseAction.SPEAR;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.SPEAR;
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
+    public int getUseDuration(ItemStack stack, net.minecraft.world.entity.LivingEntity entity) {
         return 72000;
     }
 
     @Override
-    public ActionResult use(World world, PlayerEntity user, Hand hand) {
-        ItemStack stack = user.getStackInHand(hand);
-        if (user.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
-            return ActionResult.FAIL;
+    public InteractionResult use(Level world, Player user, InteractionHand hand) {
+        ItemStack stack = user.getItemInHand(hand);
+        if (user.getCooldowns().isOnCooldown(new ItemStack(this))) {
+            return InteractionResult.FAIL;
         }
-        user.setCurrentHand(hand);
-        return ActionResult.CONSUME;
+        user.startUsingItem(hand);
+        return InteractionResult.CONSUME;
     }
 
     @Override
-    public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
-        int usedTicks = this.getMaxUseTime(stack, user) - remainingUseTicks;
+    public void onUseTick(Level world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
+        int usedTicks = this.getUseDuration(stack, user) - remainingUseTicks;
 
         // 蓄力粒子与共鸣音效提示
-        if (world.isClient()) {
+        if (world.isClientSide()) {
             if (usedTicks > 10 && usedTicks < ULTIMATE_CHARGE_TICKS) {
                 float progress = (float) usedTicks / ULTIMATE_CHARGE_TICKS;
                 double radius = 1.2 + progress * 2.8;
@@ -114,87 +116,86 @@ public class GungnirItem extends Item {
                 }
             } else if (usedTicks >= ULTIMATE_CHARGE_TICKS) {
                 // 客户端同步立即停止右键使用，防止松手瞬间误触发投掷
-                if (user instanceof PlayerEntity player) {
-                    player.getItemCooldownManager().set(this.getDefaultStack(), 40);
+                if (user instanceof Player player) {
+                    player.getCooldowns().addCooldown(new ItemStack(this), 40);
                 }
-                user.clearActiveItem();
+                user.stopUsingItem();
             }
-        } else if (world instanceof ServerWorld serverWorld) {
+        } else if (world instanceof ServerLevel serverWorld) {
             if (usedTicks == 60 || usedTicks == 120 || usedTicks == 170) {
                 float pitch = 0.7f + (usedTicks / 200.0f) * 0.9f;
                 serverWorld.playSound(null, user.getX(), user.getY(), user.getZ(),
-                        SoundEvents.BLOCK_BEACON_POWER_SELECT, SoundCategory.PLAYERS, 1.2f, pitch);
+                        SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.2f, pitch);
             }
             // 长按右键满 10 秒（200 ticks），触发终极技并自动取消右键状态 + 施加冷却防止误投掷
-            if (usedTicks >= ULTIMATE_CHARGE_TICKS && user instanceof PlayerEntity player) {
-                player.getItemCooldownManager().set(this.getDefaultStack(), 40);
+            if (usedTicks >= ULTIMATE_CHARGE_TICKS && user instanceof Player player) {
+                player.getCooldowns().addCooldown(new ItemStack(this), 40);
                 triggerUltimate(serverWorld, player);
-                player.clearActiveItem();
+                player.stopUsingItem();
             }
         }
     }
 
     @Override
-    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (!(user instanceof PlayerEntity player)) {
+    public boolean releaseUsing(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks) {
+        if (!(user instanceof Player player)) {
             return false;
         }
         // 刚释放完终极技处于冷却中，禁止触发投掷
-        if (player.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
+        if (player.getCooldowns().isOnCooldown(new ItemStack(this))) {
             return false;
         }
-        int usedTicks = this.getMaxUseTime(stack, user) - remainingUseTicks;
+        int usedTicks = this.getUseDuration(stack, user) - remainingUseTicks;
         // 达到或超过 10 秒时已触发终极技，不再投掷
         if (usedTicks < MIN_THROW_TICKS || usedTicks >= ULTIMATE_CHARGE_TICKS) {
             return false;
         }
 
-        if (!world.isClient() && world instanceof ServerWorld serverWorld) {
+        if (!world.isClientSide() && world instanceof ServerLevel serverWorld) {
             ItemStack spearCopy = stack.copy();
             ThrownGungnirEntity thrown = new ThrownGungnirEntity(serverWorld, player, spearCopy);
-            Vec3d look = player.getRotationVec(1.0f).normalize();
-            Vec3d spawnPos = player.getEyePos().add(look.multiply(0.8));
-            thrown.setPosition(spawnPos.x, spawnPos.y, spawnPos.z);
+            Vec3 look = player.getViewVector(1.0f).normalize();
+            Vec3 spawnPos = player.getEyePosition().add(look.scale(0.8));
+            thrown.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
             // 速度：每秒 5 格方块 = 0.25 格/tick
             thrown.launch(look);
-            serverWorld.spawnEntity(thrown);
+            serverWorld.addFreshEntity(thrown);
 
             // 标记投掷者在投掷期间继续享有“完美魔神”保护
-            GungnirProtection.markThrower(player.getUuid());
+            GungnirProtection.markThrower(player.getUUID());
 
             // 从玩家手中暂时移出，爆炸结束后归还
             stack.setCount(0);
 
             serverWorld.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    ModSounds.MAGIC_THROW, SoundCategory.PLAYERS, 2.2f, 1.0f);
+                    ModSounds.MAGIC_THROW, SoundSource.PLAYERS, 2.2f, 1.0f);
             serverWorld.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.ITEM_TRIDENT_THROW, SoundCategory.PLAYERS, 1.1f, 0.85f);
+                    SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1.1f, 0.85f);
         }
-    
         return true;
     }
 
-    private void triggerUltimate(ServerWorld world, PlayerEntity player) {
+    private void triggerUltimate(ServerLevel world, Player player) {
         // 避免同一玩家同时叠加多个终极技实体
-        List<WorldRiftEntity> existing = world.getEntitiesByClass(
+        List<WorldRiftEntity> existing = world.getEntitiesOfClass(
                 WorldRiftEntity.class,
-                player.getBoundingBox().expand(256.0),
-                e -> player.getUuid().equals(e.getOwnerUuid())
+                player.getBoundingBox().inflate(256.0),
+                e -> player.getUUID().equals(e.getOwnerUuid())
         );
         if (!existing.isEmpty()) {
             return;
         }
         boolean restoreMode = WorldPhaseManager.isWorldVoid(world);
         WorldRiftEntity rift = new WorldRiftEntity(world, player, restoreMode);
-        world.spawnEntity(rift);
+        world.addFreshEntity(rift);
         if (restoreMode) {
-            player.sendMessage(RainbowTextUtil.flowing("✦ 相位重塑 · 世界归还 ✦", RainbowTextUtil.GOD_GOLD_PALETTE, 1.4f, true, false), true);
+            player.displayClientMessage(RainbowTextUtil.flowing("✦ 相位重塑 · 世界归还 ✦", RainbowTextUtil.GOD_GOLD_PALETTE, 1.4f, true, false), true);
             world.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    ModSounds.WORLD_RESTORE, SoundCategory.PLAYERS, 3.5f, 1.0f);
+                    ModSounds.WORLD_RESTORE, SoundSource.PLAYERS, 3.5f, 1.0f);
         } else {
-            player.sendMessage(RainbowTextUtil.flowing("✦ 主神之枪 · 相位终焉 ✦", RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.4f, true, false), true);
+            player.displayClientMessage(RainbowTextUtil.flowing("✦ 主神之枪 · 相位终焉 ✦", RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.4f, true, false), true);
             world.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    ModSounds.PHASE_DESTROY, SoundCategory.PLAYERS, 3.5f, 1.0f);
+                    ModSounds.PHASE_DESTROY, SoundSource.PLAYERS, 3.5f, 1.0f);
         }
     }
 }

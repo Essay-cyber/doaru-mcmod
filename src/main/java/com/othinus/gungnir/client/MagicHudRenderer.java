@@ -3,11 +3,9 @@ package com.othinus.gungnir.client;
 import com.othinus.gungnir.magic.LeyLineManager;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.magic.SaintSystem;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderTickCounter;
-import net.minecraft.item.ItemStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 魔禁魔力、地脉、圣人体质与「当前激活魔导核心」HUD 渲染器。
@@ -60,15 +58,11 @@ public final class MagicHudRenderer {
     public static int getClientGoldenTier() { return clientGoldenTier; }
     public static int getClientGoldenMask() { return clientGoldenMask; }
 
-    public static void register() {
-        HudRenderCallback.EVENT.register(MagicHudRenderer::render);
-    }
+    public static void render(GuiGraphics ctx, float tickDelta) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.options.hideGui) return;
 
-    private static void render(DrawContext ctx, RenderTickCounter tickCounter) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || client.options.hudHidden) return;
-
-        int screenH = client.getWindow().getScaledHeight();
+        int screenH = client.getWindow().getGuiScaledHeight();
         boolean isSaint = clientSaintOrdinal > 0 && clientSaintOrdinal < SaintSystem.SaintType.values().length;
         int x = 10;
         int y = screenH - (isSaint ? 82 : 72);
@@ -102,7 +96,11 @@ public final class MagicHudRenderer {
                 default -> 0xB2BEC3;
             };
         }
-        ctx.drawTextWithShadow(client.textRenderer, tierName, x, y - 12, tierColor);
+        ctx.drawString(client.font, tierName, x, y - 12, tierColor);
+        if (VfxConfig.isEnhanced()) {
+            String badge = "✦增强";
+            ctx.drawString(client.font, badge, x + barW + 4 - client.font.width(badge), y - 12, 0xFFFFE066);
+        }
 
         // 2. 魔力进度条
         ctx.fill(x, y, x + barW, y + barH, 0xFF1A1D2E);
@@ -113,23 +111,23 @@ public final class MagicHudRenderer {
         ctx.fill(x, y, x + fillW, y + barH, barColor);
 
         String manaText = infinite ? "魔力: ∞" : ("魔力: " + (int) clientMana + "/" + (int) clientMaxMana);
-        ctx.drawTextWithShadow(client.textRenderer, manaText, x, y + 10, 0xE0F0FF);
+        ctx.drawString(client.font, manaText, x, y + 10, 0xE0F0FF);
 
         // 3. 脚下地脉浓度
         int leyPct = Math.round(clientLey * 100);
         boolean nexus = clientLey >= LeyLineManager.NEXUS_THRESHOLD;
         String leyText = nexus ? ("地脉: " + leyPct + "% [灵脉交汇]") : ("地脉: " + leyPct + "%");
-        ctx.drawTextWithShadow(client.textRenderer, leyText, x, y + 19, nexus ? 0x55EFC4 : 0x95A5A6);
+        ctx.drawString(client.font, leyText, x, y + 19, nexus ? 0x55EFC4 : 0x95A5A6);
 
         // 4. 当前激活的魔导核心快捷栏预览（[K]打开核心匣 [B]切换 [Z]施放）
         int coreY = y + 29;
         if (!clientActiveCoreStack.isEmpty()) {
-            ctx.drawItem(clientActiveCoreStack, x, coreY);
-            ctx.drawTextWithShadow(client.textRenderer,
-                    "[" + (clientActiveCoreSlot + 1) + "] " + clientActiveCoreStack.getName().getString(),
+            ctx.renderItem(clientActiveCoreStack, x, coreY);
+            ctx.drawString(client.font,
+                    "[" + (clientActiveCoreSlot + 1) + "] " + clientActiveCoreStack.getHoverName().getString(),
                     x + 19, coreY + 4, 0xFF74F9FF);
         } else {
-            ctx.drawTextWithShadow(client.textRenderer, "魔导核心匣: 空 ([K]装载)", x, coreY + 4, 0xFF8892A8);
+            ctx.drawString(client.font, "魔导核心匣: 空 ([K]装载)", x, coreY + 4, 0xFF8892A8);
         }
 
         // 5. 圣人体质与圣人崩坏状态
@@ -138,7 +136,7 @@ public final class MagicHudRenderer {
             String saintLine = (clientStigmaSec > 0)
                     ? ("★ 圣人崩坏中 (" + clientStigmaSec + "s)")
                     : ("★ " + sType.displayName + " [X]");
-            ctx.drawTextWithShadow(client.textRenderer, saintLine, x, coreY + 18, clientStigmaSec > 0 ? 0xFFFF7675 : 0xFFFFE66D);
+            ctx.drawString(client.font, saintLine, x, coreY + 18, clientStigmaSec > 0 ? 0xFFFF7675 : 0xFFFFE66D);
         }
     }
 }

@@ -1,9 +1,10 @@
 plugins {
-    id 'fabric-loom' version "${loom_version}"
+    id 'java-library'
     id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.152'
 }
 
-version = "${project.mod_version}+mc${project.minecraft_version}"
+version = "${project.mod_version}+mc${project.minecraft_version}-neoforge"
 group = project.maven_group
 
 base {
@@ -14,21 +15,7 @@ repositories {
     mavenCentral()
     maven {
         name = "Jared's maven"
-        url = "https://maven.blamejared.com/"
-    }
-}
-
-dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-}
-
-processResources {
-    inputs.property "version", project.version
-    filesMatching("fabric.mod.json") {
-        expand "version": project.version
+        url = 'https://maven.blamejared.com/'
     }
 }
 
@@ -41,13 +28,34 @@ java {
     targetCompatibility = JavaVersion.VERSION_21
 }
 
+neoForge {
+    version = project.neo_version
+
+    mods {
+        gungnir {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    compileOnly "mezz.jei:jei-1.21.4-neoforge-api:${project.jei_version}"
+}
+
+processResources {
+    inputs.property 'version', project.mod_version
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand 'version': project.mod_version
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
-    it.options.release = 21
-    it.options.encoding = "UTF-8"
+    options.release = 21
+    options.encoding = 'UTF-8'
 }
 
 jar {
-    from("LICENSE") {
+    from('LICENSE') {
         rename { "${it}_${project.base.archivesName.get()}" }
     }
 }

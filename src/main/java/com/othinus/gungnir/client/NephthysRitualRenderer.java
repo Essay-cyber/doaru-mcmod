@@ -1,14 +1,14 @@
 package com.othinus.gungnir.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import com.othinus.gungnir.entity.NephthysRitualEntity;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 
 /**
@@ -20,30 +20,30 @@ import org.joml.Matrix4f;
  */
 public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity, EntityHolderRenderState<NephthysRitualEntity>> {
 
-    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
+    private static final ResourceLocation WHITE_TEX = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
 
-    public NephthysRitualRenderer(EntityRendererFactory.Context ctx) {
+    public NephthysRitualRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
     }
 
-    @Override
+        @Override
     public EntityHolderRenderState<NephthysRitualEntity> createRenderState() {
         return new EntityHolderRenderState<>();
     }
 
     @Override
-    public void updateRenderState(NephthysRitualEntity entity, EntityHolderRenderState<NephthysRitualEntity> state, float tickDelta) {
-        super.updateRenderState(entity, state, tickDelta);
+    public void extractRenderState(NephthysRitualEntity entity, EntityHolderRenderState<NephthysRitualEntity> state, float tickDelta) {
+        super.extractRenderState(entity, state, tickDelta);
         state.entity = entity;
-        state.tickDelta = tickDelta;
+        state.partialTick = tickDelta;
     }
 
     @Override
-    public void render(EntityHolderRenderState<NephthysRitualEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+    public void render(EntityHolderRenderState<NephthysRitualEntity> state, PoseStack matrices, MultiBufferSource vertexConsumers, int light) {
         NephthysRitualEntity entity = state.entity;
         if (entity == null) return;
-        float yaw = entity.getYaw();
-        float tickDelta = state.tickDelta;
+        float tickDelta = state.partialTick;
+        float yaw = entity.getYRot();
         float age = entity.getRitualAge() + tickDelta;
         float t = age / 20.0f;
         float fadeIn = Math.min(1.0f, age / 14.0f);
@@ -55,37 +55,46 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity,
 
         float expand = Math.min(1.0f, age / 30.0f);
 
-        matrices.push();
+        matrices.pushPose();
 
         // 1. 地面古埃及安卡铭文与黄金-尼罗蓝象形大阵（扩大至 22 格）
-        matrices.push();
+        matrices.pushPose();
         matrices.translate(0.0, 0.25, 0.0);
         UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.EGYPTIAN, 22.0f * expand, t, alpha);
         drawEgyptianMagicCircle(matrices, vertexConsumers, 15.5f * expand, -t * 0.85f, alpha * 0.88f);
-        matrices.pop();
+        matrices.popPose();
 
         // 2. 高空（+18 格）天穹安卡象形法阵 + 旋转 3D 黄金倒金字塔
         float skyY = 18.0f;
-        matrices.push();
+        matrices.pushPose();
         matrices.translate(0.0, skyY, 0.0);
         UltimateFx.drawSigilArray(matrices, vertexConsumers, UltimateFx.EGYPTIAN, 16.0f * expand, -t * 1.15f, alpha * 0.92f);
         drawEgyptianMagicCircle(matrices, vertexConsumers, 11.5f * expand, t * 0.9f, alpha * 0.85f);
 
         // 悬浮倒金字塔（尖端朝下）
-        matrices.push();
+        matrices.pushPose();
         matrices.translate(0.0, -3.5 + Math.sin(t * 2.2) * 0.45, 0.0);
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(t * 48.0f));
+        matrices.mulPose(Axis.YP.rotationDegrees(t * 48.0f));
         float pyrScale = 4.2f * expand;
         if (age >= NephthysRitualEntity.TRIGGER_TICK) {
             float pulse = Math.min(1.0f, (age - NephthysRitualEntity.TRIGGER_TICK) / 20.0f);
             pyrScale *= (1.0f + pulse * 0.35f);
         }
         drawInvertedPyramid(matrices, vertexConsumers, pyrScale, alpha);
-        matrices.pop();
-        matrices.pop();
+        if (VfxConfig.isEnhanced()) {
+            UltimateFx.drawAstrolabeRings(matrices, vertexConsumers, UltimateFx.EGYPTIAN, pyrScale * 1.95f, t * 1.25f, alpha * 0.88f);
+        }
+        matrices.popPose();
+        matrices.popPose();
 
-        // 3. 4 道从地面盘旋攀升至高空的白色圣绷带光带
+        // 3. 圣绷带光带（标准 4 股 / 增强 8 股交错螺旋）
         drawSpiralBandages(matrices, vertexConsumers, 9.5f * expand, skyY, t, alpha * 0.82f);
+        if (VfxConfig.isEnhanced()) {
+            matrices.pushPose();
+            matrices.mulPose(Axis.YP.rotationDegrees(45.0f));
+            drawSpiralBandages(matrices, vertexConsumers, 12.2f * expand, skyY, -t * 1.15f, alpha * 0.65f);
+            matrices.popPose();
+        }
 
         // 4. 触发后（age >= 50t）：3D 爆炸冲击球体 + 三轴冲击波 + 360° 席卷天地的尼罗河水潮光环
         if (age >= NephthysRitualEntity.TRIGGER_TICK) {
@@ -101,7 +110,7 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity,
                 float outerR = 3.0f + (float) Math.pow(expProg, 0.55) * 34.0f;
                 float innerR = 2.0f + (float) Math.pow(expProg, 0.6) * 20.0f;
 
-                matrices.push();
+                matrices.pushPose();
                 matrices.translate(0.0, 4.5, 0.0);
                 // 外层：尼罗碧蓝爆炸能量球
                 drawExplosionSphere(matrices, vertexConsumers, outerR, 0.08f, 0.80f, 0.98f, expAlpha * 0.45f);
@@ -109,18 +118,18 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity,
                 drawExplosionSphere(matrices, vertexConsumers, innerR, 1.00f, 0.92f, 0.62f, expAlpha * 0.68f);
 
                 // 倾斜交叉冲击波光环
-                matrices.push();
-                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(32.0f));
-                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(24.0f));
+                matrices.pushPose();
+                matrices.mulPose(Axis.XP.rotationDegrees(32.0f));
+                matrices.mulPose(Axis.ZP.rotationDegrees(24.0f));
                 drawFlatRing(matrices, vertexConsumers, 0.0f, outerR * 1.22f, 2.6f, 0.99f, 0.84f, 0.42f, expAlpha * 0.85f);
-                matrices.pop();
+                matrices.popPose();
 
-                matrices.push();
-                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-35.0f));
-                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-20.0f));
+                matrices.pushPose();
+                matrices.mulPose(Axis.XP.rotationDegrees(-35.0f));
+                matrices.mulPose(Axis.ZP.rotationDegrees(-20.0f));
                 drawFlatRing(matrices, vertexConsumers, 0.0f, outerR * 1.15f, 2.2f, 0.85f, 0.98f, 1.0f, expAlpha * 0.80f);
-                matrices.pop();
-                matrices.pop();
+                matrices.popPose();
+                matrices.popPose();
             }
 
             // 外圈尼罗河水刃巨浪环 + 高耸洪流冲击波光墙
@@ -135,18 +144,17 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity,
             }
         }
 
-        matrices.pop();
-        super.render(state, matrices, vertexConsumers, light);
+        matrices.popPose();
     }
 
     /**
      * 古埃及黄金-尼罗蓝象形魔法阵：双外金环 + 碧蓝八芒圣星 + 旋转内接四角神殿框。
      */
-    private void drawEgyptianMagicCircle(MatrixStack matrices, VertexConsumerProvider vcp,
+    private void drawEgyptianMagicCircle(PoseStack matrices, MultiBufferSource vcp,
                                          float radius, float timeSec, float alpha) {
         if (radius <= 0.1f) return;
-        matrices.push();
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(timeSec * 22.0f));
+        matrices.pushPose();
+        matrices.mulPose(Axis.YP.rotationDegrees(timeSec * 22.0f));
 
         // 外双金环
         drawFlatRing(matrices, vcp, 0.0f, radius, 0.42f, 0.99f, 0.80f, 0.34f, alpha * 0.92f);
@@ -158,21 +166,21 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity,
         drawPolygonOutline(matrices, vcp, radius * 0.88f, 4, (float) (Math.PI / 4.0), 0.28f, 0.10f, 0.85f, 0.95f, alpha * 0.90f);
 
         // 内接反向旋转三角（金字塔基底象征）
-        matrices.push();
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-timeSec * 45.0f));
+        matrices.pushPose();
+        matrices.mulPose(Axis.YP.rotationDegrees(-timeSec * 45.0f));
         drawPolygonOutline(matrices, vcp, radius * 0.48f, 3, 0.0f, 0.24f, 0.96f, 0.97f, 1.0f, alpha * 0.88f);
         drawPolygonOutline(matrices, vcp, radius * 0.48f, 3, (float) Math.PI, 0.24f, 0.99f, 0.80f, 0.34f, alpha * 0.88f);
-        matrices.pop();
+        matrices.popPose();
 
-        matrices.pop();
+        matrices.popPose();
     }
 
     /**
      * 3D 黄金倒金字塔（底面在上，尖端朝下，含 4 个半透明流金三角面与 8 条炽亮金棱）。
      */
-    private void drawInvertedPyramid(MatrixStack matrices, VertexConsumerProvider vcp, float size, float alpha) {
-        Matrix4f mat = matrices.peek().getPositionMatrix();
-        VertexConsumer vc = vcp.getBuffer(RenderLayer.getBeaconBeam(WHITE_TEX, true));
+    private void drawInvertedPyramid(PoseStack matrices, MultiBufferSource vcp, float size, float alpha) {
+        Matrix4f mat = matrices.last().pose();
+        VertexConsumer vc = vcp.getBuffer(RenderType.beaconBeam(WHITE_TEX, true));
 
         float topY = size * 0.65f;
         float botY = -size * 0.95f;
@@ -214,11 +222,11 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity,
     /**
      * 4 道盘旋升空的白色圣绷带光带（还原奈芙蒂斯常驻包帯意象）。
      */
-    private void drawSpiralBandages(MatrixStack matrices, VertexConsumerProvider vcp,
+    private void drawSpiralBandages(PoseStack matrices, MultiBufferSource vcp,
                                     float radius, float height, float timeSec, float alpha) {
         if (radius <= 0.2f) return;
-        Matrix4f mat = matrices.peek().getPositionMatrix();
-        VertexConsumer vc = vcp.getBuffer(RenderLayer.getBeaconBeam(WHITE_TEX, true));
+        Matrix4f mat = matrices.last().pose();
+        VertexConsumer vc = vcp.getBuffer(RenderType.beaconBeam(WHITE_TEX, true));
 
         int strands = 4;
         int steps = 36;
@@ -249,11 +257,11 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity,
         }
     }
 
-    private void drawExplosionSphere(MatrixStack matrices, VertexConsumerProvider vcp,
+    private void drawExplosionSphere(PoseStack matrices, MultiBufferSource vcp,
                                      float radius, float r, float g, float b, float a) {
         if (radius <= 0.1f || a <= 0.01f) return;
-        Matrix4f mat = matrices.peek().getPositionMatrix();
-        VertexConsumer vc = vcp.getBuffer(RenderLayer.getBeaconBeam(WHITE_TEX, true));
+        Matrix4f mat = matrices.last().pose();
+        VertexConsumer vc = vcp.getBuffer(RenderType.beaconBeam(WHITE_TEX, true));
         int latSteps = 10;
         int lonSteps = 18;
         int ri = (int) (r * 255), gi = (int) (g * 255), bi = (int) (b * 255), ai = (int) (a * 255);
@@ -280,11 +288,11 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity,
         }
     }
 
-    private void drawFlatRing(MatrixStack matrices, VertexConsumerProvider vcp,
+    private void drawFlatRing(PoseStack matrices, MultiBufferSource vcp,
                               float y, float radius, float width,
                               float r, float g, float b, float a) {
-        Matrix4f mat = matrices.peek().getPositionMatrix();
-        VertexConsumer vc = vcp.getBuffer(RenderLayer.getBeaconBeam(WHITE_TEX, true));
+        Matrix4f mat = matrices.last().pose();
+        VertexConsumer vc = vcp.getBuffer(RenderType.beaconBeam(WHITE_TEX, true));
         int segs = 56;
         float rIn = Math.max(0.05f, radius - width);
         int ri = (int) (r * 255), gi = (int) (g * 255), bi = (int) (b * 255), ai = (int) (a * 255);
@@ -302,11 +310,11 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity,
         }
     }
 
-    private void drawPolygonOutline(MatrixStack matrices, VertexConsumerProvider vcp,
+    private void drawPolygonOutline(PoseStack matrices, MultiBufferSource vcp,
                                     float radius, int sides, float angleOffset, float lineWidth,
                                     float r, float g, float b, float a) {
-        Matrix4f mat = matrices.peek().getPositionMatrix();
-        VertexConsumer vc = vcp.getBuffer(RenderLayer.getBeaconBeam(WHITE_TEX, true));
+        Matrix4f mat = matrices.last().pose();
+        VertexConsumer vc = vcp.getBuffer(RenderType.beaconBeam(WHITE_TEX, true));
         int ri = (int) (r * 255), gi = (int) (g * 255), bi = (int) (b * 255), ai = (int) (a * 255);
 
         for (int i = 0; i < sides; i++) {
@@ -328,10 +336,10 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity,
 
     private void putTriAsQuad(VertexConsumer vc, Matrix4f mat, float[] p0, float[] p1, float[] p2,
                               int r, int g, int b, int a) {
-        vc.vertex(mat, p0[0], p0[1], p0[2]).color(r, g, b, a).texture(0, 0).overlay(0).light(0xF000F0).normal(0, 1, 0);
-        vc.vertex(mat, p1[0], p1[1], p1[2]).color(r, g, b, a).texture(1, 0).overlay(0).light(0xF000F0).normal(0, 1, 0);
-        vc.vertex(mat, p2[0], p2[1], p2[2]).color(r, g, b, a).texture(0.5f, 1).overlay(0).light(0xF000F0).normal(0, 1, 0);
-        vc.vertex(mat, p2[0], p2[1], p2[2]).color(r, g, b, a).texture(0.5f, 1).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.addVertex(mat, p0[0], p0[1], p0[2]).setColor(r, g, b, a).setUv(0, 0).setOverlay(0).setLight(0xF000F0).setNormal(0, 1, 0);
+        vc.addVertex(mat, p1[0], p1[1], p1[2]).setColor(r, g, b, a).setUv(1, 0).setOverlay(0).setLight(0xF000F0).setNormal(0, 1, 0);
+        vc.addVertex(mat, p2[0], p2[1], p2[2]).setColor(r, g, b, a).setUv(0.5f, 1).setOverlay(0).setLight(0xF000F0).setNormal(0, 1, 0);
+        vc.addVertex(mat, p2[0], p2[1], p2[2]).setColor(r, g, b, a).setUv(0.5f, 1).setOverlay(0).setLight(0xF000F0).setNormal(0, 1, 0);
     }
 
     private void putQuad(VertexConsumer vc, Matrix4f mat,
@@ -340,13 +348,14 @@ public class NephthysRitualRenderer extends EntityRenderer<NephthysRitualEntity,
                          float x2, float y2, float z2,
                          float x3, float y3, float z3,
                          int r, int g, int b, int a) {
-        vc.vertex(mat, x0, y0, z0).color(r, g, b, a).texture(0, 0).overlay(0).light(0xF000F0).normal(0, 1, 0);
-        vc.vertex(mat, x1, y1, z1).color(r, g, b, a).texture(1, 0).overlay(0).light(0xF000F0).normal(0, 1, 0);
-        vc.vertex(mat, x2, y2, z2).color(r, g, b, a).texture(1, 1).overlay(0).light(0xF000F0).normal(0, 1, 0);
-        vc.vertex(mat, x3, y3, z3).color(r, g, b, a).texture(0, 1).overlay(0).light(0xF000F0).normal(0, 1, 0);
+        vc.addVertex(mat, x0, y0, z0).setColor(r, g, b, a).setUv(0, 0).setOverlay(0).setLight(0xF000F0).setNormal(0, 1, 0);
+        vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, a).setUv(1, 0).setOverlay(0).setLight(0xF000F0).setNormal(0, 1, 0);
+        vc.addVertex(mat, x2, y2, z2).setColor(r, g, b, a).setUv(1, 1).setOverlay(0).setLight(0xF000F0).setNormal(0, 1, 0);
+        vc.addVertex(mat, x3, y3, z3).setColor(r, g, b, a).setUv(0, 1).setOverlay(0).setLight(0xF000F0).setNormal(0, 1, 0);
     }
 
-    public Identifier getTexture(NephthysRitualEntity entity) {
-        return WHITE_TEX;
+    @Override
+    public boolean shouldRender(NephthysRitualEntity entity, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return true;
     }
 }

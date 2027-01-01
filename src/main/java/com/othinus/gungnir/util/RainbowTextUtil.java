@@ -1,9 +1,9 @@
 package com.othinus.gungnir.util;
 
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.text.TextColor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 
 /**
  * 炫彩动态文字工具类（参考 arcanevortex 的 RainbowTextUtil 与 ColorUtils 设计）
@@ -43,8 +43,8 @@ public final class RainbowTextUtil {
     /**
      * 流动炫彩彩虹文字（用于“主神之枪”物品名称，60FPS 丝滑流变 + 周期性白金扫光）
      */
-    public static MutableText rainbow(String text, float speed, boolean bold) {
-        MutableText result = Text.empty();
+    public static MutableComponent rainbow(String text, float speed, boolean bold) {
+        MutableComponent result = Component.empty();
         double sec = elapsedSeconds();
         float basePhase = (float) ((sec * 0.55 * speed) % 1.0);
         float shimmerPos = (float) (((sec * 1.4 * speed) % 2.2) - 0.4);
@@ -60,7 +60,7 @@ public final class RainbowTextUtil {
                 rgb = lerpColor(rgb, 0xFFFFFF, boost * 0.65f);
             }
             Style style = Style.EMPTY.withColor(TextColor.fromRgb(rgb)).withBold(bold).withItalic(false);
-            result.append(Text.literal(String.valueOf(text.charAt(i))).setStyle(style));
+            result.append(Component.literal(String.valueOf(text.charAt(i))).setStyle(style));
         }
         return result;
     }
@@ -68,8 +68,8 @@ public final class RainbowTextUtil {
     /**
      * 多色流动渐变文字
      */
-    public static MutableText flowing(String text, int[] palette, float speed, boolean bold, boolean italic) {
-        MutableText result = Text.empty();
+    public static MutableComponent flowing(String text, int[] palette, float speed, boolean bold, boolean italic) {
+        MutableComponent result = Component.empty();
         double sec = elapsedSeconds();
         float basePhase = (float) ((sec * 0.65 * speed) % 1.0);
         int len = Math.max(text.length(), 1);
@@ -78,7 +78,7 @@ public final class RainbowTextUtil {
             if (t < 0) t += 1.0f;
             int rgb = sampleGradient(palette, t);
             Style style = Style.EMPTY.withColor(TextColor.fromRgb(rgb)).withBold(bold).withItalic(italic);
-            result.append(Text.literal(String.valueOf(text.charAt(i))).setStyle(style));
+            result.append(Component.literal(String.valueOf(text.charAt(i))).setStyle(style));
         }
         return result;
     }
@@ -86,8 +86,8 @@ public final class RainbowTextUtil {
     /**
      * 扫光闪耀文字（在底色流光上叠加一道高速掠过的纯白金高光）
      */
-    public static MutableText shimmer(String text, int[] palette, float speed, boolean italic) {
-        MutableText result = Text.empty();
+    public static MutableComponent shimmer(String text, int[] palette, float speed, boolean italic) {
+        MutableComponent result = Component.empty();
         double sec = elapsedSeconds();
         float shimmerPos = (float) (((sec * 1.2 * speed) % 2.4) - 0.5);
         int len = Math.max(text.length(), 1);
@@ -98,7 +98,7 @@ public final class RainbowTextUtil {
             float boost = Math.max(0.0f, 1.0f - dist * 5.5f);
             int rgb = lerpColor(baseRgb, 0xFFFFFF, boost * 0.85f);
             Style style = Style.EMPTY.withColor(TextColor.fromRgb(rgb)).withItalic(italic);
-            result.append(Text.literal(String.valueOf(text.charAt(i))).setStyle(style));
+            result.append(Component.literal(String.valueOf(text.charAt(i))).setStyle(style));
         }
         return result;
     }
@@ -106,12 +106,12 @@ public final class RainbowTextUtil {
     /**
      * 呼吸脉动渐变文字
      */
-    public static MutableText breathing(String text, int[] palette, float speed, boolean italic) {
+    public static MutableComponent breathing(String text, int[] palette, float speed, boolean italic) {
         double sec = elapsedSeconds();
         float wave = (float) (0.5 + 0.5 * Math.sin(sec * 2.5 * speed));
         int rgb = sampleGradient(palette, wave);
         Style style = Style.EMPTY.withColor(TextColor.fromRgb(rgb)).withItalic(italic);
-        return Text.literal(text).setStyle(style);
+        return Component.literal(text).setStyle(style);
     }
 
     public static int sampleGradient(int[] palette, float t) {

@@ -1,14 +1,13 @@
 package com.othinus.gungnir.client;
 
 import com.othinus.gungnir.entity.WorldRiftEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Box;
-
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.AABB;
 
 /**
  * 客户端全局视觉状态缓存：
@@ -21,11 +20,11 @@ public final class GungnirClientState {
     public static float localPlayerRaiseProgress = 0.0f;
     public static boolean localPlayerCastingUltimate = false;
 
-    private static final Set<Identifier> VOID_CONSUMED_WORLDS = ConcurrentHashMap.newKeySet();
+    private static final Set<ResourceLocation> VOID_CONSUMED_WORLDS = ConcurrentHashMap.newKeySet();
 
     private GungnirClientState() {}
 
-    public static void setWorldVoidFromServer(Identifier dimId, boolean isVoid) {
+    public static void setWorldVoidFromServer(ResourceLocation dimId, boolean isVoid) {
         if (isVoid) {
             VOID_CONSUMED_WORLDS.add(dimId);
         } else {
@@ -33,8 +32,8 @@ public final class GungnirClientState {
         }
     }
 
-    public static void tick(MinecraftClient client) {
-        if (client.world == null || client.player == null) {
+    public static void tick(Minecraft client) {
+        if (client.level == null || client.player == null) {
             VOID_CONSUMED_WORLDS.clear();
             currentVoidProgress = 0.0f;
             localPlayerRaiseProgress = 0.0f;
@@ -42,14 +41,14 @@ public final class GungnirClientState {
             return;
         }
 
-        Identifier dimId = client.world.getRegistryKey().getValue();
-        Box searchBox = client.player.getBoundingBox().expand(256.0);
-        List<WorldRiftEntity> rifts = client.world.getEntitiesByClass(WorldRiftEntity.class, searchBox, e -> true);
+        ResourceLocation dimId = client.level.dimension().location();
+        AABB searchBox = client.player.getBoundingBox().inflate(256.0);
+        List<WorldRiftEntity> rifts = client.level.getEntitiesOfClass(WorldRiftEntity.class, searchBox, e -> true);
 
         float voidLevel = VOID_CONSUMED_WORLDS.contains(dimId) ? 1.0f : 0.0f;
         float raise = 0.0f;
         boolean casting = false;
-        UUID localUuid = client.player.getUuid();
+        UUID localUuid = client.player.getUUID();
 
         for (WorldRiftEntity rift : rifts) {
             float vp = rift.getVoidProgress(0.0f);

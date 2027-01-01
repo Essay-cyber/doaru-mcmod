@@ -4,27 +4,25 @@ import com.othinus.gungnir.GungnirMod;
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.entity.DragonStrikeEntity;
 import com.othinus.gungnir.util.GungnirProtection;
-import com.othinus.gungnir.util.NbtUtil;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 上条当麻 · 幻想杀手（Imagine Breaker）三阶段状态与「神净讨魔」弑神穿透管理器：
@@ -72,22 +70,22 @@ public final class ImagineBreakerHelper {
      * 判断玩家背包/手持中是否持有「幻想杀手（灵装）」。
      */
     public static boolean hasImagineBreaker(@Nullable Entity entity) {
-        if (!(entity instanceof PlayerEntity player) || player.getInventory() == null) {
+        if (!(entity instanceof Player player) || player.getInventory() == null) {
             return false;
         }
         return !findImagineBreakerStack(player).isEmpty();
     }
 
-    public static ItemStack findImagineBreakerStack(PlayerEntity player) {
-        if (player.getMainHandStack().isOf(GungnirMod.IMAGINE_BREAKER_ITEM)) {
-            return player.getMainHandStack();
+    public static ItemStack findImagineBreakerStack(Player player) {
+        if (player.getMainHandItem().is(GungnirMod.IMAGINE_BREAKER_ITEM)) {
+            return player.getMainHandItem();
         }
-        if (player.getOffHandStack().isOf(GungnirMod.IMAGINE_BREAKER_ITEM)) {
-            return player.getOffHandStack();
+        if (player.getOffhandItem().is(GungnirMod.IMAGINE_BREAKER_ITEM)) {
+            return player.getOffhandItem();
         }
-        for (int i = 0; i < player.getInventory().size(); i++) {
-            ItemStack st = player.getInventory().getStack(i);
-            if (st.isOf(GungnirMod.IMAGINE_BREAKER_ITEM)) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack st = player.getInventory().getItem(i);
+            if (st.is(GungnirMod.IMAGINE_BREAKER_ITEM)) {
                 return st;
             }
         }
@@ -96,11 +94,11 @@ public final class ImagineBreakerHelper {
 
     public static int getStackStage(ItemStack stack) {
         if (stack.isEmpty()) return STAGE_IB;
-        return Math.max(STAGE_IB, Math.min(STAGE_KAMIJOU, NbtUtil.getInt(stack, NBT_STAGE)));
+        return Math.max(STAGE_IB, Math.min(STAGE_KAMIJOU, com.othinus.gungnir.util.NbtUtil.getInt(stack, NBT_STAGE)));
     }
 
     public static int getStage(@Nullable Entity entity) {
-        if (!(entity instanceof PlayerEntity player) || player.getInventory() == null) {
+        if (!(entity instanceof Player player) || player.getInventory() == null) {
             return -1;
         }
         ItemStack stack = findImagineBreakerStack(player);
@@ -108,36 +106,36 @@ public final class ImagineBreakerHelper {
             return -1;
         }
         int nbtStage = getStackStage(stack);
-        if (player.getUuid() != null) {
-            int cached = PLAYER_STAGE.getOrDefault(player.getUuid(), nbtStage);
+        if (player.getUUID() != null) {
+            int cached = PLAYER_STAGE.getOrDefault(player.getUUID(), nbtStage);
             if (nbtStage > cached) {
-                PLAYER_STAGE.put(player.getUuid(), nbtStage);
+                PLAYER_STAGE.put(player.getUUID(), nbtStage);
                 return nbtStage;
             }
             if (cached != nbtStage) {
-                NbtUtil.putInt(stack, NBT_STAGE, cached);
+                com.othinus.gungnir.util.NbtUtil.putInt(stack, NBT_STAGE, cached);
             }
             return cached;
         }
         return nbtStage;
     }
 
-    public static void setStage(PlayerEntity player, int stage) {
+    public static void setStage(Player player, int stage) {
         int clamped = Math.max(STAGE_IB, Math.min(STAGE_KAMIJOU, stage));
-        if (player.getUuid() != null) {
-            PLAYER_STAGE.put(player.getUuid(), clamped);
+        if (player.getUUID() != null) {
+            PLAYER_STAGE.put(player.getUUID(), clamped);
         }
         // 同步到玩家背包中全部幻想杀手灵装
         if (player.getInventory() != null) {
-            for (int i = 0; i < player.getInventory().size(); i++) {
-                ItemStack st = player.getInventory().getStack(i);
-                if (st.isOf(GungnirMod.IMAGINE_BREAKER_ITEM)) {
-                    NbtUtil.putInt(st, NBT_STAGE, clamped);
+            for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+                ItemStack st = player.getInventory().getItem(i);
+                if (st.is(GungnirMod.IMAGINE_BREAKER_ITEM)) {
+                    com.othinus.gungnir.util.NbtUtil.putInt(st, NBT_STAGE, clamped);
                 }
             }
         }
-        if (player.getOffHandStack().isOf(GungnirMod.IMAGINE_BREAKER_ITEM)) {
-            NbtUtil.putInt(player.getOffHandStack(), NBT_STAGE, clamped);
+        if (player.getOffhandItem().is(GungnirMod.IMAGINE_BREAKER_ITEM)) {
+            com.othinus.gungnir.util.NbtUtil.putInt(player.getOffhandItem(), NBT_STAGE, clamped);
         }
     }
 
@@ -166,10 +164,11 @@ public final class ImagineBreakerHelper {
     /**
      * 判断玩家是否正处于觉醒后的短暂免死保护帧内（防止同一 tick 连续多段伤害瞬间跳过两个阶段）。
      */
-    public static boolean isInAwakenGrace(PlayerEntity player) {
-        if (player.getUuid() == null || player.getWorld() == null) return false;
-        long until = AWAKEN_GRACE_UNTIL.getOrDefault(player.getUuid(), 0L);
-        return player.getWorld().getTime() < until;
+    public static boolean isInAwakenGrace(Player player) {
+        if (player.getUUID() == null || player.level() == null) return false;
+        long until = AWAKEN_GRACE_UNTIL.getOrDefault(player.getUUID(), 0L);
+        long diff = until - player.level().getGameTime();
+        return diff > 0L && diff <= 200L;
     }
 
     /**
@@ -181,7 +180,7 @@ public final class ImagineBreakerHelper {
      * @return true 表示死亡已被拦截免疫，调用方应取消死亡/伤害。
      */
     public static boolean tryInterceptLethal(LivingEntity target, @Nullable Entity attacker) {
-        if (!(target instanceof ServerPlayerEntity sp)) {
+        if (!(target instanceof ServerPlayer sp)) {
             return false;
         }
         int stage = getStage(sp);
@@ -202,30 +201,30 @@ public final class ImagineBreakerHelper {
             return true;
         }
 
-        ServerWorld sw = sp.getServerWorld();
+        ServerLevel sw = sp.serverLevel();
 
         if (stage == STAGE_IB) {
             // === 第一次死亡免疫 → 解放【龙王之颚（Dragon Strike）】！ ===
             setStage(sp, STAGE_DRAGON);
-            AWAKEN_GRACE_UNTIL.put(sp.getUuid(), sw.getTime() + 60L); // 3 秒觉醒保护
+            AWAKEN_GRACE_UNTIL.put(sp.getUUID(), sw.getGameTime() + 60L); // 3 秒觉醒保护
 
             sp.setHealth(sp.getMaxHealth());
             sp.setAbsorptionAmount(16.0f);
             sp.fallDistance = 0f;
-            sp.clearStatusEffects();
-            sp.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 200, 1, false, false));
+            sp.removeAllEffects();
+            sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 1, false, false));
 
             // 爆发黑红空间裂口 + 8 条不同色彩的 3D 龙王之颚实体呼啸而出（无魔法阵！）
-            Vec3d look = sp.getRotationVec(1.0f).normalize();
-            DragonStrikeEntity.spawn(sw, sp, sp.getEyePos(), look, DragonStrikeEntity.MODE_DRAGON_STRIKE);
+            Vec3 look = sp.getViewVector(1.0f).normalize();
+            DragonStrikeEntity.spawn(sw, sp, sp.getEyePosition(), look, DragonStrikeEntity.MODE_DRAGON_STRIKE);
 
-            sw.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, sp.getX(), sp.getY() + 1.2, sp.getZ(), 4, 1.5, 1.2, 1.5, 0.05);
-            sw.spawnParticles(ParticleTypes.DRAGON_BREATH, sp.getX(), sp.getY() + 1.2, sp.getZ(), 80, 2.2, 1.8, 2.2, 0.16);
-            sw.spawnParticles(ParticleTypes.SMOKE, sp.getX(), sp.getY() + 1.2, sp.getZ(), 60, 2.0, 1.5, 2.0, 0.12);
-            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.PLAYERS, 3.5f, 0.72f);
-            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.PHASE_DESTROY, SoundCategory.PLAYERS, 3.0f, 0.85f);
+            sw.sendParticles(ParticleTypes.EXPLOSION_EMITTER, sp.getX(), sp.getY() + 1.2, sp.getZ(), 4, 1.5, 1.2, 1.5, 0.05);
+            sw.sendParticles(ParticleTypes.DRAGON_BREATH, sp.getX(), sp.getY() + 1.2, sp.getZ(), 80, 2.2, 1.8, 2.2, 0.16);
+            sw.sendParticles(ParticleTypes.SMOKE, sp.getX(), sp.getY() + 1.2, sp.getZ(), 60, 2.0, 1.5, 2.0, 0.12);
+            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 3.5f, 0.72f);
+            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.PHASE_DESTROY, SoundSource.PLAYERS, 3.0f, 0.85f);
 
-            sp.sendMessage(RainbowTextUtil.flowing("✦ 幻想杀手破损 · 龙王之颚解放 ✦", DRAGON_PALETTE, 1.6f, true, false), true);
+            sp.displayClientMessage(RainbowTextUtil.flowing("✦ 幻想杀手破损 · 龙王之颚解放 ✦", DRAGON_PALETTE, 1.6f, true, false), true);
             return true;
         }
 
@@ -238,30 +237,30 @@ public final class ImagineBreakerHelper {
 
             // === 第二次死亡免疫（被魔神击杀）→ 觉醒至高【神净讨魔】！ ===
             setStage(sp, STAGE_KAMIJOU);
-            AWAKEN_GRACE_UNTIL.put(sp.getUuid(), sw.getTime() + 80L); // 4 秒破界无敌
+            AWAKEN_GRACE_UNTIL.put(sp.getUUID(), sw.getGameTime() + 80L); // 4 秒破界无敌
 
             sp.setHealth(sp.getMaxHealth());
             sp.setAbsorptionAmount(20.0f);
             sp.fallDistance = 0f;
-            sp.clearStatusEffects();
+            sp.removeAllEffects();
 
             // 赋予超越完美魔神的飞行权限
-            sp.getAbilities().allowFlying = true;
-            sp.sendAbilitiesUpdate();
-            GungnirProtection.markFlightGranted(sp.getUuid());
+            sp.getAbilities().mayfly = true;
+            sp.onUpdateAbilities();
+            GungnirProtection.markFlightGranted(sp.getUUID());
 
             // 爆发神净讨魔破界苍龙光爆（无魔法阵！）
-            Vec3d look = sp.getRotationVec(1.0f).normalize();
-            DragonStrikeEntity.spawn(sw, sp, sp.getEyePos(), look, DragonStrikeEntity.MODE_KAMIJOU_AWAKEN);
+            Vec3 look = sp.getViewVector(1.0f).normalize();
+            DragonStrikeEntity.spawn(sw, sp, sp.getEyePosition(), look, DragonStrikeEntity.MODE_KAMIJOU_AWAKEN);
 
-            sw.spawnParticles(ParticleTypes.FLASH, sp.getX(), sp.getY() + 1.5, sp.getZ(), 4, 0.6, 0.6, 0.6, 0.02);
-            sw.spawnParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.5, sp.getZ(), 140, 3.0, 2.5, 3.0, 0.28);
-            sw.spawnParticles(ParticleTypes.SONIC_BOOM, sp.getX(), sp.getY() + 1.5, sp.getZ(), 6, 2.0, 1.5, 2.0, 0.05);
-            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.PLAYERS, 4.0f, 1.15f);
-            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BLOCK_GLASS_BREAK, SoundCategory.PLAYERS, 3.5f, 0.55f);
-            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.PHASE_DESTROY, SoundCategory.PLAYERS, 4.0f, 1.25f);
+            sw.sendParticles(ParticleTypes.FLASH, sp.getX(), sp.getY() + 1.5, sp.getZ(), 4, 0.6, 0.6, 0.6, 0.02);
+            sw.sendParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.5, sp.getZ(), 140, 3.0, 2.5, 3.0, 0.28);
+            sw.sendParticles(ParticleTypes.SONIC_BOOM, sp.getX(), sp.getY() + 1.5, sp.getZ(), 6, 2.0, 1.5, 2.0, 0.05);
+            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 4.0f, 1.15f);
+            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 3.5f, 0.55f);
+            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.PHASE_DESTROY, SoundSource.PLAYERS, 4.0f, 1.25f);
 
-            sp.sendMessage(RainbowTextUtil.flowing("✦ 神净讨魔 · 超越魔神之境 ✦", KAMIJOU_PALETTE, 1.75f, true, false), true);
+            sp.displayClientMessage(RainbowTextUtil.flowing("✦ 神净讨魔 · 超越魔神之境 ✦", KAMIJOU_PALETTE, 1.75f, true, false), true);
             return true;
         }
 
@@ -272,7 +271,7 @@ public final class ImagineBreakerHelper {
      * 【神净讨魔】专属弑神抹杀：全模组唯一可以击杀完美魔神（主神之枪/普洛塞庇娜/奈芙蒂斯/科隆尊）的绝对手段！
      */
     public static boolean slayIncludingPerfectGod(@Nullable Entity target, @Nullable Entity attacker) {
-        if (target == null || target.getWorld().isClient() || target == attacker) {
+        if (target == null || target.level().isClientSide() || target == attacker) {
             return false;
         }
         // 不误伤神净讨魔自身的龙王之颚特效实体
@@ -285,5 +284,10 @@ public final class ImagineBreakerHelper {
         } finally {
             endKamijouGodSlaying();
         }
+    }
+
+    public static void resetAll() {
+        PLAYER_STAGE.clear();
+        AWAKEN_GRACE_UNTIL.clear();
     }
 }

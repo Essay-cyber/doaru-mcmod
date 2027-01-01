@@ -1,12 +1,22 @@
 # 魔法禁书目录：相位与魔道 (Toaru: Phases & Magic)
 
-> **Minecraft 1.20.1 & 1.21.4 · Fabric** | Inspired by *A Certain Magical Index (Toaru Majutsu no Index / New Testament / Genesis Testament)*
+> **Minecraft 1.20.1 (Forge) & 1.21.4 (NeoForge)** | Inspired by *A Certain Magical Index (Toaru Majutsu no Index / New Testament / Genesis Testament)*
 
-一款还原《魔法禁书目录》多魔法体系、多方块秘仪祭坛、偶像理论圣人体质、魔神权能、深渊大恶魔、幻想杀手与科学黑箱武装的大型魔幻战斗模组。每个体系均拥有独立的创造模式标签页、专属 3D 建模灵装、差异化几何大阵/光效渲染与独立成就进度树（1.20.1 版额外适配 JEI）。
+一款还原《魔法禁书目录》多魔法体系、多方块秘仪祭坛、偶像理论圣人体质、魔神权能、深渊大恶魔、幻想杀手与科学黑箱武装的大型魔幻战斗模组。每个体系均拥有独立的创造模式标签页、专属 3D 建模灵装、差异化几何大阵/光效渲染、内置拔刀剑战斗框架（1.20.1 额外可选软兼容正版《拔刀剑：重锋》）、「特效增强」开关与独立成就进度树（双端均可选适配 JEI）。
+
+> 自 `v2.2.0` 起已停止维护 Fabric 端，仅维护 **Forge 1.20.1** 与 **NeoForge 1.21.4**。
 
 ### 分支说明
-- `main` 分支：Minecraft **1.20.1** (Fabric / Java 17)
-- `1.21.4` 分支：Minecraft **1.21.4** (Fabric / Java 21)
+- `main` 分支：Minecraft **1.20.1** (Forge / Java 17)
+- `1.21.4` 分支：Minecraft **1.21.4** (NeoForge / Java 21)
+
+---
+
+## ✨ 新增特性 (v2.2.0)
+
+- **内置拔刀剑战斗与渲染框架**：七天七刀、女武神圣人巨剑、科隆尊火焰剑全面支持腰间 3D 佩鞘、拔刀/纳刀切换、多段连招、3D 弧形刀光、完美见切格挡、蓄力 SA 必杀、幻影剑齐射、瞬步突进与 D~SSS 华丽度评级 HUD；**1.20.1 Forge** 额外支持可选软兼容正版《拔刀剑：重锋 (SlashBlade: Resharped)》（零运行时强绑）。
+- **特效增强 (Enhanced VFX) 全局开关**：默认关闭以兼顾流畅度，可通过快捷键 **`[O]`**、模组列表「配置」按钮、魔导核心匣界面下方按钮或北欧魔导书右下角胶囊按钮随时热切换；开启后全模组 15+ 终极仪式、空间撕裂、浮空符文穹顶笼、跃动魔术闪电环与星芒光针全部解禁。
+- **全面深度体检修复**：修复跨存档状态残留、`gameTime` 冷却回绕、全魔法体系境界减伤、14 种武器/技能无敌帧吞伤、特效实体误删、唯闪瞬移卡脚、咒文文字环仰视剔除等 8 项核心问题。
 
 ---
 
@@ -28,9 +38,9 @@
 ## 🛠️ 本地构建与一键更新版本号
 
 ### 环境要求
-- JDK 17（Temurin 17）
-- Minecraft `1.20.1` + Fabric Loader `>=0.15.0` + Fabric API
-- 可选推荐：JEI（查看多方块祭坛配方）
+- `main` (1.20.1 Forge)：JDK 17（Temurin 17）、Minecraft `1.20.1` + Forge `>=47.3.0`
+- `1.21.4` (1.21.4 NeoForge)：JDK 21（Temurin 21）、Minecraft `1.21.4` + NeoForge `>=21.4.161`
+- 可选推荐：JEI（查看多方块祭坛配方）；1.20.1 额外可选《拔刀剑：重锋 (SlashBlade: Resharped)》
 
 ### 一键更新版本号脚本
 直接双击根目录的 `bump-version.bat`，或在 PowerShell 中运行：
@@ -40,12 +50,12 @@
 .\bump-version.ps1
 
 # 或直接命令行指定版本号并自动提交推送到 GitHub
-.\bump-version.ps1 -NewVersion 2.1.0 -GitPush
+.\bump-version.ps1 -NewVersion 2.2.0 -GitPush
 ```
 
 脚本会自动完成：
-1. 更新 `gradle.properties` 中的 `mod_version`（`fabric.mod.json` 会自动同步 `${version}`）；
-2. 调用 Gradle 编译生成 `build/libs/toaru-phases-magic-<版本号>.jar`；
+1. 更新 `gradle.properties` 中的 `mod_version`（`mods.toml` / `neoforge.mods.toml` 会自动同步 `${version}`）；
+2. 调用 Gradle 编译生成 `forge/build/libs/toaru-phases-magic-<版本号>+mc1.20.1-forge.jar`；
 3. 自动替换测试端 `mods` 目录中的旧版本 `.jar`（如存在）；
 4. 可选自动 `git add / commit / tag v<版本号> / push` 到 GitHub。
 

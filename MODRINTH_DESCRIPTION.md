@@ -1,8 +1,10 @@
 # 魔法禁书目录：相位与魔道 (Toaru: Phases & Magic)
 
-> **Minecraft 1.20.1 · Fabric** | Inspired by *A Certain Magical Index (Toaru Majutsu no Index / New Testament / Genesis Testament)*
+> **Minecraft 1.20.1 (Forge) & 1.21.4 (NeoForge)** | Inspired by *A Certain Magical Index (Toaru Majutsu no Index / New Testament / Genesis Testament)*
 
-一款还原《魔法禁书目录》多魔法体系、多方块秘仪祭坛、偶像理论圣人体质、魔神权能与科学黑箱武装的大型魔幻战斗模组。每个魔法体系均拥有独立的创造模式标签页、专属 3D 建模灵装、差异化几何魔法阵渲染、独立成就进度树及 JEI 配方适配。
+一款还原《魔法禁书目录》多魔法体系、多方块秘仪祭坛、偶像理论圣人体质、魔神权能与科学黑箱武装的大型魔幻战斗模组。每个魔法体系均拥有独立的创造模式标签页、专属 3D 建模灵装、差异化几何魔法阵渲染、内置拔刀剑战斗框架、「特效增强」开关与独立成就进度树（双端均可选适配 JEI）。
+
+> 自 `v2.2.0` 起已停止维护 Fabric 端，仅维护 **Forge 1.20.1** 与 **NeoForge 1.21.4**。
 
 ---
 
@@ -50,15 +52,15 @@
 - `V`：精炼生命力化为魔力
 - `X`：解放「圣人崩坏 (Stigma)」
 - `B` / `R` / `Z` / `N`：打开魔导核心匣 / 切换核心 / 施放核心技能 / 施放核心终极大招
+- `O`：一键切换「特效增强 (Enhanced VFX)」开关（也可在模组列表「配置」/ 魔导核心匣 / 北欧魔导书内切换）
 - A.A.A. 专属按键：电磁炮、全弹发射、电磁钻头、切换飞行速度档位（可在游戏「按键绑定」中自由修改）
 
 ---
 
 ## 📦 依赖说明 / Requirements
-- **Minecraft**: `1.20.1`
-- **Mod Loader**: `Fabric Loader >= 0.15.0`
-- **Required**: [Fabric API](https://modrinth.com/mod/fabric-api)
-- **Optional (Recommended)**: [JEI (Just Enough Items)](https://modrinth.com/mod/jei) — 查看全部多方块祭坛合成配方
+- **Minecraft**: `1.20.1` (Forge `>=47.3.0`) 或 `1.21.4` (NeoForge `>=21.4.161`)
+- **Required**: 无（零外部前置）
+- **Optional (Recommended)**: [JEI (Just Enough Items)](https://modrinth.com/mod/jei) — 查看全部多方块祭坛合成配方；1.20.1 Forge 额外可选 [SlashBlade: Resharped](https://modrinth.com/mod/slashblade-resharped)
 
 ---
 

@@ -1,34 +1,35 @@
 package com.othinus.gungnir.item;
+import net.minecraft.world.InteractionResult;
 
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 罗马正教暗部 · 神之右席「左方之地（Terra of the Left）」核心：
@@ -38,76 +39,77 @@ import java.util.Set;
  */
 public class TerraLightCoreItem extends Item {
 
-    public TerraLightCoreItem(Settings settings) {
+    public TerraLightCoreItem(Properties settings) {
         super(settings);
     }
 
     @Override
-    public ActionResult use(World world, PlayerEntity user, Hand hand) {
-        ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) return ActionResult.SUCCESS;
-        ServerPlayerEntity sp = (ServerPlayerEntity) user;
-        if (sp.isSneaking()) {
+    public InteractionResult use(Level world, Player user, InteractionHand hand) {
+        ItemStack stack = user.getItemInHand(hand);
+        if (world.isClientSide()) return InteractionResult.SUCCESS;
+        ServerPlayer sp = (ServerPlayer) user;
+        if (sp.isShiftKeyDown()) {
             castPriorityDefense(sp);
         } else {
             castLightExecutionBlade(sp);
         }
-        return ActionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
-    public void castLightExecutionBlade(ServerPlayerEntity sp) {
+    public void castLightExecutionBlade(ServerPlayer sp) {
         if (!PlayerMagicData.consumeMana(sp, 95f)) return;
-        ServerWorld sw = sp.getServerWorld();
+        ServerLevel sw = sp.serverLevel();
         PlayerMagicData.unlockChristianTier(sp, 3);
         PlayerMagicData.learnSpell(sp, PlayerMagicData.SPELL_CH_RIGHT_SEAT);
 
-        MagicCastEffectEntity.spawn(sw, sp.getPos(), sp.getYaw(), 3, MagicCastEffectEntity.COLOR_GOLD);
-        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_BEAM, SoundCategory.PLAYERS, 2.2f, 1.35f);
+        MagicCastEffectEntity.spawn(sw, sp.position(), sp.getYRot(), 3, MagicCastEffectEntity.COLOR_GOLD);
+        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_BEAM, SoundSource.PLAYERS, 2.2f, 1.35f);
 
-        Vec3d start = sp.getEyePos();
-        Vec3d dir = sp.getRotationVec(1.0f).normalize();
+        Vec3 start = sp.getEyePosition();
+        Vec3 dir = sp.getViewVector(1.0f).normalize();
         Set<Entity> hit = new HashSet<>();
         for (int i = 1; i <= 32; i++) {
-            Vec3d p = start.add(dir.multiply(i));
-            sw.spawnParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 3, 0.12, 0.12, 0.12, 0.01);
-            Box box = new Box(p.x - 1.5, p.y - 1.5, p.z - 1.5, p.x + 1.5, p.y + 1.5, p.z + 1.5);
-            for (Entity e : sw.getOtherEntities(sp, box)) {
+            Vec3 p = start.add(dir.scale(i));
+            sw.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 3, 0.12, 0.12, 0.12, 0.01);
+            AABB box = new AABB(p.x - 1.5, p.y - 1.5, p.z - 1.5, p.x + 1.5, p.y + 1.5, p.z + 1.5);
+            for (Entity e : sw.getEntities(sp, box)) {
                 if (e instanceof LivingEntity living && hit.add(living) && !GungnirProtection.hasGungnir(living)) {
                     living.hurtTime = 0;
-                    living.damage(sw, sw.getDamageSources().outOfWorld(), 88.0f);
+                    living.invulnerableTime = 0;
+                    living.hurtServer(sw, sw.damageSources().fellOutOfWorld(), 88.0f);
                 }
             }
         }
-        sp.getItemCooldownManager().set(this.getDefaultStack(), 34);
+        sp.getCooldowns().addCooldown(new ItemStack(this), 34);
     }
 
-    public void castPriorityDefense(ServerPlayerEntity sp) {
+    public void castPriorityDefense(ServerPlayer sp) {
         if (!PlayerMagicData.consumeMana(sp, 110f)) return;
-        ServerWorld sw = sp.getServerWorld();
+        ServerLevel sw = sp.serverLevel();
         PlayerMagicData.unlockChristianTier(sp, 3);
         PlayerMagicData.learnSpell(sp, PlayerMagicData.SPELL_CH_RIGHT_SEAT);
 
         // 5 秒（100 ticks）绝对上位防御
-        sp.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 100, 4));
-        sp.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 100, 0));
-        MagicCastEffectEntity.spawn(sw, sp.getPos(), sp.getYaw(), 2, MagicCastEffectEntity.COLOR_GOLD);
-        sw.spawnParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.0, sp.getZ(), 50, 1.5, 1.5, 1.5, 0.08);
-        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 2.0f, 1.25f);
-        sp.sendMessage(RainbowTextUtil.flowing("✟ 光之处刑 · 自我上位 ✟",
+        sp.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 4));
+        sp.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
+        MagicCastEffectEntity.spawn(sw, sp.position(), sp.getYRot(), 2, MagicCastEffectEntity.COLOR_GOLD);
+        sw.sendParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.0, sp.getZ(), 50, 1.5, 1.5, 1.5, 0.08);
+        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundSource.PLAYERS, 2.0f, 1.25f);
+        sp.displayClientMessage(RainbowTextUtil.flowing("✟ 光之处刑 · 自我上位 ✟",
                 RainbowTextUtil.GOD_GOLD_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this.getDefaultStack(), 180);
+        sp.getCooldowns().addCooldown(new ItemStack(this), 180);
     }
 
     @Override
-    public Text getName(ItemStack stack) {
+    public Component getName(ItemStack stack) {
         return RainbowTextUtil.flowing("神之右席 · 左方之地 (光之处刑)", RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false);
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
-        tooltip.add(Text.literal("罗马正教暗部 · 神之右席「左方之地 (Terra)」").formatted(Formatting.GOLD));
-        tooltip.add(Text.literal("右键 / [Z]：上下位裁定光刃，32 格无视护甲穿透切割 (88 真伤，耗魔 95)").formatted(Formatting.YELLOW));
-        tooltip.add(Text.literal("潜行+右键 / [Shift+Z]：自我上位绝对防御，5 秒抗性 V (耗魔 110)").formatted(Formatting.AQUA));
-        tooltip.add(Text.literal("※ 可装入「魔导核心匣」[K] | 升华伯利恒之星必备媒介").formatted(Formatting.GRAY));
+    public void appendHoverText(ItemStack stack, Item.TooltipContext world, List<Component> tooltip, TooltipFlag context) {
+        tooltip.add(Component.literal("罗马正教暗部 · 神之右席「左方之地 (Terra)」").withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.literal("右键 / [Z]：上下位裁定光刃，32 格无视护甲穿透切割 (88 真伤，耗魔 95)").withStyle(ChatFormatting.YELLOW));
+        tooltip.add(Component.literal("潜行+右键 / [Shift+Z]：自我上位绝对防御，5 秒抗性 V (耗魔 110)").withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.literal("※ 可装入「魔导核心匣」[K] | 升华伯利恒之星必备媒介").withStyle(ChatFormatting.GRAY));
     }
 }

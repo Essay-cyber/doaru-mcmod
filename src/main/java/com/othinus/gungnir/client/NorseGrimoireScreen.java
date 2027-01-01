@@ -4,14 +4,14 @@ import com.othinus.gungnir.GungnirMod;
 import com.othinus.gungnir.magic.LeyLineManager;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.magic.SaintSystem;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Text;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 可打开的交互式分支引导书界面：《魔法禁书目录 · 北欧魔导书》。
@@ -44,7 +44,7 @@ public class NorseGrimoireScreen extends Screen {
     }
 
     public NorseGrimoireScreen(int initialTab) {
-        super(Text.literal("《相位与魔道大典》"));
+        super(Component.literal("《相位与魔道大典》"));
         this.activeTab = Math.max(0, Math.min(2, initialTab));
         buildNodes();
     }
@@ -531,6 +531,17 @@ public class NorseGrimoireScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
+            // 底栏右下角「特效增强」切换胶囊按钮
+            int vfxBtnX = bookLeft + BOOK_W - 102;
+            int vfxBtnY = bookTop + BOOK_H - 19;
+            if (mouseX >= vfxBtnX && mouseX <= vfxBtnX + 94 && mouseY >= vfxBtnY && mouseY <= vfxBtnY + 15) {
+                boolean on = VfxConfig.toggleEnhanced();
+                if (this.minecraft != null && this.minecraft.player != null) {
+                    this.minecraft.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.95f, on ? 1.45f : 0.72f);
+                }
+                return true;
+            }
+
             // 顶部三体系切换标签页点击检测（北欧 / 十字教 / 黄金黎明）
             int tabY = bookTop + 3;
             int tab1X = bookLeft + BOOK_W - 186;
@@ -566,7 +577,7 @@ public class NorseGrimoireScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         this.renderBackground(ctx, mouseX, mouseY, delta);
 
         // 1. 书页外框（深邃魔导紫金装帧）
@@ -579,18 +590,18 @@ public class NorseGrimoireScreen extends Screen {
             case 2 -> "✡ 魔禁 · 黄金黎明体系 ✡";
             default -> "✦ 魔禁 · 北欧魔法体系 ✦";
         };
-        ctx.drawTextWithShadow(this.textRenderer, headerTitle, bookLeft + 8, bookTop + 7, 0xFFFFD166);
+        ctx.drawString(this.font, headerTitle, bookLeft + 8, bookTop + 7, 0xFFFFD166);
 
         int tabY = bookTop + 3;
         int tab1X = bookLeft + BOOK_W - 186;
         int tab2X = bookLeft + BOOK_W - 124;
         int tab3X = bookLeft + BOOK_W - 62;
         ctx.fill(tab1X, tabY, tab1X + 58, tabY + 16, activeTab == 0 ? 0xFF4A3F9B : 0xFF23284A);
-        ctx.drawCenteredTextWithShadow(this.textRenderer, "北欧魔法", tab1X + 29, tabY + 4, activeTab == 0 ? 0xFFFFD166 : 0xFFA0A8C0);
+        ctx.drawCenteredString(this.font, "北欧魔法", tab1X + 29, tabY + 4, activeTab == 0 ? 0xFFFFD166 : 0xFFA0A8C0);
         ctx.fill(tab2X, tabY, tab2X + 58, tabY + 16, activeTab == 1 ? 0xFF8B2635 : 0xFF23284A);
-        ctx.drawCenteredTextWithShadow(this.textRenderer, "十字教", tab2X + 29, tabY + 4, activeTab == 1 ? 0xFFFFD166 : 0xFFA0A8C0);
+        ctx.drawCenteredString(this.font, "十字教", tab2X + 29, tabY + 4, activeTab == 1 ? 0xFFFFD166 : 0xFFA0A8C0);
         ctx.fill(tab3X, tabY, tab3X + 58, tabY + 16, activeTab == 2 ? 0xFFB38600 : 0xFF23284A);
-        ctx.drawCenteredTextWithShadow(this.textRenderer, "黄金黎明", tab3X + 29, tabY + 4, activeTab == 2 ? 0xFFFFFFFF : 0xFFA0A8C0);
+        ctx.drawCenteredString(this.font, "黄金黎明", tab3X + 29, tabY + 4, activeTab == 2 ? 0xFFFFFFFF : 0xFFA0A8C0);
 
         // 中央分栏分割线
         int splitX = bookLeft + SIDEBAR_W;
@@ -621,8 +632,8 @@ public class NorseGrimoireScreen extends Screen {
             }
 
             // 节点小图标
-            ctx.drawItem(node.icon(), listX + 12 + indentPx, y + 2);
-            ctx.drawTextWithShadow(this.textRenderer, node.shortTitle(),
+            ctx.renderItem(node.icon(), listX + 12 + indentPx, y + 2);
+            ctx.drawString(this.font, node.shortTitle(),
                     listX + 30 + indentPx, y + 6, selected ? 0xFFFFFF : 0xC8D2E8);
         }
 
@@ -632,8 +643,8 @@ public class NorseGrimoireScreen extends Screen {
         int contentY = bookTop + 30;
         int contentW = BOOK_W - SIDEBAR_W - 24;
 
-        ctx.drawItem(current.icon(), contentX, contentY);
-        ctx.drawTextWithShadow(this.textRenderer, current.fullTitle(),
+        ctx.renderItem(current.icon(), contentX, contentY);
+        ctx.drawString(this.font, current.fullTitle(),
                 contentX + 22, contentY + 4, 0xFF000000 | current.accentColor());
         ctx.fill(contentX, contentY + 20, contentX + contentW, contentY + 21, 0x88D4AF37);
 
@@ -643,20 +654,31 @@ public class NorseGrimoireScreen extends Screen {
                 textY += 5;
                 continue;
             }
-            List<OrderedText> wrapped = this.textRenderer.wrapLines(Text.literal(line), contentW);
-            for (OrderedText wt : wrapped) {
+            List<FormattedCharSequence> wrapped = this.font.split(Component.literal(line), contentW);
+            for (FormattedCharSequence wt : wrapped) {
                 if (textY > bookTop + BOOK_H - 14) break;
-                ctx.drawTextWithShadow(this.textRenderer, wt, contentX, textY, 0xE6ECFF);
+                ctx.drawString(this.font, wt, contentX, textY, 0xE6ECFF);
                 textY += 11;
             }
             textY += 2;
         }
 
+        // 底栏右下角「特效增强」实时切换胶囊按钮
+        int vfxBtnX = bookLeft + BOOK_W - 102;
+        int vfxBtnY = bookTop + BOOK_H - 19;
+        boolean vfxOn = VfxConfig.isEnhanced();
+        boolean vfxHover = mouseX >= vfxBtnX && mouseX <= vfxBtnX + 94 && mouseY >= vfxBtnY && mouseY <= vfxBtnY + 15;
+        ctx.fill(vfxBtnX - 1, vfxBtnY - 1, vfxBtnX + 95, vfxBtnY + 16, vfxOn ? 0xFFFFD166 : 0xAA6C5CE7);
+        ctx.fill(vfxBtnX, vfxBtnY, vfxBtnX + 94, vfxBtnY + 15,
+                vfxOn ? (vfxHover ? 0xFF284B3C : 0xFF1B352B) : (vfxHover ? 0xFF2B3054 : 0xFF1A1E36));
+        ctx.drawCenteredString(this.font, vfxOn ? "✦ 特效增强: 开" : "特效增强: 关",
+                vfxBtnX + 47, vfxBtnY + 4, vfxOn ? 0xFF7BFFB0 : 0xFFB8C4E0);
+
         super.render(ctx, mouseX, mouseY, delta);
     }
 
     @Override
-    public boolean shouldPause() {
+    public boolean isPauseScreen() {
         return false;
     }
 }

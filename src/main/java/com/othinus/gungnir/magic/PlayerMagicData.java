@@ -2,25 +2,24 @@ package com.othinus.gungnir.magic;
 
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.entity.attribute.EntityAttributeInstance;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 /**
  * 玩家魔力、北欧魔法境界、术式图鉴掌握度与 NBT 永久存档管理器。
@@ -122,9 +121,9 @@ public final class PlayerMagicData {
     private static final double[] TIER_TOUGHNESS_BONUS = {0.0, 0.0, 4.0, 10.0, 16.0};
     private static final double[] TIER_HEALTH_BONUS = {0.0, 4.0, 10.0, 30.0, 40.0};
 
-    private static final net.minecraft.util.Identifier TIER_ARMOR_ID = net.minecraft.util.Identifier.of("gungnir", "tier_armor");
-    private static final net.minecraft.util.Identifier TIER_TOUGHNESS_ID = net.minecraft.util.Identifier.of("gungnir", "tier_toughness");
-    private static final net.minecraft.util.Identifier TIER_HEALTH_ID = net.minecraft.util.Identifier.of("gungnir", "tier_health");
+    private static final UUID TIER_ARMOR_UUID = UUID.fromString("9b2f4e10-1a2b-4c3d-8e5f-223344556601");
+    private static final UUID TIER_TOUGHNESS_UUID = UUID.fromString("9b2f4e10-1a2b-4c3d-8e5f-223344556602");
+    private static final UUID TIER_HEALTH_UUID = UUID.fromString("9b2f4e10-1a2b-4c3d-8e5f-223344556603");
 
     public static final class State {
         public float mana = 100f;
@@ -152,8 +151,8 @@ public final class PlayerMagicData {
         return TIER_MAX_MANA[Math.max(0, Math.min(tier, TIER_MAX_MANA.length - 1))];
     }
 
-    public static void unlockNorseTier(ServerPlayerEntity player, int minTier) {
-        State st = get(player.getUuid());
+    public static void unlockNorseTier(ServerPlayer player, int minTier) {
+        State st = get(player.getUUID());
         if (st.norseTier < minTier) {
             st.norseTier = minTier;
             st.mana = Math.max(st.mana, getMaxMana(getEffectiveTier(player, st)));
@@ -161,8 +160,8 @@ public final class PlayerMagicData {
         }
     }
 
-    public static void unlockChristianTier(ServerPlayerEntity player, int minTier) {
-        State st = get(player.getUuid());
+    public static void unlockChristianTier(ServerPlayer player, int minTier) {
+        State st = get(player.getUUID());
         if (st.christianTier < minTier) {
             st.christianTier = minTier;
             st.mana = Math.max(st.mana, getMaxMana(getEffectiveTier(player, st)));
@@ -170,8 +169,8 @@ public final class PlayerMagicData {
         }
     }
 
-    public static void unlockGoldenTier(ServerPlayerEntity player, int minTier) {
-        State st = get(player.getUuid());
+    public static void unlockGoldenTier(ServerPlayer player, int minTier) {
+        State st = get(player.getUUID());
         if (st.goldenTier < minTier) {
             st.goldenTier = minTier;
             st.mana = Math.max(st.mana, getMaxMana(getEffectiveTier(player, st)));
@@ -182,30 +181,30 @@ public final class PlayerMagicData {
     /**
      * 记录玩家首次施展并领悟某项魔法术式（兼容北欧、十字教与黄金黎明）。
      */
-    public static void learnSpell(ServerPlayerEntity player, String spellId) {
-        State st = get(player.getUuid());
+    public static void learnSpell(ServerPlayer player, String spellId) {
+        State st = get(player.getUUID());
         if (st.learnedSpells.add(spellId)) {
             if (GOLDEN_SPELLS.containsKey(spellId)) {
                 String display = GOLDEN_SPELLS.get(spellId);
                 int count = getLearnedGoldenCount(st);
-                player.sendMessage(RainbowTextUtil.flowing(
+                player.displayClientMessage(RainbowTextUtil.flowing(
                         "✡ 领悟黄金黎明术式「" + display + "」(" + count + "/" + GOLDEN_SPELLS.size() + ") ✡",
                         RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false), false);
             } else if (CHRISTIAN_SPELLS.containsKey(spellId)) {
                 String display = CHRISTIAN_SPELLS.get(spellId);
                 int count = getLearnedChristianCount(st);
-                player.sendMessage(RainbowTextUtil.flowing(
+                player.displayClientMessage(RainbowTextUtil.flowing(
                         "✟ 领悟十字教术式「" + display + "」(" + count + "/" + CHRISTIAN_SPELLS.size() + ") ✟",
                         RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false), false);
             } else {
                 String display = NORSE_SPELLS.getOrDefault(spellId, spellId);
                 int count = getLearnedNorseCount(st);
-                player.sendMessage(RainbowTextUtil.flowing(
+                player.displayClientMessage(RainbowTextUtil.flowing(
                         "✦ 领悟北欧术式「" + display + "」(" + count + "/" + NORSE_SPELLS.size() + ") ✦",
                         RainbowTextUtil.GOD_GOLD_PALETTE, 1.3f, true, false), false);
             }
-            player.getServerWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 1.1f, 1.2f);
+            player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.1f, 1.2f);
             MagicNetworking.syncToPlayer(player, st);
         }
     }
@@ -230,15 +229,15 @@ public final class PlayerMagicData {
         return mask;
     }
 
-    public static boolean hasLearnedGoldenPreApexSpells(ServerPlayerEntity player) {
-        State st = get(player.getUuid());
+    public static boolean hasLearnedGoldenPreApexSpells(ServerPlayer player) {
+        State st = get(player.getUUID());
         return st.learnedSpells.contains(SPELL_GD_TAROT)
                 && st.learnedSpells.contains(SPELL_GD_BLACKBOX)
                 && st.learnedSpells.contains(SPELL_GD_BIRDWAY);
     }
 
-    public static String getMissingGoldenPreApexText(ServerPlayerEntity player) {
-        State st = get(player.getUuid());
+    public static String getMissingGoldenPreApexText(ServerPlayer player) {
+        State st = get(player.getUUID());
         String[] req = {SPELL_GD_TAROT, SPELL_GD_BLACKBOX, SPELL_GD_BIRDWAY};
         StringBuilder sb = new StringBuilder();
         for (String id : req) {
@@ -270,9 +269,9 @@ public final class PlayerMagicData {
         return mask;
     }
 
-    public static boolean hasLearnedChristianPreApexSpells(ServerPlayerEntity player) {
+    public static boolean hasLearnedChristianPreApexSpells(ServerPlayer player) {
         // 升华伯利恒之星前需领悟前 5 项十字教核心术式（莲花杖/猎杀魔女之王/食人魔女/唯闪/神之右席）
-        State st = get(player.getUuid());
+        State st = get(player.getUUID());
         return st.learnedSpells.contains(SPELL_CH_LOTUS)
                 && st.learnedSpells.contains(SPELL_CH_INNOCENTIUS)
                 && st.learnedSpells.contains(SPELL_CH_BABA_YAGA)
@@ -280,8 +279,8 @@ public final class PlayerMagicData {
                 && st.learnedSpells.contains(SPELL_CH_RIGHT_SEAT);
     }
 
-    public static String getMissingChristianPreApexText(ServerPlayerEntity player) {
-        State st = get(player.getUuid());
+    public static String getMissingChristianPreApexText(ServerPlayer player) {
+        State st = get(player.getUUID());
         String[] req = {SPELL_CH_LOTUS, SPELL_CH_INNOCENTIUS, SPELL_CH_BABA_YAGA, SPELL_CH_YISSEN, SPELL_CH_RIGHT_SEAT};
         StringBuilder sb = new StringBuilder();
         for (String id : req) {
@@ -313,12 +312,12 @@ public final class PlayerMagicData {
         return mask;
     }
 
-    public static boolean hasLearnedAllNorseSpells(ServerPlayerEntity player) {
-        return getLearnedNorseCount(get(player.getUuid())) >= NORSE_SPELLS.size();
+    public static boolean hasLearnedAllNorseSpells(ServerPlayer player) {
+        return getLearnedNorseCount(get(player.getUUID())) >= NORSE_SPELLS.size();
     }
 
-    public static String getMissingNorseSpellsText(ServerPlayerEntity player) {
-        State st = get(player.getUuid());
+    public static String getMissingNorseSpellsText(ServerPlayer player) {
+        State st = get(player.getUUID());
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<String, String> e : NORSE_SPELLS.entrySet()) {
             if (!st.learnedSpells.contains(e.getKey())) {
@@ -329,26 +328,29 @@ public final class PlayerMagicData {
         return sb.toString();
     }
 
-    public static void writeNbt(UUID uuid, NbtCompound nbt) {
+    public static void writeNbt(UUID uuid, CompoundTag nbt) {
         State st = STATES.get(uuid);
         if (st == null) return;
-        NbtCompound tag = new NbtCompound();
+        CompoundTag tag = new CompoundTag();
         tag.putFloat("Mana", st.mana);
         tag.putInt("NorseTier", st.norseTier);
         tag.putInt("ChristianTier", st.christianTier);
         tag.putInt("GoldenTier", st.goldenTier);
         tag.putString("SaintType", st.saintType.name());
-        NbtList list = new NbtList();
+        ListTag list = new ListTag();
         for (String s : st.learnedSpells) {
-            list.add(NbtString.of(s));
+            list.add(StringTag.valueOf(s));
         }
         tag.put("LearnedSpells", list);
         nbt.put("GungnirMagicData", tag);
     }
 
-    public static void readNbt(UUID uuid, NbtCompound nbt) {
-        if (!nbt.contains("GungnirMagicData", NbtElement.COMPOUND_TYPE)) return;
-        NbtCompound tag = nbt.getCompound("GungnirMagicData");
+    public static void readNbt(UUID uuid, CompoundTag nbt) {
+        if (!nbt.contains("GungnirMagicData", Tag.TAG_COMPOUND)) {
+            STATES.remove(uuid);
+            return;
+        }
+        CompoundTag tag = nbt.getCompound("GungnirMagicData");
         State st = get(uuid);
         st.mana = tag.getFloat("Mana");
         st.norseTier = tag.getInt("NorseTier");
@@ -362,24 +364,24 @@ public final class PlayerMagicData {
             }
         }
         st.learnedSpells.clear();
-        NbtList list = tag.getList("LearnedSpells", NbtElement.STRING_TYPE);
+        ListTag list = tag.getList("LearnedSpells", Tag.TAG_STRING);
         for (int i = 0; i < list.size(); i++) {
             st.learnedSpells.add(list.getString(i));
         }
     }
 
-    public static boolean consumeMana(ServerPlayerEntity player, float cost) {
+    public static boolean consumeMana(ServerPlayer player, float cost) {
         if (GungnirProtection.hasGungnir(player) || player.isCreative()) {
             return true;
         }
         float finalCost = Boolean.TRUE.equals(STAFF_DISCOUNT.get()) ? (cost * 0.8f) : cost;
-        State st = get(player.getUuid());
+        State st = get(player.getUUID());
         if (st.mana >= finalCost) {
             st.mana -= finalCost;
             MagicNetworking.syncToPlayer(player, st);
             return true;
         }
-        player.sendMessage(
+        player.displayClientMessage(
                 RainbowTextUtil.flowing("✦ 魔力不足 (" + (int) st.mana + "/" + (int) finalCost + ")！按 [C] 精炼生命力或前往地脉浓郁处汲取 ✦",
                         RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.2f, true, false),
                 true
@@ -387,21 +389,21 @@ public final class PlayerMagicData {
         return false;
     }
 
-    public static void refineLifeToMana(ServerPlayerEntity player) {
-        State st = get(player.getUuid());
+    public static void refineLifeToMana(ServerPlayer player) {
+        State st = get(player.getUUID());
         int effectiveTier = getEffectiveTier(player, st);
         float maxMana = getMaxMana(effectiveTier);
 
         if (effectiveTier >= TIER_PERFECT_MAGIC_GOD) {
-            player.sendMessage(RainbowTextUtil.rainbow("✦ 完美魔神无需精炼，魔力无穷无尽 ✦", 1.5f, true), true);
+            player.displayClientMessage(RainbowTextUtil.rainbow("✦ 完美魔神无需精炼，魔力无穷无尽 ✦", 1.5f, true), true);
             return;
         }
         if (st.mana >= maxMana - 0.5f) {
-            player.sendMessage(RainbowTextUtil.flowing("✦ 体内魔力已满，无需继续精炼 ✦", RainbowTextUtil.GOD_GOLD_PALETTE, 1.2f, false, false), true);
+            player.displayClientMessage(RainbowTextUtil.flowing("✦ 体内魔力已满，无需继续精炼 ✦", RainbowTextUtil.GOD_GOLD_PALETTE, 1.2f, false, false), true);
             return;
         }
         if (player.getHealth() <= 2.5f) {
-            player.sendMessage(RainbowTextUtil.flowing("✦ 生命力已达临界，无法继续燃烧精炼！ ✦", RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.3f, true, false), true);
+            player.displayClientMessage(RainbowTextUtil.flowing("✦ 生命力已达临界，无法继续燃烧精炼！ ✦", RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.3f, true, false), true);
             return;
         }
 
@@ -409,17 +411,17 @@ public final class PlayerMagicData {
         float gain = 65.0f + effectiveTier * 30.0f;
         st.mana = Math.min(maxMana, st.mana + gain);
 
-        ServerWorld world = player.getServerWorld();
-        world.spawnParticles(ParticleTypes.CRIMSON_SPORE, player.getX(), player.getY() + 1.0, player.getZ(), 18, 0.5, 0.8, 0.5, 0.05);
-        world.spawnParticles(ParticleTypes.ENCHANT, player.getX(), player.getY() + 1.0, player.getZ(), 20, 0.6, 0.8, 0.6, 0.15);
+        ServerLevel world = player.serverLevel();
+        world.sendParticles(ParticleTypes.CRIMSON_SPORE, player.getX(), player.getY() + 1.0, player.getZ(), 18, 0.5, 0.8, 0.5, 0.05);
+        world.sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY() + 1.0, player.getZ(), 20, 0.6, 0.8, 0.6, 0.15);
         world.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 1.2f, 0.65f);
-        player.sendMessage(RainbowTextUtil.flowing("✦ 精炼生命力化为魔力 +" + (int) gain + " ✦",
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2f, 0.65f);
+        player.displayClientMessage(RainbowTextUtil.flowing("✦ 精炼生命力化为魔力 +" + (int) gain + " ✦",
                 RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.3f, true, false), true);
         MagicNetworking.syncToPlayer(player, st);
     }
 
-    public static int getEffectiveTier(ServerPlayerEntity player, State st) {
+    public static int getEffectiveTier(ServerPlayer player, State st) {
         if (GungnirProtection.hasGungnir(player)) {
             return TIER_PERFECT_MAGIC_GOD;
         }
@@ -431,19 +433,16 @@ public final class PlayerMagicData {
         return Math.min(base, TIER_HALF_MAGIC_GOD);
     }
 
-    public static void tickPlayer(ServerPlayerEntity player) {
-        ServerWorld world = player.getServerWorld();
-        State st = get(player.getUuid());
+    public static void tickPlayer(ServerPlayer player) {
+        ServerLevel world = player.serverLevel();
+        State st = get(player.getUUID());
         int effectiveTier = getEffectiveTier(player, st);
-        if (effectiveTier > st.norseTier && effectiveTier < TIER_PERFECT_MAGIC_GOD) {
-            st.norseTier = effectiveTier;
-        }
 
-        float ley = LeyLineManager.getLeyLineStrength(world, player.getChunkPos());
+        float ley = LeyLineManager.getLeyLineStrength(world, player.chunkPosition());
         st.lastLeyStrength = ley;
 
         // 动态应用对应境界的常驻防御力属性（护甲、韧性、生命上限）
-        if (world.getTime() % 20 == 0) {
+        if (world.getGameTime() % 20 == 0) {
             applyTierDefenseAttributes(player, effectiveTier);
         }
 
@@ -456,27 +455,31 @@ public final class PlayerMagicData {
             st.mana = Math.min(maxMana, st.mana + baseRegen * leyMultiplier);
         }
 
-        if (world.getTime() % 10 == 0) {
+        if (world.getGameTime() % 10 == 0) {
             MagicNetworking.syncToPlayer(player, st, effectiveTier);
         }
     }
 
-    private static void applyTierDefenseAttributes(ServerPlayerEntity player, int tier) {
+    private static void applyTierDefenseAttributes(ServerPlayer player, int tier) {
         int idx = Math.max(0, Math.min(tier, TIER_ARMOR_BONUS.length - 1));
-        updateModifier(player.getAttributeInstance(EntityAttributes.ARMOR), TIER_ARMOR_ID, TIER_ARMOR_BONUS[idx]);
-        updateModifier(player.getAttributeInstance(EntityAttributes.ARMOR_TOUGHNESS), TIER_TOUGHNESS_ID, TIER_TOUGHNESS_BONUS[idx]);
-        updateModifier(player.getAttributeInstance(EntityAttributes.MAX_HEALTH), TIER_HEALTH_ID, TIER_HEALTH_BONUS[idx]);
+        updateModifier(player.getAttribute(Attributes.ARMOR), net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gungnir", "magic_tier_armor"), TIER_ARMOR_BONUS[idx]);
+        updateModifier(player.getAttribute(Attributes.ARMOR_TOUGHNESS), net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gungnir", "magic_tier_toughness"), TIER_TOUGHNESS_BONUS[idx]);
+        updateModifier(player.getAttribute(Attributes.MAX_HEALTH), net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("gungnir", "magic_tier_health"), TIER_HEALTH_BONUS[idx]);
     }
 
-    private static void updateModifier(EntityAttributeInstance inst, net.minecraft.util.Identifier id, double value) {
+    private static void updateModifier(AttributeInstance inst, net.minecraft.resources.ResourceLocation id, double value) {
         if (inst == null) return;
-        EntityAttributeModifier existing = inst.getModifier(id);
+        AttributeModifier existing = inst.getModifier(id);
         if (existing != null) {
-            if (Math.abs(existing.value() - value) < 1e-4) return;
+            if (Math.abs(existing.amount() - value) < 1e-4) return;
             inst.removeModifier(id);
         }
         if (value > 0.0) {
-            inst.addPersistentModifier(new EntityAttributeModifier(id, value, EntityAttributeModifier.Operation.ADD_VALUE));
+            inst.addPermanentModifier(new AttributeModifier(id, value, AttributeModifier.Operation.ADD_VALUE));
         }
+    }
+
+    public static void resetAll() {
+        STATES.clear();
     }
 }

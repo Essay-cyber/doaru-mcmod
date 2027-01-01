@@ -1,24 +1,22 @@
 package com.othinus.gungnir.util;
 
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.packet.s2c.play.ChunkDataS2CPacket;
-import net.minecraft.network.packet.s2c.play.LightUpdateS2CPacket;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.math.ChunkSectionPos;
-import net.minecraft.world.Heightmap;
-import net.minecraft.world.World;
-import net.minecraft.world.chunk.ChunkSection;
-import net.minecraft.world.chunk.WorldChunk;
-import net.minecraft.world.chunk.light.LightingProvider;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
+import net.minecraft.network.protocol.game.ClientboundLightUpdatePacket;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.lighting.LevelLightEngine;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -33,30 +31,30 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class SpringPassingWorldManager {
 
-    private static final EnumSet<Heightmap.Type> ALL_HEIGHTMAPS = EnumSet.of(
-            Heightmap.Type.MOTION_BLOCKING,
-            Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
-            Heightmap.Type.OCEAN_FLOOR,
-            Heightmap.Type.WORLD_SURFACE
+    private static final EnumSet<Heightmap.Types> ALL_HEIGHTMAPS = EnumSet.of(
+            Heightmap.Types.MOTION_BLOCKING,
+            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+            Heightmap.Types.OCEAN_FLOOR,
+            Heightmap.Types.WORLD_SURFACE
     );
 
-    private static final Set<RegistryKey<World>> FROZEN_WORLDS = ConcurrentHashMap.newKeySet();
-    private static final Map<RegistryKey<World>, Set<Long>> FROZEN_CHUNKS = new ConcurrentHashMap<>();
-    private static final Map<RegistryKey<World>, Map<Long, ChunkSnapshot>> SNAPSHOTS = new ConcurrentHashMap<>();
-    private static final Map<RegistryKey<World>, Map<Long, ChunkSnapshot>> PENDING_RESTORE = new ConcurrentHashMap<>();
+    private static final Set<ResourceKey<Level>> FROZEN_WORLDS = ConcurrentHashMap.newKeySet();
+    private static final Map<ResourceKey<Level>, Set<Long>> FROZEN_CHUNKS = new ConcurrentHashMap<>();
+    private static final Map<ResourceKey<Level>, Map<Long, ChunkSnapshot>> SNAPSHOTS = new ConcurrentHashMap<>();
+    private static final Map<ResourceKey<Level>, Map<Long, ChunkSnapshot>> PENDING_RESTORE = new ConcurrentHashMap<>();
     // 延迟区块重同步队列：复原后 3 ticks 再补发一次 ChunkDataS2CPacket，防止客户端边缘区块漏刷
-    private static final Map<RegistryKey<World>, Map<Long, Integer>> PENDING_CHUNK_RESYNC = new ConcurrentHashMap<>();
+    private static final Map<ResourceKey<Level>, Map<Long, Integer>> PENDING_CHUNK_RESYNC = new ConcurrentHashMap<>();
     // 延迟光照同步队列：等 ServerLightingProvider 后台光照线程算完天空光后，自动补发 LightUpdateS2CPacket 给客户端
-    private static final Map<RegistryKey<World>, Map<Long, Integer>> PENDING_LIGHT_SYNC = new ConcurrentHashMap<>();
+    private static final Map<ResourceKey<Level>, Map<Long, Integer>> PENDING_LIGHT_SYNC = new ConcurrentHashMap<>();
 
     private SpringPassingWorldManager() {}
 
-    public static boolean isSpringPassingActive(ServerWorld world) {
-        return FROZEN_WORLDS.contains(world.getRegistryKey());
+    public static boolean isSpringPassingActive(ServerLevel world) {
+        return FROZEN_WORLDS.contains(world.dimension());
     }
 
-    public static boolean hasFrozenOrSnapshot(ServerWorld world) {
-        RegistryKey<World> k = world.getRegistryKey();
+    public static boolean hasFrozenOrSnapshot(ServerLevel world) {
+        ResourceKey<Level> k = world.dimension();
         if (FROZEN_WORLDS.contains(k)) return true;
         Map<Long, ChunkSnapshot> s = SNAPSHOTS.get(k);
         if (s != null && !s.isEmpty()) return true;
@@ -69,8 +67,8 @@ public final class SpringPassingWorldManager {
      * 1. 将当前世界全图所有非空气实心方块随机替换为蓝冰或浮冰（先拍快照，支持后续春之女神完整复原）；
      * 2. 在以 origin 为圆心、半径 100 格的圆周上均匀升起 16 柱随机由蓝冰/浮冰构成的巨型冰刺，并返回 16 柱顶端坐标！
      */
-    public static List<BlockPos> activateSpringPassing(ServerWorld world, BlockPos origin) {
-        RegistryKey<World> dimKey = world.getRegistryKey();
+    public static List<BlockPos> activateSpringPassing(ServerLevel world, BlockPos origin) {
+        ResourceKey<Level> dimKey = world.dimension();
         // 关键：严禁直接丢弃 PENDING_RESTORE！将尚未复原完的原始快照无损迁回 SNAPSHOTS，防止二次冰封把冰块拍成“原始地形”
         Map<Long, ChunkSnapshot> oldPending = PENDING_RESTORE.remove(dimKey);
         if (oldPending != null && !oldPending.isEmpty()) {
@@ -82,14 +80,14 @@ public final class SpringPassingWorldManager {
         FROZEN_WORLDS.add(dimKey);
 
         Set<Long> frozen = FROZEN_CHUNKS.computeIfAbsent(dimKey, k -> ConcurrentHashMap.newKeySet());
-        int viewDist = Math.min(world.getServer().getPlayerManager().getViewDistance() + 3, 18);
+        int viewDist = Math.min(world.getServer().getPlayerList().getViewDistance() + 3, 18);
 
         // 1. 立即冰封当前所有玩家视距内的已加载区块
-        for (ServerPlayerEntity player : world.getPlayers()) {
-            ChunkPos c = player.getChunkPos();
+        for (ServerPlayer player : world.players()) {
+            ChunkPos c = player.chunkPosition();
             for (int dx = -viewDist; dx <= viewDist; dx++) {
                 for (int dz = -viewDist; dz <= viewDist; dz++) {
-                    WorldChunk chunk = world.getChunkManager().getWorldChunk(c.x + dx, c.z + dz, false);
+                    LevelChunk chunk = world.getChunkSource().getChunk(c.x + dx, c.z + dz, false);
                     if (chunk != null) {
                         freezeChunkInternal(world, chunk, frozen);
                     }
@@ -104,9 +102,9 @@ public final class SpringPassingWorldManager {
     /**
      * 在半径 100 格圆周上均匀生成 16 柱巨型蓝冰/浮冰冰刺（每 22.5° 一柱），返回每柱冰刺的顶端坐标。
      */
-    private static List<BlockPos> buildSixteenIceSpikes(ServerWorld world, BlockPos origin, Set<Long> frozen) {
+    private static List<BlockPos> buildSixteenIceSpikes(ServerLevel world, BlockPos origin, Set<Long> frozen) {
         List<BlockPos> spikeTips = new ArrayList<>(16);
-        Set<WorldChunk> dirtyChunks = new HashSet<>();
+        Set<LevelChunk> dirtyChunks = new HashSet<>();
         int radius = 100;
         for (int i = 0; i < 16; i++) {
             double angle = i * (Math.PI * 2.0 / 16.0);
@@ -118,7 +116,7 @@ public final class SpringPassingWorldManager {
             int baseCz = sz >> 4;
             for (int dcx = -1; dcx <= 1; dcx++) {
                 for (int dcz = -1; dcz <= 1; dcz++) {
-                    WorldChunk ch = world.getChunk(baseCx + dcx, baseCz + dcz);
+                    LevelChunk ch = world.getChunk(baseCx + dcx, baseCz + dcz);
                     if (ch != null) {
                         freezeChunkInternal(world, ch, frozen);
                         dirtyChunks.add(ch);
@@ -127,19 +125,19 @@ public final class SpringPassingWorldManager {
             }
 
             // 查找该柱脚下的地表高度（若低于 origin.y 则以 origin.y 为基准）
-            int surfaceY = world.getTopY(Heightmap.Type.WORLD_SURFACE, sx, sz);
-            if (surfaceY <= world.getBottomY() + 2) {
+            int surfaceY = world.getHeight(Heightmap.Types.WORLD_SURFACE, sx, sz);
+            if (surfaceY <= world.getMinY() + 2) {
                 surfaceY = origin.getY();
             }
-            int baseY = Math.max(world.getBottomY() + 4, surfaceY - 2);
+            int baseY = Math.max(world.getMinY() + 4, surfaceY - 2);
             int spikeHeight = 40 + world.random.nextInt(12); // 40~51 格宏伟冰刺
             double baseR = 5.2;
             int actualTopY = baseY;
 
-            BlockPos.Mutable mut = new BlockPos.Mutable();
+            BlockPos.MutableBlockPos mut = new BlockPos.MutableBlockPos();
             for (int dy = 0; dy < spikeHeight; dy++) {
                 int y = baseY + dy;
-                if (y >= world.getTopYInclusive() - 1) break;
+                if (y >= world.getMaxY() - 1) break;
                 actualTopY = y;
                 double progress = dy / (double) spikeHeight;
                 double r = baseR * (1.0 - progress) + 0.45;
@@ -148,13 +146,13 @@ public final class SpringPassingWorldManager {
                     for (int dz = -ir; dz <= ir; dz++) {
                         if (dx * dx + dz * dz <= r * r + 0.35) {
                             mut.set(sx + dx, y, sz + dz);
-                            WorldChunk ch = world.getChunk(mut.getX() >> 4, mut.getZ() >> 4);
+                            LevelChunk ch = world.getChunk(mut.getX() >> 4, mut.getZ() >> 4);
                             if (ch != null) {
                                 // 双重保险：写入任何冰刺方块前确保该区块一定先保存过原始快照
                                 freezeChunkInternal(world, ch, frozen);
                                 BlockState ice = world.random.nextBoolean()
-                                        ? Blocks.BLUE_ICE.getDefaultState()
-                                        : Blocks.PACKED_ICE.getDefaultState();
+                                        ? Blocks.BLUE_ICE.defaultBlockState()
+                                        : Blocks.PACKED_ICE.defaultBlockState();
                                 ch.setBlockState(mut, ice, false);
                                 dirtyChunks.add(ch);
                             }
@@ -166,10 +164,10 @@ public final class SpringPassingWorldManager {
         }
 
         // 重建所有冰刺区块的高度图、光照并同步给附近玩家
-        for (WorldChunk ch : dirtyChunks) {
-            Heightmap.populateHeightmaps(ch, ALL_HEIGHTMAPS);
+        for (LevelChunk ch : dirtyChunks) {
+            Heightmap.primeHeightmaps(ch, ALL_HEIGHTMAPS);
             relightChunk(world, ch);
-            ch.markNeedsSaving();
+            ch.markUnsaved();
             sendChunkUpdate(world, ch);
         }
         return spikeTips;
@@ -178,8 +176,8 @@ public final class SpringPassingWorldManager {
     /**
      * 每 tick 巡检：冰封期间同步冰封新进入视距的区块；复原期间逐步复原所有待恢复区块。
      */
-    public static void tickWorld(ServerWorld world) {
-        RegistryKey<World> dimKey = world.getRegistryKey();
+    public static void tickWorld(ServerLevel world) {
+        ResourceKey<Level> dimKey = world.dimension();
 
         // 处理延迟区块数据包补发队列（根治客户端批量复原或刚加载边缘区块时的冰块残留假象）
         Map<Long, Integer> chunkResync = PENDING_CHUNK_RESYNC.get(dimKey);
@@ -189,7 +187,7 @@ public final class SpringPassingWorldManager {
                 int left = e.getValue() - 1;
                 if (left <= 0) {
                     ChunkPos cp = new ChunkPos(e.getKey());
-                    WorldChunk ch = world.getChunkManager().getWorldChunk(cp.x, cp.z, false);
+                    LevelChunk ch = world.getChunkSource().getChunk(cp.x, cp.z, false);
                     if (ch != null) {
                         sendChunkUpdate(world, ch);
                     }
@@ -209,7 +207,7 @@ public final class SpringPassingWorldManager {
                 int left = e.getValue() - 1;
                 if (left <= 0) {
                     ChunkPos cp = new ChunkPos(e.getKey());
-                    WorldChunk ch = world.getChunkManager().getWorldChunk(cp.x, cp.z, false);
+                    LevelChunk ch = world.getChunkSource().getChunk(cp.x, cp.z, false);
                     if (ch != null) {
                         sendLightOnlyUpdate(world, ch);
                     }
@@ -223,14 +221,14 @@ public final class SpringPassingWorldManager {
 
         if (FROZEN_WORLDS.contains(dimKey)) {
             Set<Long> frozen = FROZEN_CHUNKS.computeIfAbsent(dimKey, k -> ConcurrentHashMap.newKeySet());
-            int viewDist = Math.min(world.getServer().getPlayerManager().getViewDistance() + 2, 18);
-            for (ServerPlayerEntity player : world.getPlayers()) {
-                ChunkPos c = player.getChunkPos();
+            int viewDist = Math.min(world.getServer().getPlayerList().getViewDistance() + 2, 18);
+            for (ServerPlayer player : world.players()) {
+                ChunkPos c = player.chunkPosition();
                 for (int dx = -viewDist; dx <= viewDist; dx++) {
                     for (int dz = -viewDist; dz <= viewDist; dz++) {
-                        long posKey = ChunkPos.toLong(c.x + dx, c.z + dz);
+                        long posKey = ChunkPos.asLong(c.x + dx, c.z + dz);
                         if (frozen.contains(posKey)) continue;
-                        WorldChunk chunk = world.getChunkManager().getWorldChunk(c.x + dx, c.z + dz, false);
+                        LevelChunk chunk = world.getChunkSource().getChunk(c.x + dx, c.z + dz, false);
                         if (chunk != null) {
                             freezeChunkInternal(world, chunk, frozen);
                         }
@@ -252,7 +250,7 @@ public final class SpringPassingWorldManager {
                 ChunkSnapshot snap = pending.remove(key);
                 if (snap == null) continue;
                 ChunkPos cp = new ChunkPos(key);
-                WorldChunk chunk = world.getChunk(cp.x, cp.z);
+                LevelChunk chunk = world.getChunk(cp.x, cp.z);
                 if (chunk != null) {
                     applySnapshotToChunk(world, chunk, snap);
                 }
@@ -263,21 +261,21 @@ public final class SpringPassingWorldManager {
     /**
      * 服务端停止/单人退档前，立刻将所有尚未写盘的 PENDING_RESTORE 区块同步复原，防止退档后永久留冰。
      */
-    public static void flushAllPendingRestores(ServerWorld world) {
-        RegistryKey<World> dimKey = world.getRegistryKey();
+    public static void flushAllPendingRestores(ServerLevel world) {
+        ResourceKey<Level> dimKey = world.dimension();
         Map<Long, ChunkSnapshot> pending = PENDING_RESTORE.remove(dimKey);
         if (pending == null || pending.isEmpty()) return;
         for (Map.Entry<Long, ChunkSnapshot> entry : pending.entrySet()) {
             ChunkPos cp = new ChunkPos(entry.getKey());
-            WorldChunk chunk = world.getChunk(cp.x, cp.z);
+            LevelChunk chunk = world.getChunk(cp.x, cp.z);
             if (chunk != null) {
                 applySnapshotToChunk(world, chunk, entry.getValue());
             }
         }
     }
 
-    public static void onChunkLoad(ServerWorld world, WorldChunk chunk) {
-        RegistryKey<World> dimKey = world.getRegistryKey();
+    public static void onChunkLoad(ServerLevel world, LevelChunk chunk) {
+        ResourceKey<Level> dimKey = world.dimension();
         long key = chunk.getPos().toLong();
 
         if (FROZEN_WORLDS.contains(dimKey)) {
@@ -300,8 +298,8 @@ public final class SpringPassingWorldManager {
     /**
      * 【春之女神】将处于神罚·春逝冰封状态的世界完整恢复原样！
      */
-    public static boolean restoreWorld(ServerWorld world) {
-        RegistryKey<World> dimKey = world.getRegistryKey();
+    public static boolean restoreWorld(ServerLevel world) {
+        ResourceKey<Level> dimKey = world.dimension();
         FROZEN_WORLDS.remove(dimKey);
         FROZEN_CHUNKS.remove(dimKey);
 
@@ -321,7 +319,7 @@ public final class SpringPassingWorldManager {
         List<Long> doneNow = new ArrayList<>();
         for (Map.Entry<Long, ChunkSnapshot> entry : pending.entrySet()) {
             ChunkPos cp = new ChunkPos(entry.getKey());
-            WorldChunk chunk = world.getChunkManager().getWorldChunk(cp.x, cp.z, false);
+            LevelChunk chunk = world.getChunkSource().getChunk(cp.x, cp.z, false);
             if (chunk != null) {
                 applySnapshotToChunk(world, chunk, entry.getValue());
                 doneNow.add(entry.getKey());
@@ -335,34 +333,34 @@ public final class SpringPassingWorldManager {
      * 兜底融冰恢复（专门用于：旧版本残留或崩溃/重启导致内存快照丢失后，彻底清理周围残留的蓝冰/浮冰与 16 柱冰刺）。
      * 采用逐列地形自适应高度判定（不再依赖施法者所处飞行高度），覆盖半径至少 16 区块（256 格）稳稳包住 100 格冰刺圈。
      */
-    public static void fallbackMeltResidualIce(ServerWorld world, BlockPos center) {
-        int viewDist = Math.max(Math.min(world.getServer().getPlayerManager().getViewDistance() + 4, 18), 12);
+    public static void fallbackMeltResidualIce(ServerLevel world, BlockPos center) {
+        int viewDist = Math.max(Math.min(world.getServer().getPlayerList().getViewDistance() + 4, 18), 12);
         ChunkPos cc = new ChunkPos(center);
-        BlockState grass = Blocks.GRASS_BLOCK.getDefaultState();
-        BlockState dirt = Blocks.DIRT.getDefaultState();
-        BlockState stone = Blocks.STONE.getDefaultState();
-        BlockState air = Blocks.AIR.getDefaultState();
+        BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
+        BlockState dirt = Blocks.DIRT.defaultBlockState();
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        BlockState air = Blocks.AIR.defaultBlockState();
 
         // 估算基准地表高度（扫描施法点下方首个非空气高度，避免玩家飞在高空导致误判）
-        BlockPos.Mutable groundMut = center.mutableCopy();
-        while (groundMut.getY() > world.getBottomY() && world.getBlockState(groundMut).isAir()) {
+        BlockPos.MutableBlockPos groundMut = center.mutable();
+        while (groundMut.getY() > world.getMinY() && world.getBlockState(groundMut).isAir()) {
             groundMut.move(0, -1, 0);
         }
         int approxGroundY = groundMut.getY();
 
         for (int dx = -viewDist; dx <= viewDist; dx++) {
             for (int dz = -viewDist; dz <= viewDist; dz++) {
-                WorldChunk chunk = world.getChunkManager().getWorldChunk(cc.x + dx, cc.z + dz, false);
+                LevelChunk chunk = world.getChunkSource().getChunk(cc.x + dx, cc.z + dz, false);
                 if (chunk == null) continue;
                 boolean changed = false;
-                ChunkSection[] sections = chunk.getSectionArray();
-                int bottomY = chunk.getBottomY();
-                int topY = chunk.getTopYInclusive();
+                LevelChunkSection[] sections = chunk.getSections();
+                int bottomY = chunk.getMinY();
+                int topY = chunk.getMaxY();
 
                 // 先判断该区块各列是否存在蓝冰/浮冰，按列从上往下精准复原（高耸孤立冰刺化为空气，地表还原草/土/石）
                 for (int lx = 0; lx < 16; lx++) {
                     for (int lz = 0; lz < 16; lz++) {
-                        int colTop = chunk.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, lx, lz);
+                        int colTop = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, lx, lz);
                         int highestIceY = Integer.MIN_VALUE;
                         int lowestIceY = Integer.MAX_VALUE;
                         boolean hasIce = false;
@@ -370,13 +368,13 @@ public final class SpringPassingWorldManager {
                         for (int y = Math.min(topY - 1, colTop + 2); y >= bottomY; y--) {
                             int sIdx = (y - bottomY) >> 4;
                             if (sIdx < 0 || sIdx >= sections.length) continue;
-                            ChunkSection sec = sections[sIdx];
-                            if (sec == null || sec.isEmpty()) {
+                            LevelChunkSection sec = sections[sIdx];
+                            if (sec == null || sec.hasOnlyAir()) {
                                 y = bottomY + (sIdx << 4);
                                 continue;
                             }
                             BlockState cur = sec.getBlockState(lx, y & 15, lz);
-                            if (cur.isOf(Blocks.BLUE_ICE) || cur.isOf(Blocks.PACKED_ICE)) {
+                            if (cur.is(Blocks.BLUE_ICE) || cur.is(Blocks.PACKED_ICE)) {
                                 if (!hasIce) highestIceY = y;
                                 lowestIceY = y;
                                 hasIce = true;
@@ -392,10 +390,10 @@ public final class SpringPassingWorldManager {
                         for (int y = highestIceY; y >= lowestIceY; y--) {
                             int sIdx = (y - bottomY) >> 4;
                             if (sIdx < 0 || sIdx >= sections.length) continue;
-                            ChunkSection sec = sections[sIdx];
-                            if (sec == null || sec.isEmpty()) continue;
+                            LevelChunkSection sec = sections[sIdx];
+                            if (sec == null || sec.hasOnlyAir()) continue;
                             BlockState cur = sec.getBlockState(lx, y & 15, lz);
-                            if (!cur.isOf(Blocks.BLUE_ICE) && !cur.isOf(Blocks.PACKED_ICE)) continue;
+                            if (!cur.is(Blocks.BLUE_ICE) && !cur.is(Blocks.PACKED_ICE)) continue;
 
                             if (highestIceY > spikeCutY && y > approxGroundY + 2) {
                                 sec.setBlockState(lx, y & 15, lz, air, false);
@@ -415,42 +413,42 @@ public final class SpringPassingWorldManager {
                     }
                 }
                 if (changed) {
-                    Heightmap.populateHeightmaps(chunk, ALL_HEIGHTMAPS);
+                    Heightmap.primeHeightmaps(chunk, ALL_HEIGHTMAPS);
                     relightChunk(world, chunk);
-                    chunk.markNeedsSaving();
+                    chunk.markUnsaved();
                     sendChunkUpdate(world, chunk);
                     PENDING_CHUNK_RESYNC
-                            .computeIfAbsent(world.getRegistryKey(), k -> new ConcurrentHashMap<>())
+                            .computeIfAbsent(world.dimension(), k -> new ConcurrentHashMap<>())
                             .put(chunk.getPos().toLong(), 3);
                 }
             }
         }
     }
 
-    private static void freezeChunkInternal(ServerWorld world, WorldChunk chunk, Set<Long> frozenSet) {
+    private static void freezeChunkInternal(ServerLevel world, LevelChunk chunk, Set<Long> frozenSet) {
         long posKey = chunk.getPos().toLong();
         if (!frozenSet.add(posKey)) return;
 
-        Map<Long, ChunkSnapshot> dimSnaps = SNAPSHOTS.computeIfAbsent(world.getRegistryKey(), k -> new ConcurrentHashMap<>());
+        Map<Long, ChunkSnapshot> dimSnaps = SNAPSHOTS.computeIfAbsent(world.dimension(), k -> new ConcurrentHashMap<>());
         dimSnaps.computeIfAbsent(posKey, k -> captureSnapshot(chunk));
 
         // 清除方块实体防止残留
-        for (BlockPos bePos : new ArrayList<>(chunk.getBlockEntityPositions())) {
+        for (BlockPos bePos : new ArrayList<>(chunk.getBlockEntitiesPos())) {
             chunk.removeBlockEntity(bePos);
         }
 
-        BlockState blueIce = Blocks.BLUE_ICE.getDefaultState();
-        BlockState packedIce = Blocks.PACKED_ICE.getDefaultState();
-        ChunkSection[] sections = chunk.getSectionArray();
+        BlockState blueIce = Blocks.BLUE_ICE.defaultBlockState();
+        BlockState packedIce = Blocks.PACKED_ICE.defaultBlockState();
+        LevelChunkSection[] sections = chunk.getSections();
         boolean changed = false;
 
-        for (ChunkSection sec : sections) {
-            if (sec == null || sec.isEmpty()) continue;
+        for (LevelChunkSection sec : sections) {
+            if (sec == null || sec.hasOnlyAir()) continue;
             for (int y = 0; y < 16; y++) {
                 for (int z = 0; z < 16; z++) {
                     for (int x = 0; x < 16; x++) {
                         BlockState cur = sec.getBlockState(x, y, z);
-                        if (!cur.isAir() && !cur.isOf(Blocks.BEDROCK)) {
+                        if (!cur.isAir() && !cur.is(Blocks.BEDROCK)) {
                             sec.setBlockState(x, y, z, world.random.nextBoolean() ? blueIce : packedIce, false);
                             changed = true;
                         }
@@ -460,18 +458,18 @@ public final class SpringPassingWorldManager {
         }
 
         if (changed) {
-            Heightmap.populateHeightmaps(chunk, ALL_HEIGHTMAPS);
-            chunk.markNeedsSaving();
+            Heightmap.primeHeightmaps(chunk, ALL_HEIGHTMAPS);
+            chunk.markUnsaved();
             sendChunkUpdate(world, chunk);
         }
     }
 
-    private static ChunkSnapshot captureSnapshot(WorldChunk chunk) {
-        ChunkSection[] sections = chunk.getSectionArray();
+    private static ChunkSnapshot captureSnapshot(LevelChunk chunk) {
+        LevelChunkSection[] sections = chunk.getSections();
         BlockState[][] sectionStates = new BlockState[sections.length][];
         for (int s = 0; s < sections.length; s++) {
-            ChunkSection sec = sections[s];
-            if (sec == null || sec.isEmpty()) continue;
+            LevelChunkSection sec = sections[s];
+            if (sec == null || sec.hasOnlyAir()) continue;
             BlockState[] states = new BlockState[4096];
             int idx = 0;
             for (int y = 0; y < 16; y++) {
@@ -483,29 +481,29 @@ public final class SpringPassingWorldManager {
             }
             sectionStates[s] = states;
         }
-        Map<BlockPos, NbtCompound> beNbts = new HashMap<>();
-        for (BlockPos bePos : chunk.getBlockEntityPositions()) {
+        Map<BlockPos, CompoundTag> beNbts = new HashMap<>();
+        for (BlockPos bePos : chunk.getBlockEntitiesPos()) {
             BlockEntity be = chunk.getBlockEntity(bePos);
             if (be != null) {
-                beNbts.put(bePos.toImmutable(), be.createNbtWithIdentifyingData(chunk.getWorld().getRegistryManager()));
+                beNbts.put(bePos.immutable(), be.saveWithFullMetadata(chunk.getLevel().registryAccess()));
             }
         }
         return new ChunkSnapshot(sectionStates, beNbts);
     }
 
-    private static void applySnapshotToChunk(ServerWorld world, WorldChunk chunk, ChunkSnapshot snap) {
-        for (BlockPos bePos : new ArrayList<>(chunk.getBlockEntityPositions())) {
+    private static void applySnapshotToChunk(ServerLevel world, LevelChunk chunk, ChunkSnapshot snap) {
+        for (BlockPos bePos : new ArrayList<>(chunk.getBlockEntitiesPos())) {
             chunk.removeBlockEntity(bePos);
         }
 
-        ChunkSection[] sections = chunk.getSectionArray();
-        BlockState air = Blocks.AIR.getDefaultState();
+        LevelChunkSection[] sections = chunk.getSections();
+        BlockState air = Blocks.AIR.defaultBlockState();
         for (int s = 0; s < sections.length && s < snap.sectionStates.length; s++) {
-            ChunkSection sec = sections[s];
+            LevelChunkSection sec = sections[s];
             if (sec == null) continue;
             BlockState[] states = snap.sectionStates[s];
             if (states == null) {
-                if (!sec.isEmpty()) {
+                if (!sec.hasOnlyAir()) {
                     for (int y = 0; y < 16; y++)
                         for (int z = 0; z < 16; z++)
                             for (int x = 0; x < 16; x++)
@@ -523,22 +521,22 @@ public final class SpringPassingWorldManager {
             }
         }
 
-        for (Map.Entry<BlockPos, NbtCompound> beEntry : snap.blockEntities.entrySet()) {
+        for (Map.Entry<BlockPos, CompoundTag> beEntry : snap.blockEntities.entrySet()) {
             BlockPos bp = beEntry.getKey();
-            BlockEntity be = BlockEntity.createFromNbt(bp, chunk.getBlockState(bp), beEntry.getValue(), world.getRegistryManager());
+            BlockEntity be = BlockEntity.loadStatic(bp, chunk.getBlockState(bp), beEntry.getValue(), world.registryAccess());
             if (be != null) {
-                chunk.addBlockEntity(be);
+                chunk.addAndRegisterBlockEntity(be);
             }
         }
 
-        Heightmap.populateHeightmaps(chunk, ALL_HEIGHTMAPS);
+        Heightmap.primeHeightmaps(chunk, ALL_HEIGHTMAPS);
         // 彻底重算该区块各层天空光与方块光，消除原冰刺位置残留的黑影光照异常！
         relightChunk(world, chunk);
-        chunk.markNeedsSaving();
+        chunk.markUnsaved();
         sendChunkUpdate(world, chunk);
         // 排入 3 ticks 后补发一次完整区块包，彻底消除客户端批量同步时的边缘冰块残留
         PENDING_CHUNK_RESYNC
-                .computeIfAbsent(world.getRegistryKey(), k -> new ConcurrentHashMap<>())
+                .computeIfAbsent(world.dimension(), k -> new ConcurrentHashMap<>())
                 .put(chunk.getPos().toLong(), 3);
     }
 
@@ -546,74 +544,83 @@ public final class SpringPassingWorldManager {
      * 安全异步触发区块全高度区段光照重算（不调用主线程禁止的 doLightUpdates），
      * 并登记 6 ticks 后向客户端补发 LightUpdateS2CPacket，根治冰刺移除后的光照黑影异常且零崩溃。
      */
-    private static void relightChunk(ServerWorld world, WorldChunk chunk) {
-        LightingProvider lp = world.getChunkManager().getLightingProvider();
+    private static void relightChunk(ServerLevel world, LevelChunk chunk) {
+        LevelLightEngine lp = world.getChunkSource().getLightEngine();
         ChunkPos cp = chunk.getPos();
-        int bottomSec = chunk.getBottomSectionCoord();
-        ChunkSection[] sections = chunk.getSectionArray();
+        int bottomSec = chunk.getMinSectionY();
+        LevelChunkSection[] sections = chunk.getSections();
         for (int i = 0; i < sections.length; i++) {
-            ChunkSection sec = sections[i];
-            boolean empty = (sec == null || sec.isEmpty());
-            lp.setSectionStatus(ChunkSectionPos.from(cp, bottomSec + i), empty);
+            LevelChunkSection sec = sections[i];
+            boolean empty = (sec == null || sec.hasOnlyAir());
+            lp.updateSectionStatus(SectionPos.of(cp, bottomSec + i), empty);
         }
-        lp.setColumnEnabled(cp, true);
-        lp.propagateLight(cp);
+        lp.setLightEnabled(cp, true);
+        lp.propagateLightSources(cp);
 
-        int baseX = cp.getStartX();
-        int baseZ = cp.getStartZ();
-        BlockPos.Mutable mut = new BlockPos.Mutable();
+        int baseX = cp.getMinBlockX();
+        int baseZ = cp.getMinBlockZ();
+        BlockPos.MutableBlockPos mut = new BlockPos.MutableBlockPos();
         for (int dx = 0; dx < 16; dx += 4) {
             for (int dz = 0; dz < 16; dz += 4) {
-                int topY = chunk.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, dx, dz);
-                lp.checkBlock(mut.set(baseX + dx, Math.min(world.getTopYInclusive() - 1, topY + 2), baseZ + dz));
+                int topY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, dx, dz);
+                lp.checkBlock(mut.set(baseX + dx, Math.min(world.getMaxY() - 1, topY + 2), baseZ + dz));
             }
         }
         // 排入 8 ticks 后补发光照同步包（等后台光照线程完成计算）
         PENDING_LIGHT_SYNC
-                .computeIfAbsent(world.getRegistryKey(), k -> new ConcurrentHashMap<>())
+                .computeIfAbsent(world.dimension(), k -> new ConcurrentHashMap<>())
                 .put(cp.toLong(), 8);
     }
 
-    private static void sendLightOnlyUpdate(ServerWorld world, WorldChunk chunk) {
-        LightingProvider lp = world.getChunkManager().getLightingProvider();
-        LightUpdateS2CPacket lightPacket = new LightUpdateS2CPacket(chunk.getPos(), lp, null, null);
-        Set<ServerPlayerEntity> sent = new HashSet<>();
-        for (ServerPlayerEntity p : PlayerLookup.tracking(world, chunk.getPos())) {
-            p.networkHandler.sendPacket(lightPacket);
+    private static void sendLightOnlyUpdate(ServerLevel world, LevelChunk chunk) {
+        LevelLightEngine lp = world.getChunkSource().getLightEngine();
+        ClientboundLightUpdatePacket lightPacket = new ClientboundLightUpdatePacket(chunk.getPos(), lp, null, null);
+        Set<ServerPlayer> sent = new HashSet<>();
+        for (ServerPlayer p : world.getChunkSource().chunkMap.getPlayers(chunk.getPos(), false)) {
+            p.connection.send(lightPacket);
             sent.add(p);
         }
         ChunkPos cp = chunk.getPos();
-        int maxDist = world.getServer().getPlayerManager().getViewDistance() + 4;
-        for (ServerPlayerEntity p : world.getPlayers()) {
+        int maxDist = world.getServer().getPlayerList().getViewDistance() + 4;
+        for (ServerPlayer p : world.players()) {
             if (sent.contains(p)) continue;
-            ChunkPos pc = p.getChunkPos();
+            ChunkPos pc = p.chunkPosition();
             if (Math.abs(pc.x - cp.x) <= maxDist && Math.abs(pc.z - cp.z) <= maxDist) {
-                p.networkHandler.sendPacket(lightPacket);
+                p.connection.send(lightPacket);
             }
         }
     }
 
-    private static void sendChunkUpdate(ServerWorld world, WorldChunk chunk) {
-        LightingProvider lp = world.getChunkManager().getLightingProvider();
-        ChunkDataS2CPacket packet = new ChunkDataS2CPacket(chunk, lp, null, null);
-        LightUpdateS2CPacket lightPacket = new LightUpdateS2CPacket(chunk.getPos(), lp, null, null);
-        Set<ServerPlayerEntity> sent = new HashSet<>();
-        for (ServerPlayerEntity p : PlayerLookup.tracking(world, chunk.getPos())) {
-            p.networkHandler.sendPacket(packet);
-            p.networkHandler.sendPacket(lightPacket);
+    private static void sendChunkUpdate(ServerLevel world, LevelChunk chunk) {
+        LevelLightEngine lp = world.getChunkSource().getLightEngine();
+        ClientboundLevelChunkWithLightPacket packet = new ClientboundLevelChunkWithLightPacket(chunk, lp, null, null);
+        ClientboundLightUpdatePacket lightPacket = new ClientboundLightUpdatePacket(chunk.getPos(), lp, null, null);
+        Set<ServerPlayer> sent = new HashSet<>();
+        for (ServerPlayer p : world.getChunkSource().chunkMap.getPlayers(chunk.getPos(), false)) {
+            p.connection.send(packet);
+            p.connection.send(lightPacket);
             sent.add(p);
         }
         ChunkPos cp = chunk.getPos();
-        int maxDist = world.getServer().getPlayerManager().getViewDistance() + 4;
-        for (ServerPlayerEntity p : world.getPlayers()) {
+        int maxDist = world.getServer().getPlayerList().getViewDistance() + 4;
+        for (ServerPlayer p : world.players()) {
             if (sent.contains(p)) continue;
-            ChunkPos pc = p.getChunkPos();
+            ChunkPos pc = p.chunkPosition();
             if (Math.abs(pc.x - cp.x) <= maxDist && Math.abs(pc.z - cp.z) <= maxDist) {
-                p.networkHandler.sendPacket(packet);
-                p.networkHandler.sendPacket(lightPacket);
+                p.connection.send(packet);
+                p.connection.send(lightPacket);
             }
         }
     }
 
-    private record ChunkSnapshot(BlockState[][] sectionStates, Map<BlockPos, NbtCompound> blockEntities) {}
+    private record ChunkSnapshot(BlockState[][] sectionStates, Map<BlockPos, CompoundTag> blockEntities) {}
+
+    public static void resetAll() {
+        FROZEN_WORLDS.clear();
+        FROZEN_CHUNKS.clear();
+        SNAPSHOTS.clear();
+        PENDING_RESTORE.clear();
+        PENDING_CHUNK_RESYNC.clear();
+        PENDING_LIGHT_SYNC.clear();
+    }
 }

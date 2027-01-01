@@ -1,35 +1,36 @@
 package com.othinus.gungnir.item;
+import net.minecraft.world.InteractionResult;
 
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 罗马正教暗部 · 神之右席「后方之水（Acqua of the Back）」核心：
@@ -39,92 +40,93 @@ import java.util.Set;
  */
 public class AcquaMercyCoreItem extends Item {
 
-    public AcquaMercyCoreItem(Settings settings) {
+    public AcquaMercyCoreItem(Properties settings) {
         super(settings);
     }
 
     @Override
-    public ActionResult use(World world, PlayerEntity user, Hand hand) {
-        ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) return ActionResult.SUCCESS;
-        ServerPlayerEntity sp = (ServerPlayerEntity) user;
-        if (sp.isSneaking()) {
+    public InteractionResult use(Level world, Player user, InteractionHand hand) {
+        ItemStack stack = user.getItemInHand(hand);
+        if (world.isClientSide()) return InteractionResult.SUCCESS;
+        ServerPlayer sp = (ServerPlayer) user;
+        if (sp.isShiftKeyDown()) {
             castMercyOfMary(sp);
         } else {
             castHydroTorrent(sp);
         }
-        return ActionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
-    public void castHydroTorrent(ServerPlayerEntity sp) {
+    public void castHydroTorrent(ServerPlayer sp) {
         if (!PlayerMagicData.consumeMana(sp, 90f)) return;
-        ServerWorld sw = sp.getServerWorld();
+        ServerLevel sw = sp.serverLevel();
         PlayerMagicData.unlockChristianTier(sp, 3);
         PlayerMagicData.learnSpell(sp, PlayerMagicData.SPELL_CH_RIGHT_SEAT);
 
-        MagicCastEffectEntity.spawn(sw, sp.getPos(), sp.getYaw(), 3, MagicCastEffectEntity.COLOR_FROST);
-        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ENTITY_PLAYER_SPLASH_HIGH_SPEED, SoundCategory.PLAYERS, 2.2f, 0.7f);
-        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_THROW, SoundCategory.PLAYERS, 2.0f, 0.85f);
+        MagicCastEffectEntity.spawn(sw, sp.position(), sp.getYRot(), 3, MagicCastEffectEntity.COLOR_FROST);
+        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 2.2f, 0.7f);
+        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_THROW, SoundSource.PLAYERS, 2.0f, 0.85f);
 
-        Vec3d start = sp.getEyePos();
-        Vec3d dir = sp.getRotationVec(1.0f).normalize();
+        Vec3 start = sp.getEyePosition();
+        Vec3 dir = sp.getViewVector(1.0f).normalize();
         Set<Entity> hit = new HashSet<>();
         for (int i = 1; i <= 24; i++) {
-            Vec3d p = start.add(dir.multiply(i));
-            sw.spawnParticles(ParticleTypes.SPLASH, p.x, p.y, p.z, 12, 0.8, 0.8, 0.8, 0.12);
-            sw.spawnParticles(ParticleTypes.BUBBLE_POP, p.x, p.y, p.z, 6, 0.6, 0.6, 0.6, 0.08);
-            Box box = new Box(p.x - 2.2, p.y - 2.0, p.z - 2.2, p.x + 2.2, p.y + 2.0, p.z + 2.2);
-            for (Entity e : sw.getOtherEntities(sp, box)) {
+            Vec3 p = start.add(dir.scale(i));
+            sw.sendParticles(ParticleTypes.SPLASH, p.x, p.y, p.z, 12, 0.8, 0.8, 0.8, 0.12);
+            sw.sendParticles(ParticleTypes.BUBBLE_POP, p.x, p.y, p.z, 6, 0.6, 0.6, 0.6, 0.08);
+            AABB box = new AABB(p.x - 2.2, p.y - 2.0, p.z - 2.2, p.x + 2.2, p.y + 2.0, p.z + 2.2);
+            for (Entity e : sw.getEntities(sp, box)) {
                 if (e instanceof LivingEntity living && hit.add(living) && !GungnirProtection.hasGungnir(living)) {
-                    living.extinguish();
+                    living.clearFire();
                     living.hurtTime = 0;
-                    living.damage(sw, sw.getDamageSources().magic(), 82.0f);
-                    living.addVelocity(dir.x * 1.9, 0.75, dir.z * 1.9);
+                    living.invulnerableTime = 0;
+                    living.hurtServer(sw, sw.damageSources().magic(), 82.0f);
+                    living.push(dir.x * 1.9, 0.75, dir.z * 1.9);
                 }
             }
         }
-        sp.getItemCooldownManager().set(this.getDefaultStack(), 34);
+        sp.getCooldowns().addCooldown(new ItemStack(this), 34);
     }
 
-    public void castMercyOfMary(ServerPlayerEntity sp) {
+    public void castMercyOfMary(ServerPlayer sp) {
         if (!PlayerMagicData.consumeMana(sp, 115f)) return;
-        ServerWorld sw = sp.getServerWorld();
+        ServerLevel sw = sp.serverLevel();
         PlayerMagicData.unlockChristianTier(sp, 3);
         PlayerMagicData.learnSpell(sp, PlayerMagicData.SPELL_CH_RIGHT_SEAT);
 
-        sp.clearStatusEffects();
-        sp.extinguish();
+        sp.removeAllEffects();
+        sp.clearFire();
         sp.setHealth(sp.getMaxHealth());
-        sp.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 160, 2));
-        sp.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 200, 2));
+        sp.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 160, 2));
+        sp.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200, 2));
 
-        MagicCastEffectEntity.spawn(sw, sp.getPos(), sp.getYaw(), 3, MagicCastEffectEntity.COLOR_FROST);
-        sw.spawnParticles(ParticleTypes.SPLASH, sp.getX(), sp.getY() + 1.2, sp.getZ(), 90, 3.0, 2.0, 3.0, 0.2);
-        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 2.2f, 1.15f);
+        MagicCastEffectEntity.spawn(sw, sp.position(), sp.getYRot(), 3, MagicCastEffectEntity.COLOR_FROST);
+        sw.sendParticles(ParticleTypes.SPLASH, sp.getX(), sp.getY() + 1.2, sp.getZ(), 90, 3.0, 2.0, 3.0, 0.2);
+        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundSource.PLAYERS, 2.2f, 1.15f);
 
-        Box box = new Box(sp.getX() - 14, sp.getY() - 5, sp.getZ() - 14, sp.getX() + 14, sp.getY() + 7, sp.getZ() + 14);
-        for (Entity e : sw.getOtherEntities(sp, box)) {
+        AABB box = new AABB(sp.getX() - 14, sp.getY() - 5, sp.getZ() - 14, sp.getX() + 14, sp.getY() + 7, sp.getZ() + 14);
+        for (Entity e : sw.getEntities(sp, box)) {
             if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
-                living.clearStatusEffects();
-                living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 120, 2));
-                living.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 120, 1));
+                living.removeAllEffects();
+                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 2));
+                living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 1));
             }
         }
-        sp.sendMessage(RainbowTextUtil.flowing("✟ 圣母的慈悲 ✟",
+        sp.displayClientMessage(RainbowTextUtil.flowing("✟ 圣母的慈悲 ✟",
                 RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this.getDefaultStack(), 90);
+        sp.getCooldowns().addCooldown(new ItemStack(this), 90);
     }
 
     @Override
-    public Text getName(ItemStack stack) {
+    public Component getName(ItemStack stack) {
         return RainbowTextUtil.flowing("神之右席 · 后方之水 (圣母的慈悲)", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.3f, true, false);
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
-        tooltip.add(Text.literal("罗马正教暗部 · 神之右席「后方之水 (Acqua)」").formatted(Formatting.AQUA));
-        tooltip.add(Text.literal("右键 / [Z]：高压水龙卷冲击，24 格贯穿击飞 (82 伤害，耗魔 90)").formatted(Formatting.GOLD));
-        tooltip.add(Text.literal("潜行+右键 / [Shift+Z]：「圣母的慈悲」满血净化一切负面/圣人反噬并剥离敌方增益 (耗魔 115)").formatted(Formatting.GREEN));
-        tooltip.add(Text.literal("※ 可装入「魔导核心匣」[K] | 升华伯利恒之星必备媒介").formatted(Formatting.GRAY));
+    public void appendHoverText(ItemStack stack, Item.TooltipContext world, List<Component> tooltip, TooltipFlag context) {
+        tooltip.add(Component.literal("罗马正教暗部 · 神之右席「后方之水 (Acqua)」").withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.literal("右键 / [Z]：高压水龙卷冲击，24 格贯穿击飞 (82 伤害，耗魔 90)").withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.literal("潜行+右键 / [Shift+Z]：「圣母的慈悲」满血净化一切负面/圣人反噬并剥离敌方增益 (耗魔 115)").withStyle(ChatFormatting.GREEN));
+        tooltip.add(Component.literal("※ 可装入「魔导核心匣」[K] | 升华伯利恒之星必备媒介").withStyle(ChatFormatting.GRAY));
     }
 }

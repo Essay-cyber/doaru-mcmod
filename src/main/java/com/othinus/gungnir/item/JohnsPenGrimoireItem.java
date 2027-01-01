@@ -1,36 +1,37 @@
 package com.othinus.gungnir.item;
+import net.minecraft.world.InteractionResult;
 
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Rarity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 英国清教 · 必要恶教会 · 茵蒂克丝 [Dedicatus545] —— 「魔道书原典 · 自动书记 (John's Pen)」：
@@ -41,110 +42,112 @@ import java.util.Set;
 public class JohnsPenGrimoireItem extends Item {
 
     public JohnsPenGrimoireItem() {
-        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemProperties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
     @Override
-    public boolean hasGlint(ItemStack stack) {
+    public boolean isFoil(ItemStack stack) {
         return true;
     }
 
     @Override
-    public ActionResult use(World world, PlayerEntity user, Hand hand) {
-        ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) return ActionResult.SUCCESS;
-        ServerPlayerEntity sp = (ServerPlayerEntity) user;
-        if (sp.isSneaking()) {
+    public InteractionResult use(Level world, Player user, InteractionHand hand) {
+        ItemStack stack = user.getItemInHand(hand);
+        if (world.isClientSide()) return InteractionResult.SUCCESS;
+        ServerPlayer sp = (ServerPlayer) user;
+        if (sp.isShiftKeyDown()) {
             castStGeorgeSanctuary(sp);
         } else {
             castDragonsBreath(sp);
         }
-        return ActionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
-    private boolean checkGrimoireToxin(ServerPlayerEntity sp) {
-        PlayerMagicData.State st = PlayerMagicData.get(sp.getUuid());
+    private boolean checkGrimoireToxin(ServerPlayer sp) {
+        PlayerMagicData.State st = PlayerMagicData.get(sp.getUUID());
         if (st.christianTier == 0 && st.norseTier == 0 && !sp.isCreative()) {
-            sp.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 80, 1));
-            sp.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 60, 0));
-            sp.sendMessage(RainbowTextUtil.flowing("✖ 原典毒素反噬！请先研读《十字教魔导圣典》入门后再驾驭魔道书原典 ✖",
+            sp.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 80, 1));
+            sp.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0));
+            sp.displayClientMessage(RainbowTextUtil.flowing("✖ 原典毒素反噬！请先研读《十字教魔导圣典》入门后再驾驭魔道书原典 ✖",
                     RainbowTextUtil.ABYSS_CRIMSON_PALETTE, 1.3f, true, false), true);
-            sp.getItemCooldownManager().set(this.getDefaultStack(), 40);
+            sp.getCooldowns().addCooldown(new ItemStack(this), 40);
             return false;
         }
         return true;
     }
 
-    public void castDragonsBreath(ServerPlayerEntity sp) {
+    public void castDragonsBreath(ServerPlayer sp) {
         if (!checkGrimoireToxin(sp)) return;
         if (!PlayerMagicData.consumeMana(sp, 105f)) return;
-        ServerWorld sw = sp.getServerWorld();
+        ServerLevel sw = sp.serverLevel();
         PlayerMagicData.unlockChristianTier(sp, 2);
 
-        MagicCastEffectEntity.spawn(sw, sp.getPos(), sp.getYaw(), 3, MagicCastEffectEntity.COLOR_GOLD);
-        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_BEAM, SoundCategory.PLAYERS, 2.6f, 1.25f);
-        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.PLAYERS, 1.2f, 1.4f);
+        MagicCastEffectEntity.spawn(sw, sp.position(), sp.getYRot(), 3, MagicCastEffectEntity.COLOR_GOLD);
+        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_BEAM, SoundSource.PLAYERS, 2.6f, 1.25f);
+        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 1.2f, 1.4f);
 
-        Vec3d start = sp.getEyePos();
-        Vec3d dir = sp.getRotationVec(1.0f).normalize();
+        Vec3 start = sp.getEyePosition();
+        Vec3 dir = sp.getViewVector(1.0f).normalize();
         Set<Entity> hit = new HashSet<>();
         for (int i = 1; i <= 32; i++) {
-            Vec3d p = start.add(dir.multiply(i));
-            sw.spawnParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 5, 0.35, 0.35, 0.35, 0.02);
-            sw.spawnParticles(ParticleTypes.FLASH, p.x, p.y, p.z, (i % 6 == 0) ? 1 : 0, 0, 0, 0, 0);
-            Box box = new Box(p.x - 1.8, p.y - 1.8, p.z - 1.8, p.x + 1.8, p.y + 1.8, p.z + 1.8);
-            for (Entity e : sw.getOtherEntities(sp, box)) {
+            Vec3 p = start.add(dir.scale(i));
+            sw.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 5, 0.35, 0.35, 0.35, 0.02);
+            sw.sendParticles(ParticleTypes.FLASH, p.x, p.y, p.z, (i % 6 == 0) ? 1 : 0, 0, 0, 0, 0);
+            AABB box = new AABB(p.x - 1.8, p.y - 1.8, p.z - 1.8, p.x + 1.8, p.y + 1.8, p.z + 1.8);
+            for (Entity e : sw.getEntities(sp, box)) {
                 if (e instanceof LivingEntity living && hit.add(living) && !GungnirProtection.hasGungnir(living)) {
                     living.hurtTime = 0;
-                    living.setOnFireFor(8);
-                    living.damage(sw, sw.getDamageSources().outOfWorld(), 115.0f);
+                    living.invulnerableTime = 0;
+                    living.igniteForSeconds(8);
+                    living.hurtServer(sw, sw.damageSources().fellOutOfWorld(), 115.0f);
                 }
             }
         }
-        sp.sendMessage(RainbowTextUtil.flowing("✟ 龙王的杀息 ✟",
+        sp.displayClientMessage(RainbowTextUtil.flowing("✟ 龙王的杀息 ✟",
                 RainbowTextUtil.GOD_GOLD_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this.getDefaultStack(), 42);
+        sp.getCooldowns().addCooldown(new ItemStack(this), 42);
     }
 
-    public void castStGeorgeSanctuary(ServerPlayerEntity sp) {
+    public void castStGeorgeSanctuary(ServerPlayer sp) {
         if (!checkGrimoireToxin(sp)) return;
         if (!PlayerMagicData.consumeMana(sp, 115f)) return;
-        ServerWorld sw = sp.getServerWorld();
+        ServerLevel sw = sp.serverLevel();
         PlayerMagicData.unlockChristianTier(sp, 2);
 
-        sp.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 120, 3));
-        sp.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 160, 2));
+        sp.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 120, 3));
+        sp.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 160, 2));
 
-        MagicCastEffectEntity.spawn(sw, sp.getPos(), sp.getYaw(), 3, MagicCastEffectEntity.COLOR_COSMIC);
-        sw.spawnParticles(ParticleTypes.ENCHANT, sp.getX(), sp.getY() + 1.2, sp.getZ(), 100, 4.5, 2.0, 4.5, 0.3);
-        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 2.4f, 1.15f);
+        MagicCastEffectEntity.spawn(sw, sp.position(), sp.getYRot(), 3, MagicCastEffectEntity.COLOR_COSMIC);
+        sw.sendParticles(ParticleTypes.ENCHANT, sp.getX(), sp.getY() + 1.2, sp.getZ(), 100, 4.5, 2.0, 4.5, 0.3);
+        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundSource.PLAYERS, 2.4f, 1.15f);
 
-        Box box = new Box(sp.getX() - 18, sp.getY() - 6, sp.getZ() - 18, sp.getX() + 18, sp.getY() + 8, sp.getZ() + 18);
-        for (Entity e : sw.getOtherEntities(sp, box)) {
+        AABB box = new AABB(sp.getX() - 18, sp.getY() - 6, sp.getZ() - 18, sp.getX() + 18, sp.getY() + 8, sp.getZ() + 18);
+        for (Entity e : sw.getEntities(sp, box)) {
             if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
-                living.clearStatusEffects();
-                living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 120, 3));
-                living.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 120, 2));
-                living.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 80, 0));
+                living.removeAllEffects();
+                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 3));
+                living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 2));
+                living.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0));
                 living.hurtTime = 0;
-                living.damage(sw, sw.getDamageSources().magic(), 48.0f);
+                living.invulnerableTime = 0;
+                living.hurtServer(sw, sw.damageSources().magic(), 48.0f);
             }
         }
-        sp.sendMessage(RainbowTextUtil.flowing("✟ 强制咏唱 · 圣乔治圣域 ✟",
+        sp.displayClientMessage(RainbowTextUtil.flowing("✟ 强制咏唱 · 圣乔治圣域 ✟",
                 RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.4f, true, false), true);
-        sp.getItemCooldownManager().set(this.getDefaultStack(), 85);
+        sp.getCooldowns().addCooldown(new ItemStack(this), 85);
     }
 
     @Override
-    public Text getName(ItemStack stack) {
+    public Component getName(ItemStack stack) {
         return RainbowTextUtil.flowing("魔道书原典 · 自动书记 (John's Pen)", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.35f, true, false);
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
-        tooltip.add(Text.literal("英国清教 · 必要恶教会 · 茵蒂克丝 [Dedicatus545]").formatted(Formatting.AQUA));
-        tooltip.add(Text.literal("右键 / [Z]：「龙王的杀息」32 格炽白毁灭光束 (115 真伤，耗魔 105)").formatted(Formatting.GOLD));
-        tooltip.add(Text.literal("潜行+右键 / [Shift+Z]：「强制咏唱 & 圣乔治圣域」压制 18 格敌人并展开 6 秒圣域防护 (耗魔 115)").formatted(Formatting.YELLOW));
-        tooltip.add(Text.literal("※ 蕴含原典毒素（需先入门魔法）| 可装入「魔导核心匣」[K]").formatted(Formatting.GRAY));
+    public void appendHoverText(ItemStack stack, Item.TooltipContext world, List<Component> tooltip, TooltipFlag context) {
+        tooltip.add(Component.literal("英国清教 · 必要恶教会 · 茵蒂克丝 [Dedicatus545]").withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.literal("右键 / [Z]：「龙王的杀息」32 格炽白毁灭光束 (115 真伤，耗魔 105)").withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.literal("潜行+右键 / [Shift+Z]：「强制咏唱 & 圣乔治圣域」压制 18 格敌人并展开 6 秒圣域防护 (耗魔 115)").withStyle(ChatFormatting.YELLOW));
+        tooltip.add(Component.literal("※ 蕴含原典毒素（需先入门魔法）| 可装入「魔导核心匣」[K]").withStyle(ChatFormatting.GRAY));
     }
 }

@@ -1,31 +1,31 @@
 package com.othinus.gungnir.item;
 
-import com.othinus.gungnir.util.NbtUtil;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Rarity;
-import net.minecraft.world.World;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -50,80 +50,80 @@ public class CanopicBackupVesselItem extends Item {
     public static final int[] CANOPIC_PALETTE = {0xFECA57, 0x00D2D3, 0xF5F6FA, 0xFF9F43};
 
     public CanopicBackupVesselItem() {
-        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemProperties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
     @Override
-    public boolean hasGlint(ItemStack stack) {
-        return NbtUtil.getBoolean(stack, KEY_HAS_ANCHOR);
+    public boolean isFoil(ItemStack stack) {
+        return com.othinus.gungnir.util.NbtUtil.getBoolean(stack, KEY_HAS_ANCHOR);
     }
 
     /**
      * 右键任意生物/队友：「1% 粒子化重构」——满血治愈 + 清除负面状态 + 60 秒抗性提升与伤害吸收。
      */
     @Override
-    public ActionResult useOnEntity(ItemStack stack, PlayerEntity user, LivingEntity entity, Hand hand) {
-        if (user.getWorld().isClient()) {
-            return ActionResult.SUCCESS;
+    public InteractionResult interactLivingEntity(ItemStack stack, Player user, LivingEntity entity, InteractionHand hand) {
+        if (user.level().isClientSide()) {
+            return InteractionResult.SUCCESS;
         }
-        if (!(user instanceof ServerPlayerEntity sp)) {
-            return ActionResult.PASS;
+        if (!(user instanceof ServerPlayer sp)) {
+            return InteractionResult.PASS;
         }
-        ServerWorld sw = sp.getServerWorld();
+        ServerLevel sw = sp.serverLevel();
 
         // 清除目标全部负面状态
-        List<net.minecraft.registry.entry.RegistryEntry<StatusEffect>> harmful = new ArrayList<>();
-        for (StatusEffectInstance inst : entity.getStatusEffects()) {
-            if (!inst.getEffectType().value().isBeneficial()) {
-                harmful.add(inst.getEffectType());
+        List<net.minecraft.core.Holder<MobEffect>> harmful = new ArrayList<>();
+        for (MobEffectInstance inst : entity.getActiveEffects()) {
+            if (!inst.getEffect().value().isBeneficial()) {
+                harmful.add(inst.getEffect());
             }
         }
-        for (net.minecraft.registry.entry.RegistryEntry<StatusEffect> eff : harmful) {
-            entity.removeStatusEffect(eff);
+        for (net.minecraft.core.Holder<MobEffect> eff : harmful) {
+            entity.removeEffect(eff);
         }
 
         entity.setHealth(entity.getMaxHealth());
-        entity.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 1200, 3));
-        entity.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 1200, 3));
-        entity.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 600, 2));
+        entity.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 1200, 3));
+        entity.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 1200, 3));
+        entity.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 600, 2));
 
-        sw.spawnParticles(ParticleTypes.END_ROD,
-                entity.getX(), entity.getY() + entity.getHeight() * 0.6, entity.getZ(),
+        sw.sendParticles(ParticleTypes.END_ROD,
+                entity.getX(), entity.getY() + entity.getBbHeight() * 0.6, entity.getZ(),
                 36, 0.5, 0.7, 0.5, 0.08);
-        sw.spawnParticles(ParticleTypes.GLOW,
-                entity.getX(), entity.getY() + entity.getHeight() * 0.5, entity.getZ(),
+        sw.sendParticles(ParticleTypes.GLOW,
+                entity.getX(), entity.getY() + entity.getBbHeight() * 0.5, entity.getZ(),
                 24, 0.4, 0.5, 0.4, 0.04);
         sw.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
-                SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 1.8f, 1.3f);
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.8f, 1.3f);
 
-        sp.sendMessage(RainbowTextUtil.flowing("◈ 1% 粒子化重构 · 生命补完 ◈", CANOPIC_PALETTE, 1.45f, true, false), true);
-        sp.getItemCooldownManager().set(this.getDefaultStack(), 20);
-        return ActionResult.SUCCESS;
+        sp.displayClientMessage(RainbowTextUtil.flowing("◈ 1% 粒子化重构 · 生命补完 ◈", CANOPIC_PALETTE, 1.45f, true, false), true);
+        sp.getCooldowns().addCooldown(new ItemStack(this), 20);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public ActionResult use(World world, PlayerEntity user, Hand hand) {
-        ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) {
-            return ActionResult.SUCCESS;
+    public InteractionResult use(Level world, Player user, InteractionHand hand) {
+        ItemStack stack = user.getItemInHand(hand);
+        if (world.isClientSide() || !(user instanceof ServerPlayer sp)) {
+            return InteractionResult.SUCCESS;
         }
-        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
-            return ActionResult.FAIL;
+        if (sp.getCooldowns().isOnCooldown(new ItemStack(this))) {
+            return InteractionResult.FAIL;
         }
 
-        ServerWorld sw = sp.getServerWorld();
-        if (sp.isSneaking()) {
+        ServerLevel sw = sp.serverLevel();
+        if (sp.isShiftKeyDown()) {
             // 潜行+右键：集合体转移·存在重构（跨维度回归 99% 备份锚点）
-            NbtCompound nbt = NbtUtil.getNbt(stack);
+            CompoundTag nbt = com.othinus.gungnir.util.NbtUtil.getTag(stack);
             if (!nbt.getBoolean(KEY_HAS_ANCHOR)) {
-                sp.sendMessage(Text.literal("✦ 尚未刻录集合体备份锚点（请先直接右键刻录） ✦").formatted(Formatting.GRAY), true);
-                return ActionResult.FAIL;
+                sp.displayClientMessage(Component.literal("✦ 尚未刻录集合体备份锚点（请先直接右键刻录） ✦").withStyle(ChatFormatting.GRAY), true);
+                return InteractionResult.FAIL;
             }
 
-            Identifier dimId = Identifier.of(nbt.getString(KEY_DIM));
-            RegistryKey<World> dimKey = RegistryKey.of(RegistryKeys.WORLD, dimId);
+            ResourceLocation dimId = ResourceLocation.parse(nbt.getString(KEY_DIM));
+            ResourceKey<Level> dimKey = ResourceKey.create(Registries.DIMENSION, dimId);
             MinecraftServer server = sw.getServer();
-            ServerWorld targetWorld = server.getWorld(dimKey);
+            ServerLevel targetWorld = server.getLevel(dimKey);
             if (targetWorld == null) targetWorld = sw;
 
             double tx = nbt.getDouble(KEY_X);
@@ -133,50 +133,50 @@ public class CanopicBackupVesselItem extends Item {
             float pitch = nbt.getFloat(KEY_PITCH);
 
             // 出发点粒子化消散
-            sw.spawnParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.0, sp.getZ(), 40, 0.5, 0.9, 0.5, 0.12);
-            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 1.5f, 1.2f);
+            sw.sendParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.0, sp.getZ(), 40, 0.5, 0.9, 0.5, 0.12);
+            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.5f, 1.2f);
 
-            sp.teleport(targetWorld, tx, ty, tz, java.util.Set.of(), yaw, pitch, false);
+            sp.teleportTo(targetWorld, tx, ty, tz, java.util.Set.of(), yaw, pitch, true);
             sp.fallDistance = 0f;
             sp.setHealth(sp.getMaxHealth());
 
             // 落点粒子化重构显现
-            targetWorld.spawnParticles(ParticleTypes.END_ROD, tx, ty + 1.0, tz, 48, 0.6, 1.0, 0.6, 0.10);
-            targetWorld.spawnParticles(ParticleTypes.GLOW, tx, ty + 1.0, tz, 30, 0.5, 0.8, 0.5, 0.06);
-            targetWorld.playSound(null, tx, ty, tz, SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.PLAYERS, 1.6f, 1.4f);
+            targetWorld.sendParticles(ParticleTypes.END_ROD, tx, ty + 1.0, tz, 48, 0.6, 1.0, 0.6, 0.10);
+            targetWorld.sendParticles(ParticleTypes.GLOW, tx, ty + 1.0, tz, 30, 0.5, 0.8, 0.5, 0.06);
+            targetWorld.playSound(null, tx, ty, tz, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.6f, 1.4f);
 
-            sp.sendMessage(RainbowTextUtil.flowing("◈ 集合体转移 · 存在重构 ◈", CANOPIC_PALETTE, 1.5f, true, false), true);
-            sp.getItemCooldownManager().set(this.getDefaultStack(), 20);
-            return ActionResult.SUCCESS;
+            sp.displayClientMessage(RainbowTextUtil.flowing("◈ 集合体转移 · 存在重构 ◈", CANOPIC_PALETTE, 1.5f, true, false), true);
+            sp.getCooldowns().addCooldown(new ItemStack(this), 20);
+            return InteractionResult.SUCCESS;
         } else {
             // 直接右键：刻录 99% 存在备份锚点
-            NbtUtil.updateNbt(stack, nbt -> {
+            com.othinus.gungnir.util.NbtUtil.updateTag(stack, nbt -> {
                 nbt.putBoolean(KEY_HAS_ANCHOR, true);
-                nbt.putString(KEY_DIM, sw.getRegistryKey().getValue().toString());
+                nbt.putString(KEY_DIM, sw.dimension().location().toString());
                 nbt.putDouble(KEY_X, sp.getX());
                 nbt.putDouble(KEY_Y, sp.getY());
                 nbt.putDouble(KEY_Z, sp.getZ());
-                nbt.putFloat(KEY_YAW, sp.getYaw());
-                nbt.putFloat(KEY_PITCH, sp.getPitch());
+                nbt.putFloat(KEY_YAW, sp.getYRot());
+                nbt.putFloat(KEY_PITCH, sp.getXRot());
             });
 
-            sw.spawnParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.0, sp.getZ(), 32, 0.4, 0.8, 0.4, 0.06);
-            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BLOCK_RESPAWN_ANCHOR_SET_SPAWN, SoundCategory.PLAYERS, 1.4f, 1.35f);
-            sp.sendMessage(RainbowTextUtil.flowing("◈ 99% 存在备份锚点已刻录 ◈", CANOPIC_PALETTE, 1.45f, true, false), true);
-            sp.getItemCooldownManager().set(this.getDefaultStack(), 15);
-            return ActionResult.SUCCESS;
+            sw.sendParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.0, sp.getZ(), 32, 0.4, 0.8, 0.4, 0.06);
+            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.PLAYERS, 1.4f, 1.35f);
+            sp.displayClientMessage(RainbowTextUtil.flowing("◈ 99% 存在备份锚点已刻录 ◈", CANOPIC_PALETTE, 1.45f, true, false), true);
+            sp.getCooldowns().addCooldown(new ItemStack(this), 15);
+            return InteractionResult.SUCCESS;
         }
     }
 
     @Override
-    public Text getName(ItemStack stack) {
+    public Component getName(ItemStack stack) {
         return RainbowTextUtil.flowing("奈芙蒂斯 · 卡诺匹斯存在备份罐", CANOPIC_PALETTE, 1.4f, true, false);
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext world, List<Component> tooltip, TooltipFlag context) {
         tooltip.add(RainbowTextUtil.rainbow("✦ 集合体 · 存在备份 ✦", 1.3f, true));
-        tooltip.add(Text.literal("右键：刻录锚点 | 潜行+右键：跨维回归").formatted(Formatting.AQUA));
-        tooltip.add(Text.literal("右键生物：1% 粒子化重构治愈").formatted(Formatting.GREEN));
+        tooltip.add(Component.literal("右键：刻录锚点 | 潜行+右键：跨维回归").withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.literal("右键生物：1% 粒子化重构治愈").withStyle(ChatFormatting.GREEN));
     }
 }

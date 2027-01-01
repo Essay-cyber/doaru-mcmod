@@ -1,9 +1,10 @@
 package com.othinus.gungnir.block;
 
-import net.minecraft.block.Blocks;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -22,22 +23,22 @@ public final class YggdrasilMultiblock {
      * 若结构完整返回 null；若缺失方块则返回清晰的缺失位置与方块提示！
      */
     @Nullable
-    public static String validate(ServerWorld world, BlockPos center) {
+    public static String validate(ServerLevel world, BlockPos center) {
         // 1. 校验 7×7 地基（y = -1）
-        if (!world.getBlockState(center.down()).isOf(Blocks.GOLD_BLOCK)) {
+        if (!world.getBlockState(center.below()).is(Blocks.GOLD_BLOCK)) {
             return "祭坛正下方 (0, -1, 0) 需要放置【金块】";
         }
         for (int dx = -3; dx <= 3; dx++) {
             for (int dz = -3; dz <= 3; dz++) {
                 if (dx == 0 && dz == 0) continue;
-                BlockPos p = center.add(dx, -1, dz);
+                BlockPos p = center.offset(dx, -1, dz);
                 boolean isBorder = Math.abs(dx) == 3 || Math.abs(dz) == 3;
                 if (isBorder) {
-                    if (!world.getBlockState(p).isOf(Blocks.OBSIDIAN)) {
+                    if (!world.getBlockState(p).is(Blocks.OBSIDIAN)) {
                         return "7×7 底座外框 (" + dx + ", -1, " + dz + ") 缺少【黑曜石】";
                     }
                 } else {
-                    if (!world.getBlockState(p).isOf(Blocks.DEEPSLATE_BRICKS)) {
+                    if (!world.getBlockState(p).is(Blocks.DEEPSLATE_BRICKS)) {
                         return "7×7 底座内铺 (" + dx + ", -1, " + dz + ") 缺少【深板岩砖】";
                     }
                 }
@@ -48,11 +49,11 @@ public final class YggdrasilMultiblock {
         int[] c2 = {-2, 2};
         for (int dx : c2) {
             for (int dz : c2) {
-                if (!world.getBlockState(center.add(dx, 0, dz)).isOf(Blocks.POLISHED_BLACKSTONE_BRICKS)
-                        || !world.getBlockState(center.add(dx, 1, dz)).isOf(Blocks.POLISHED_BLACKSTONE_BRICKS)) {
+                if (!world.getBlockState(center.offset(dx, 0, dz)).is(Blocks.POLISHED_BLACKSTONE_BRICKS)
+                        || !world.getBlockState(center.offset(dx, 1, dz)).is(Blocks.POLISHED_BLACKSTONE_BRICKS)) {
                     return "内环石柱 (" + dx + ", 0~1, " + dz + ") 需要 2 格高【磨制黑石砖】";
                 }
-                if (!world.getBlockState(center.add(dx, 2, dz)).isOf(Blocks.GOLD_BLOCK)) {
+                if (!world.getBlockState(center.offset(dx, 2, dz)).is(Blocks.GOLD_BLOCK)) {
                     return "内环石柱顶端 (" + dx + ", 2, " + dz + ") 需要【金块】";
                 }
             }
@@ -62,11 +63,11 @@ public final class YggdrasilMultiblock {
         int[][] nodes = {{3, 0}, {-3, 0}, {0, 3}, {0, -3}};
         for (int[] n : nodes) {
             int dx = n[0], dz = n[1];
-            if (!world.getBlockState(center.add(dx, 0, dz)).isOf(Blocks.CRYING_OBSIDIAN)) {
+            if (!world.getBlockState(center.offset(dx, 0, dz)).is(Blocks.CRYING_OBSIDIAN)) {
                 return "外环灵脉节点 (" + dx + ", 0, " + dz + ") 需要【哭泣的黑曜石】";
             }
-            var top = world.getBlockState(center.add(dx, 1, dz));
-            if (!top.isOf(Blocks.SEA_LANTERN) && !top.isOf(Blocks.GLOWSTONE) && !top.isOf(Blocks.SHROOMLIGHT)) {
+            var top = world.getBlockState(center.offset(dx, 1, dz));
+            if (!top.is(Blocks.SEA_LANTERN) && !top.is(Blocks.GLOWSTONE) && !top.is(Blocks.SHROOMLIGHT)) {
                 return "外环灵脉节点顶端 (" + dx + ", 1, " + dz + ") 需要【海晶灯 / 荧石 / 菌光体】";
             }
         }
@@ -77,18 +78,18 @@ public final class YggdrasilMultiblock {
     /**
      * 祭坛校验成功时在 4 根石柱与 4 座节点释放金色世界树共鸣光柱粒子。
      */
-    public static void spawnResonanceParticles(ServerWorld world, BlockPos center) {
+    public static void spawnResonanceParticles(ServerLevel world, BlockPos center) {
         int[] c2 = {-2, 2};
         for (int dx : c2) {
             for (int dz : c2) {
-                world.spawnParticles(ParticleTypes.END_ROD,
+                world.sendParticles(ParticleTypes.END_ROD,
                         center.getX() + dx + 0.5, center.getY() + 2.8, center.getZ() + dz + 0.5,
                         18, 0.2, 0.8, 0.2, 0.04);
             }
         }
         int[][] nodes = {{3, 0}, {-3, 0}, {0, 3}, {0, -3}};
         for (int[] n : nodes) {
-            world.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME,
+            world.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
                     center.getX() + n[0] + 0.5, center.getY() + 1.8, center.getZ() + n[1] + 0.5,
                     15, 0.2, 0.5, 0.2, 0.03);
         }

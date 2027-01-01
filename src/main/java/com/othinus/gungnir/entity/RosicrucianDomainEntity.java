@@ -4,26 +4,26 @@ import com.othinus.gungnir.GungnirMod;
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.magic.TranscendentHelper;
 import com.othinus.gungnir.util.GungnirProtection;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 蔷薇十字顶级超绝者双模式 3D 终极领域实体：
@@ -36,46 +36,47 @@ public class RosicrucianDomainEntity extends Entity {
     public static final int MODE_CRC = 1;
     public static final int MAX_LIFETIME = 110; // 5.5 秒凌厉超绝者演出
 
-    private static final TrackedData<Integer> DOMAIN_AGE =
-            DataTracker.registerData(RosicrucianDomainEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<Integer> DOMAIN_MODE =
-            DataTracker.registerData(RosicrucianDomainEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final EntityDataAccessor<Integer> DOMAIN_AGE =
+            SynchedEntityData.defineId(RosicrucianDomainEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DOMAIN_MODE =
+            SynchedEntityData.defineId(RosicrucianDomainEntity.class, EntityDataSerializers.INT);
 
     @Nullable
     private UUID ownerUuid;
 
-    public RosicrucianDomainEntity(EntityType<? extends RosicrucianDomainEntity> type, World world) {
+    public RosicrucianDomainEntity(EntityType<? extends RosicrucianDomainEntity> type, Level world) {
         super(type, world);
-        this.noClip = true;
+        this.noPhysics = true;
+        // noCulling handled by Renderer.shouldRender()=true
     }
 
-    public static void spawn(ServerWorld world, ServerPlayerEntity owner, Vec3d center, int mode) {
+    public static void spawn(ServerLevel world, ServerPlayer owner, Vec3 center, int mode) {
         RosicrucianDomainEntity entity = new RosicrucianDomainEntity(GungnirMod.ROSICRUCIAN_DOMAIN_ENTITY, world);
-        entity.setPosition(center.x, center.y, center.z);
-        entity.ownerUuid = owner.getUuid();
-        entity.dataTracker.set(DOMAIN_MODE, mode);
-        world.spawnEntity(entity);
+        entity.setPos(center.x, center.y, center.z);
+        entity.ownerUuid = owner.getUUID();
+        entity.entityData.set(DOMAIN_MODE, mode);
+        world.addFreshEntity(entity);
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        builder.add(DOMAIN_AGE, 0);
-        builder.add(DOMAIN_MODE, MODE_KINGSFORD);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(DOMAIN_AGE, 0);
+        builder.define(DOMAIN_MODE, MODE_KINGSFORD);
     }
 
-    public int getDomainAge() { return this.dataTracker.get(DOMAIN_AGE); }
-    public int getDomainMode() { return this.dataTracker.get(DOMAIN_MODE); }
+    public int getDomainAge() { return this.entityData.get(DOMAIN_AGE); }
+    public int getDomainMode() { return this.entityData.get(DOMAIN_MODE); }
 
     @Override
     public void tick() {
         super.tick();
-        if (this.getWorld().isClient()) {
+        if (this.level().isClientSide()) {
             int a = getDomainAge();
             int mode = getDomainMode();
             if (a % 2 == 0) {
                 double ang = a * 0.22;
                 double r = 14.0;
-                this.getWorld().addParticle(
+                this.level().addParticle(
                         mode == MODE_CRC ? ParticleTypes.FLAME : ParticleTypes.END_ROD,
                         this.getX() + Math.cos(ang) * r,
                         this.getY() + 1.0 + (a % 10) * 0.4,
@@ -85,26 +86,26 @@ public class RosicrucianDomainEntity extends Entity {
             return;
         }
 
-        ServerWorld sw = (ServerWorld) this.getWorld();
+        ServerLevel sw = (ServerLevel) this.level();
         int age = getDomainAge() + 1;
-        this.dataTracker.set(DOMAIN_AGE, age);
+        this.entityData.set(DOMAIN_AGE, age);
         int mode = getDomainMode();
-        ServerPlayerEntity owner = ownerUuid != null ? sw.getServer().getPlayerManager().getPlayer(ownerUuid) : null;
+        ServerPlayer owner = ownerUuid != null ? sw.getServer().getPlayerList().getPlayer(ownerUuid) : null;
 
         double radius = (mode == MODE_CRC) ? 56.0 : 52.0;
-        Box area = new Box(this.getX() - radius, this.getY() - 20, this.getZ() - radius,
+        AABB area = new AABB(this.getX() - radius, this.getY() - 20, this.getZ() - radius,
                 this.getX() + radius, this.getY() + 38, this.getZ() + radius);
 
         if (age == 1) {
-            sw.playSound(null, this.getX(), this.getY() + 4, this.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 3.8f, mode == MODE_CRC ? 0.65f : 1.15f);
+            sw.playSound(null, this.getX(), this.getY() + 4, this.getZ(), ModSounds.MAGIC_CIRCLE, SoundSource.PLAYERS, 3.8f, mode == MODE_CRC ? 0.65f : 1.15f);
         }
 
         // 0~65t：领域封锁压制
         if (age <= 65 && age % 10 == 0) {
-            for (Entity e : sw.getOtherEntities(owner, area)) {
+            for (Entity e : sw.getEntities(owner, area)) {
                 if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
-                    living.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 30, 5));
-                    living.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 30, 4));
+                    living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 5));
+                    living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 30, 4));
                 }
             }
         }
@@ -112,16 +113,16 @@ public class RosicrucianDomainEntity extends Entity {
         // 72t & 92t：近乎无穷裁决爆发（彻底击杀非完美魔神与一切非完美魔神生物）
         if (age == 72 || age == 92) {
             if (age == 72) {
-                sw.playSound(null, this.getX(), this.getY() + 5, this.getZ(), ModSounds.PHASE_DESTROY, SoundCategory.PLAYERS, 4.2f, mode == MODE_CRC ? 0.7f : 1.05f);
-                sw.playSound(null, this.getX(), this.getY() + 5, this.getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, 3.8f, 0.55f);
-                sw.spawnParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 4.0, this.getZ(), 260, 18.0, 10.0, 18.0, 0.35);
+                sw.playSound(null, this.getX(), this.getY() + 5, this.getZ(), ModSounds.PHASE_DESTROY, SoundSource.PLAYERS, 4.2f, mode == MODE_CRC ? 0.7f : 1.05f);
+                sw.playSound(null, this.getX(), this.getY() + 5, this.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 3.8f, 0.55f);
+                sw.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 4.0, this.getZ(), 260, 18.0, 10.0, 18.0, 0.35);
                 if (mode == MODE_CRC) {
-                    sw.spawnParticles(ParticleTypes.FLAME, this.getX(), this.getY() + 3.0, this.getZ(), 220, 18.0, 8.0, 18.0, 0.25);
+                    sw.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY() + 3.0, this.getZ(), 220, 18.0, 8.0, 18.0, 0.25);
                 }
             }
-            for (Entity e : sw.getOtherEntities(owner, area)) {
+            for (Entity e : sw.getEntities(owner, area)) {
                 if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
-                    if (living.squaredDistanceTo(this.getX(), this.getY(), this.getZ()) > radius * radius) continue;
+                    if (living.distanceToSqr(this.getX(), this.getY(), this.getZ()) > radius * radius) continue;
                     TranscendentHelper.dealTranscendentDamage(sw, owner, living, TranscendentHelper.NEAR_INFINITE_DAMAGE);
                 }
             }
@@ -133,26 +134,26 @@ public class RosicrucianDomainEntity extends Entity {
     }
 
     @Override
-    public boolean shouldRender(double distance) {
+    public boolean shouldRenderAtSqrDistance(double distance) {
         return distance < 384.0 * 384.0;
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
-        this.dataTracker.set(DOMAIN_AGE, nbt.getInt("Age"));
-        this.dataTracker.set(DOMAIN_MODE, nbt.getInt("Mode"));
-        if (nbt.containsUuid("Owner")) this.ownerUuid = nbt.getUuid("Owner");
+    protected void readAdditionalSaveData(CompoundTag nbt) {
+        this.entityData.set(DOMAIN_AGE, nbt.getInt("Age"));
+        this.entityData.set(DOMAIN_MODE, nbt.getInt("Mode"));
+        if (nbt.hasUUID("Owner")) this.ownerUuid = nbt.getUUID("Owner");
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt) {
+    protected void addAdditionalSaveData(CompoundTag nbt) {
         nbt.putInt("Age", getDomainAge());
         nbt.putInt("Mode", getDomainMode());
-        if (this.ownerUuid != null) nbt.putUuid("Owner", this.ownerUuid);
+        if (this.ownerUuid != null) nbt.putUUID("Owner", this.ownerUuid);
     }
 
     @Override
-    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
         return false;
     }
 }

@@ -1,16 +1,16 @@
 package com.othinus.gungnir.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import com.othinus.gungnir.entity.NiangNiangPaopeiEntity;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 
 /**
@@ -20,30 +20,30 @@ import org.joml.Matrix4f;
  */
 public class NiangNiangPaopeiRenderer extends EntityRenderer<NiangNiangPaopeiEntity, EntityHolderRenderState<NiangNiangPaopeiEntity>> {
 
-    private static final Identifier WHITE_TEX = Identifier.of("minecraft", "textures/misc/white.png");
+    private static final ResourceLocation WHITE_TEX = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/misc/white.png");
 
-    public NiangNiangPaopeiRenderer(EntityRendererFactory.Context ctx) {
+    public NiangNiangPaopeiRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
     }
 
-    @Override
+        @Override
     public EntityHolderRenderState<NiangNiangPaopeiEntity> createRenderState() {
         return new EntityHolderRenderState<>();
     }
 
     @Override
-    public void updateRenderState(NiangNiangPaopeiEntity entity, EntityHolderRenderState<NiangNiangPaopeiEntity> state, float tickDelta) {
-        super.updateRenderState(entity, state, tickDelta);
+    public void extractRenderState(NiangNiangPaopeiEntity entity, EntityHolderRenderState<NiangNiangPaopeiEntity> state, float tickDelta) {
+        super.extractRenderState(entity, state, tickDelta);
         state.entity = entity;
-        state.tickDelta = tickDelta;
+        state.partialTick = tickDelta;
     }
 
     @Override
-    public void render(EntityHolderRenderState<NiangNiangPaopeiEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+    public void render(EntityHolderRenderState<NiangNiangPaopeiEntity> state, PoseStack matrices, MultiBufferSource vertexConsumers, int light) {
         NiangNiangPaopeiEntity entity = state.entity;
         if (entity == null) return;
-        float yaw = entity.getYaw();
-        float tickDelta = state.tickDelta;
+        float tickDelta = state.partialTick;
+        float yaw = entity.getYRot();
         float age = entity.getPaopeiAge() + tickDelta;
         float fade = age > NiangNiangPaopeiEntity.MAX_LIFETIME - 6
                 ? Math.max(0.0f, (NiangNiangPaopeiEntity.MAX_LIFETIME - age) / 6.0f)
@@ -51,39 +51,54 @@ public class NiangNiangPaopeiRenderer extends EntityRenderer<NiangNiangPaopeiEnt
         if (fade <= 0.02f) return;
 
         int kind = entity.getWeaponKind();
-        VertexConsumer vc = vertexConsumers.getBuffer(RenderLayer.getBeaconBeam(WHITE_TEX, true));
+        VertexConsumer vc = vertexConsumers.getBuffer(RenderType.beaconBeam(WHITE_TEX, true));
 
-        matrices.push();
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-entity.getShotYaw()));
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(entity.getShotPitch()));
+        matrices.pushPose();
+        matrices.mulPose(Axis.YP.rotationDegrees(-entity.getShotYaw()));
+        matrices.mulPose(Axis.XP.rotationDegrees(entity.getShotPitch()));
 
         // 1. 绘制围绕宝貝的独立小型相位「框（枠）」（双层青玉与仙金方框）
-        matrices.push();
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(age * 16.0f));
-        drawPhaseFrame(vc, matrices.peek().getPositionMatrix(), 1.15f, 0.08f, 0.18f, 0.92f, 0.62f, fade * 0.85f);
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(45.0f));
-        drawPhaseFrame(vc, matrices.peek().getPositionMatrix(), 0.92f, 0.05f, 1.0f, 0.86f, 0.36f, fade * 0.72f);
-        matrices.pop();
+        matrices.pushPose();
+        matrices.mulPose(Axis.ZP.rotationDegrees(age * 16.0f));
+        drawPhaseFrame(vc, matrices.last().pose(), 1.15f, 0.08f, 0.18f, 0.92f, 0.62f, fade * 0.85f);
+        matrices.mulPose(Axis.ZP.rotationDegrees(45.0f));
+        drawPhaseFrame(vc, matrices.last().pose(), 0.92f, 0.05f, 1.0f, 0.86f, 0.36f, fade * 0.72f);
+        matrices.popPose();
 
         // 2. 绘制 6 种不同 3D 仙人宝貝武具本体（沿 +Z 方向突刺）
-        Matrix4f mat = matrices.peek().getPositionMatrix();
+        Matrix4f mat = matrices.last().pose();
         switch (kind) {
             case 0 -> drawQinglongDao(vc, mat, fade);     // 青龙偃月刀
             case 1 -> drawImmortalSword(vc, mat, fade);   // 仙剑
             case 2 -> {                                   // 混天金环（自旋）
-                matrices.push();
-                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90.0f));
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(age * 35.0f));
-                drawGoldenRing(vc, matrices.peek().getPositionMatrix(), 0.85f, 0.14f, fade);
-                matrices.pop();
+                matrices.pushPose();
+                matrices.mulPose(Axis.XP.rotationDegrees(90.0f));
+                matrices.mulPose(Axis.YP.rotationDegrees(age * 35.0f));
+                drawGoldenRing(vc, matrices.last().pose(), 0.85f, 0.14f, fade);
+                matrices.popPose();
             }
             case 3 -> drawHalberd(vc, mat, fade);         // 方天画戟
             case 4 -> drawImmortalSpear(vc, mat, fade);   // 仙家神枪
             default -> drawJadeHammer(vc, mat, fade);     // 紫金玉锤
         }
 
-        matrices.pop();
-        super.render(state, matrices, vertexConsumers, light);
+        // 「特效增强」模式：独立 Lightning Pass 青玉仙金流光尾翼
+        if (VfxConfig.isEnhanced()) {
+            VertexConsumer lvc = vertexConsumers.getBuffer(RenderType.lightning());
+            Matrix4f lm = matrices.last().pose();
+            float tailZ = -3.8f;
+            float w = 0.22f;
+            lvc.addVertex(lm, -w, 0, tailZ).setColor(0.18f, 0.95f, 0.65f, 0.0f);
+            lvc.addVertex(lm, w, 0, tailZ).setColor(0.18f, 0.95f, 0.65f, 0.0f);
+            lvc.addVertex(lm, w * 0.45f, 0, 1.6f).setColor(1.0f, 0.92f, 0.48f, fade * 0.85f);
+            lvc.addVertex(lm, -w * 0.45f, 0, 1.6f).setColor(1.0f, 0.92f, 0.48f, fade * 0.85f);
+            lvc.addVertex(lm, 0, -w, tailZ).setColor(0.18f, 0.95f, 0.65f, 0.0f);
+            lvc.addVertex(lm, 0, w, tailZ).setColor(0.18f, 0.95f, 0.65f, 0.0f);
+            lvc.addVertex(lm, 0, w * 0.45f, 1.6f).setColor(1.0f, 0.92f, 0.48f, fade * 0.85f);
+            lvc.addVertex(lm, 0, -w * 0.45f, 1.6f).setColor(1.0f, 0.92f, 0.48f, fade * 0.85f);
+        }
+
+        matrices.popPose();
     }
 
     /** 绘制独立小相位「框（枠）」：4 条边框构成发光立面方框 */
@@ -118,8 +133,8 @@ public class NiangNiangPaopeiRenderer extends EntityRenderer<NiangNiangPaopeiEnt
         for (int i = 0; i < segs; i++) {
             float a0 = (float) (i * Math.PI * 2.0 / segs);
             float a1 = (float) ((i + 1) * Math.PI * 2.0 / segs);
-            float x0 = MathHelper.cos(a0) * radius, z0 = MathHelper.sin(a0) * radius;
-            float x1 = MathHelper.cos(a1) * radius, z1 = MathHelper.sin(a1) * radius;
+            float x0 = Mth.cos(a0) * radius, z0 = Mth.sin(a0) * radius;
+            float x1 = Mth.cos(a1) * radius, z1 = Mth.sin(a1) * radius;
             putBar(vc, mat, x0, 0, z0, x1, 0, z1, thick, 1.0f, 0.84f, 0.25f, a);
             putBar(vc, mat, x0 * 0.78f, 0, z0 * 0.78f, x1 * 0.78f, 0, z1 * 0.78f, thick * 0.6f, 1.0f, 0.32f, 0.26f, a * 0.9f);
         }
@@ -169,21 +184,22 @@ public class NiangNiangPaopeiRenderer extends EntityRenderer<NiangNiangPaopeiEnt
                                float x0, float y0, float z0, float x1, float y1, float z1,
                                float x2, float y2, float z2, float x3, float y3, float z3,
                                float r, float g, float b, float a) {
-        int ri = (int) (MathHelper.clamp(r, 0, 1) * 255);
-        int gi = (int) (MathHelper.clamp(g, 0, 1) * 255);
-        int bi = (int) (MathHelper.clamp(b, 0, 1) * 255);
-        int ai = (int) (MathHelper.clamp(a, 0, 1) * 255);
-        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
-        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
-        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
-        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, 1, 0);
-        vc.vertex(mat, x3, y3, z3).color(ri, gi, bi, ai).texture(0, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
-        vc.vertex(mat, x2, y2, z2).color(ri, gi, bi, ai).texture(1, 1).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
-        vc.vertex(mat, x1, y1, z1).color(ri, gi, bi, ai).texture(1, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
-        vc.vertex(mat, x0, y0, z0).color(ri, gi, bi, ai).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(0, -1, 0);
+        int ri = (int) (Mth.clamp(r, 0, 1) * 255);
+        int gi = (int) (Mth.clamp(g, 0, 1) * 255);
+        int bi = (int) (Mth.clamp(b, 0, 1) * 255);
+        int ai = (int) (Mth.clamp(a, 0, 1) * 255);
+        vc.addVertex(mat, x0, y0, z0).setColor(ri, gi, bi, ai).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0, 1, 0);
+        vc.addVertex(mat, x1, y1, z1).setColor(ri, gi, bi, ai).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0, 1, 0);
+        vc.addVertex(mat, x2, y2, z2).setColor(ri, gi, bi, ai).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0, 1, 0);
+        vc.addVertex(mat, x3, y3, z3).setColor(ri, gi, bi, ai).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0, 1, 0);
+        vc.addVertex(mat, x3, y3, z3).setColor(ri, gi, bi, ai).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0, -1, 0);
+        vc.addVertex(mat, x2, y2, z2).setColor(ri, gi, bi, ai).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0, -1, 0);
+        vc.addVertex(mat, x1, y1, z1).setColor(ri, gi, bi, ai).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0, -1, 0);
+        vc.addVertex(mat, x0, y0, z0).setColor(ri, gi, bi, ai).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0, -1, 0);
     }
 
-    public Identifier getTexture(NiangNiangPaopeiEntity entity) {
-        return WHITE_TEX;
+    @Override
+    public boolean shouldRender(NiangNiangPaopeiEntity entity, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return true;
     }
 }

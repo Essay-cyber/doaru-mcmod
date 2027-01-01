@@ -1,31 +1,31 @@
 package com.othinus.gungnir.item;
+import net.minecraft.world.InteractionResult;
 
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.entity.ProserpinaRitualEntity;
 import com.othinus.gungnir.util.GungnirProtection;
-import com.othinus.gungnir.util.NbtUtil;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Rarity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.item.consume.UseAction;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.level.Level;
 
 /**
  * 希腊-罗马神话系魔神 · 普洛塞庇娜（Proserpina）灵装 —— 「冥河一炬（Torch of Styx）」：
@@ -45,57 +45,57 @@ public class StyxTorchItem extends Item {
     public static final int[] STYX_PALETTE = {0x74B9FF, 0xE8F8FF, 0x00D2D3, 0xA4B0BE};
 
     public StyxTorchItem() {
-        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemProperties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
     public static boolean isStyxForm(ItemStack stack) {
-        return NbtUtil.getInt(stack, FORM_KEY) == 1;
+        return com.othinus.gungnir.util.NbtUtil.getInt(stack, FORM_KEY) == 1;
     }
 
     public static void toggleForm(ItemStack stack) {
         int next = isStyxForm(stack) ? 0 : 1;
-        NbtUtil.putInt(stack, FORM_KEY, next);
+        com.othinus.gungnir.util.NbtUtil.putInt(stack, FORM_KEY, next);
     }
 
     @Override
-    public boolean hasGlint(ItemStack stack) {
+    public boolean isFoil(ItemStack stack) {
         return true;
     }
 
     @Override
-    public boolean postHit(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        if (!attacker.getWorld().isClient()) {
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        if (!attacker.level().isClientSide()) {
             GungnirProtection.obliterate(target, attacker);
         }
         return true;
     }
 
     @Override
-    public UseAction getUseAction(ItemStack stack) {
-        return UseAction.BOW;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.BOW;
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
+    public int getUseDuration(ItemStack stack, net.minecraft.world.entity.LivingEntity entity) {
         return 72000;
     }
 
     @Override
-    public ActionResult use(World world, PlayerEntity user, Hand hand) {
-        ItemStack stack = user.getStackInHand(hand);
-        if (user.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) {
-            return ActionResult.FAIL;
+    public InteractionResult use(Level world, Player user, InteractionHand hand) {
+        ItemStack stack = user.getItemInHand(hand);
+        if (user.getCooldowns().isOnCooldown(new ItemStack(this))) {
+            return InteractionResult.FAIL;
         }
-        user.setCurrentHand(hand);
-        return ActionResult.CONSUME;
+        user.startUsingItem(hand);
+        return InteractionResult.CONSUME;
     }
 
     @Override
-    public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
-        int used = getMaxUseTime(stack, user) - remainingUseTicks;
+    public void onUseTick(Level world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
+        int used = getUseDuration(stack, user) - remainingUseTicks;
         boolean styx = isStyxForm(stack);
 
-        if (world.isClient()) {
+        if (world.isClientSide()) {
             // 蓄力粒子反馈
             if (used > 10 && used < CHARGE_TICKS && used % 2 == 0) {
                 double r = 1.6 + (used / (double) CHARGE_TICKS) * 2.5;
@@ -107,73 +107,72 @@ public class StyxTorchItem extends Item {
                         user.getZ() + Math.sin(a) * r,
                         0, 0.08, 0);
             } else if (used >= CHARGE_TICKS) {
-                if (user instanceof PlayerEntity p) {
-                    p.getItemCooldownManager().set(this.getDefaultStack(), 40);
+                if (user instanceof Player p) {
+                    p.getCooldowns().addCooldown(new ItemStack(this), 40);
                 }
-                user.clearActiveItem();
+                user.stopUsingItem();
             }
             return;
         }
 
-        if (!(user instanceof ServerPlayerEntity sp)) return;
+        if (!(user instanceof ServerPlayer sp)) return;
 
         // 蓄力倒计时简洁提示
         if (used == 20 || used == 60 || used == 100 || used == 140 || used == 180) {
             int leftSec = (CHARGE_TICKS - used) / 20;
             String title = styx ? "❄ 神罚·春逝 蓄力 (" + leftSec + "s) ❄" : "✿ 春之女神 蓄力 (" + leftSec + "s) ✿";
-            sp.sendMessage(RainbowTextUtil.flowing(title, styx ? STYX_PALETTE : SPRING_PALETTE, 1.3f, true, false), true);
+            sp.displayClientMessage(RainbowTextUtil.flowing(title, styx ? STYX_PALETTE : SPRING_PALETTE, 1.3f, true, false), true);
         }
 
         // 满 10 秒：自动取消右键状态并设 2 秒防误触冷却，释放终极权能！
         if (used >= CHARGE_TICKS) {
-            sp.clearActiveItem();
-            sp.getItemCooldownManager().set(this.getDefaultStack(), 40);
-            ServerWorld sw = sp.getServerWorld();
+            sp.stopUsingItem();
+            sp.getCooldowns().addCooldown(new ItemStack(this), 40);
+            ServerLevel sw = sp.serverLevel();
 
-            ProserpinaRitualEntity.spawn(sw, sp, sp.getPos(),
+            ProserpinaRitualEntity.spawn(sw, sp, sp.position(),
                     styx ? ProserpinaRitualEntity.MODE_STYX : ProserpinaRitualEntity.MODE_SPRING);
-            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 3.2f, styx ? 0.85f : 1.15f);
+            sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundSource.PLAYERS, 3.2f, styx ? 0.85f : 1.15f);
 
             if (styx) {
-                sp.sendMessage(RainbowTextUtil.flowing("❄ 神罚 · 春逝 ❄", STYX_PALETTE, 1.6f, true, false), true);
+                sp.displayClientMessage(RainbowTextUtil.flowing("❄ 神罚 · 春逝 ❄", STYX_PALETTE, 1.6f, true, false), true);
             } else {
-                sp.sendMessage(RainbowTextUtil.flowing("✿ 春之女神 · 万物苏生 ✿", SPRING_PALETTE, 1.6f, true, false), true);
+                sp.displayClientMessage(RainbowTextUtil.flowing("✿ 春之女神 · 万物苏生 ✿", SPRING_PALETTE, 1.6f, true, false), true);
             }
         }
     }
 
     @Override
-    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return false;
-        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return false;
+    public boolean releaseUsing(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks) {
+        if (world.isClientSide() || !(user instanceof ServerPlayer sp)) return false;
+        if (sp.getCooldowns().isOnCooldown(new ItemStack(this))) return false;
 
-        int used = getMaxUseTime(stack, user) - remainingUseTicks;
+        int used = getUseDuration(stack, user) - remainingUseTicks;
         // 短按/点击右键（未满 10 秒，且 ≤ 15 ticks 视为点击切换形态）
         if (used <= 15) {
             toggleForm(stack);
             boolean styx = isStyxForm(stack);
-            sp.getServerWorld().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
-                    SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 1.3f, styx ? 0.75f : 1.35f);
-            sp.sendMessage(RainbowTextUtil.flowing(
+            sp.serverLevel().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
+                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.3f, styx ? 0.75f : 1.35f);
+            sp.displayClientMessage(RainbowTextUtil.flowing(
                     styx ? "❄ 形态切换：冥河女神 ❄" : "✿ 形态切换：春之女神 ✿",
                     styx ? STYX_PALETTE : SPRING_PALETTE, 1.4f, true, false), true);
         }
-    
         return true;
     }
 
     @Override
-    public Text getName(ItemStack stack) {
+    public Component getName(ItemStack stack) {
         boolean styx = isStyxForm(stack);
         String label = styx ? "普洛塞庇娜 · 冥河一炬 [冥河女神]" : "普洛塞庇娜 · 冥河一炬 [春之女神]";
         return RainbowTextUtil.flowing(label, styx ? STYX_PALETTE : SPRING_PALETTE, 1.45f, true, false);
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext world, List<Component> tooltip, TooltipFlag context) {
         boolean styx = isStyxForm(stack);
         tooltip.add(RainbowTextUtil.rainbow("✦ 冥后魔神 · 普洛塞庇娜 ✦", 1.3f, true));
-        tooltip.add(Text.literal("点击右键：切换形态【" + (styx ? "冥河女神" : "春之女神") + "】").formatted(styx ? Formatting.AQUA : Formatting.GREEN));
-        tooltip.add(Text.literal("长按右键 10 秒：春之苏生 / 神罚·春逝").formatted(Formatting.YELLOW));
+        tooltip.add(Component.literal("点击右键：切换形态【" + (styx ? "冥河女神" : "春之女神") + "】").withStyle(styx ? ChatFormatting.AQUA : ChatFormatting.GREEN));
+        tooltip.add(Component.literal("长按右键 10 秒：春之苏生 / 神罚·春逝").withStyle(ChatFormatting.YELLOW));
     }
 }

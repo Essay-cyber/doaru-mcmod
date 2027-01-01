@@ -1,5 +1,6 @@
 package com.othinus.gungnir.mixin;
 
+import com.othinus.gungnir.blade.SlashBladeCombatManager;
 import com.othinus.gungnir.item.AaaArmorItem;
 import com.othinus.gungnir.magic.HalfMagicGodHelper;
 import com.othinus.gungnir.magic.ImagineBreakerHelper;
@@ -7,13 +8,19 @@ import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.magic.SaintSystem;
 import com.othinus.gungnir.magic.TranscendentHelper;
 import com.othinus.gungnir.util.GungnirProtection;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.damage.DamageTypes;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.world.World;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,7 +30,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 拦截所有针对主神之枪持有者的伤害、/kill 指令、虚空致死与扣血操作。
+ * 拦截所有针对主神之枪持有者的伤害、/kill 指令、虚空致死与扣血操作（NeoForge 1.21.4）。
  */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityImmortalMixin extends Entity {
@@ -34,11 +41,11 @@ public abstract class LivingEntityImmortalMixin extends Entity {
     @Shadow
     public abstract void setHealth(float health);
 
-    protected LivingEntityImmortalMixin(EntityType<?> type, World world) {
+    protected LivingEntityImmortalMixin(EntityType<?> type, Level world) {
         super(type, world);
     }
 
-    @ModifyVariable(method = "damage", at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = "hurtServer", at = @At("HEAD"), argsOnly = true)
     private float gungnir$tierAndSaintDefenseReduction(float amount) {
         // 幻想杀手阶段 0：没有绝对防御，仅有基础防御（15% 减伤）
         if (ImagineBreakerHelper.getStage(this) == ImagineBreakerHelper.STAGE_IB) {
@@ -48,96 +55,95 @@ public abstract class LivingEntityImmortalMixin extends Entity {
         if (HalfMagicGodHelper.isHalfMagicGod(this)) {
             return HalfMagicGodHelper.isAaaPiercingDamage() ? amount : (amount * 0.1f);
         }
-        // 各魔法境界与圣人体质对应阶梯防御减伤（彻底告别高攻低防）
-        if ((Object) this instanceof net.minecraft.server.network.ServerPlayerEntity sp) {
-            PlayerMagicData.State st = PlayerMagicData.get(sp.getUuid());
-            float mult = switch (st.norseTier) {
-                case PlayerMagicData.TIER_RUNE_MAGE -> 0.85f;        // 15% 魔力护盾减伤
-                case PlayerMagicData.TIER_YGGDRASIL_PRIEST -> 0.65f; // 35% 魔力护盾减伤
+        // 各魔法境界与圣人体质对应阶梯防御减伤（全体系有效）
+        if ((Object) this instanceof ServerPlayer sp) {
+            PlayerMagicData.State st = PlayerMagicData.get(sp.getUUID());
+            int effectiveTier = PlayerMagicData.getEffectiveTier(sp, st);
+            float mult = switch (effectiveTier) {
+                case PlayerMagicData.TIER_RUNE_MAGE -> 0.85f;
+                case PlayerMagicData.TIER_YGGDRASIL_PRIEST -> 0.65f;
                 case PlayerMagicData.TIER_HALF_MAGIC_GOD -> 0.25f;
                 default -> 1.0f;
             };
             if (st.saintType != SaintSystem.SaintType.NONE) {
-                mult *= SaintSystem.isStigmaActive(sp.getUuid()) ? 0.35f : 0.65f;
+                mult *= SaintSystem.isStigmaActive(sp.getUUID()) ? 0.35f : 0.65f;
             }
+            mult *= SlashBladeCombatManager.getGuardDamageMultiplier(sp);
             return amount * mult;
         }
         return amount;
     }
 
-    @Inject(method = "damage", at = @At("HEAD"), cancellable = true)
-    private void gungnir$preventAllDamage(ServerWorld world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
+    private void gungnir$preventAllDamage(ServerLevel world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
 
-        // 1. 神净讨魔状态：超越完美魔神，除非是另一位神净讨魔的弑神攻击，否则免疫一切伤害！
         if (ImagineBreakerHelper.isKamijouNoTouma(this)) {
-            if (!(ImagineBreakerHelper.isKamijouGodSlaying() && source.getAttacker() != this && ImagineBreakerHelper.isKamijouNoTouma(source.getAttacker()))) {
+            if (!(ImagineBreakerHelper.isKamijouGodSlaying() && source.getEntity() != this && ImagineBreakerHelper.isKamijouNoTouma(source.getEntity()))) {
                 cir.setReturnValue(false);
                 return;
             }
         }
 
-        // 2. 完美魔神绝对不死（但会被【神净讨魔】的弑神穿透强行击穿！）
         if (GungnirProtection.hasGungnir(this) && !ImagineBreakerHelper.isKamijouGodSlaying()) {
             cir.setReturnValue(false);
             return;
         }
 
-        // 3. 龙王之颚状态（阶段 1）：设定上只能被魔神（半步魔神 / 完美魔神）杀死，非魔神攻击全部免疫！
         if (ImagineBreakerHelper.isDragonStrike(this)) {
-            if (!ImagineBreakerHelper.isMagicGodAttacker(source.getAttacker())) {
+            if (!ImagineBreakerHelper.isMagicGodAttacker(source.getEntity())) {
                 cir.setReturnValue(false);
                 return;
             }
         }
 
-        // 4. 致死伤害拦截：优先检测幻想杀手三阶段免死觉醒（第一次死亡→龙王之颚，第二次被魔神击杀→神净讨魔）
-        if (!self.getWorld().isClient() && amount >= self.getHealth() + self.getAbsorptionAmount()) {
-            if (ImagineBreakerHelper.tryInterceptLethal(self, source.getAttacker())) {
+        if (self instanceof ServerPlayer sp) {
+            if (SlashBladeCombatManager.tryPerfectParryOrDodge(sp, source, amount)) {
                 cir.setReturnValue(false);
                 return;
             }
-            // 普洛塞庇娜【春之女神】赐予的一次免疫死亡效果：受到致死伤害时消耗标记并满血复活！
-            if (GungnirProtection.consumeSpringDeathImmunity(self.getUuid())) {
+        }
+
+        if (amount >= self.getHealth() + self.getAbsorptionAmount()) {
+            if (ImagineBreakerHelper.tryInterceptLethal(self, source.getEntity())) {
+                cir.setReturnValue(false);
+                return;
+            }
+            if (GungnirProtection.consumeSpringDeathImmunity(self.getUUID())) {
                 self.setHealth(self.getMaxHealth());
-                self.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
-                        net.minecraft.entity.effect.StatusEffects.RESISTANCE, 60, 4));
-                self.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
-                        net.minecraft.entity.effect.StatusEffects.REGENERATION, 80, 2));
-                if (self.getWorld() instanceof net.minecraft.server.world.ServerWorld sw) {
-                    sw.spawnParticles(net.minecraft.particle.ParticleTypes.TOTEM_OF_UNDYING,
-                            self.getX(), self.getY() + 1.0, self.getZ(), 40, 0.7, 1.0, 0.7, 0.2);
-                    sw.playSound(null, self.getX(), self.getY(), self.getZ(),
-                            net.minecraft.sound.SoundEvents.ITEM_TOTEM_USE, net.minecraft.sound.SoundCategory.PLAYERS, 1.2f, 1.1f);
-                }
+                self.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 4));
+                self.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 2));
+                world.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
+                        self.getX(), self.getY() + 1.0, self.getZ(), 40, 0.7, 1.0, 0.7, 0.2);
+                world.playSound(null, self.getX(), self.getY(), self.getZ(),
+                        SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.2f, 1.1f);
                 cir.setReturnValue(false);
                 return;
             }
         }
-        // 蔷薇十字顶级超绝者（金斯福德 / CRC）近乎无穷防御：
-        // 免疫一切常规/低阶伤害，仅同等位阶强者（亚雷斯塔、马瑟斯、右方之火、欧雷尔斯、蔷薇十字、龙王之颚）与魔神可伤！
+
         if (TranscendentHelper.hasApexRosicrucianDefense(this)) {
-            if (!TranscendentHelper.canAttackerHarmApexRosicrucian(source.getAttacker())) {
+            if (!TranscendentHelper.canAttackerHarmApexRosicrucian(source.getEntity())) {
                 cir.setReturnValue(false);
                 return;
             }
         }
-        // 穿戴对魔术式驱动铠时，免疫高速飞行撞墙与高空摔落伤害
-        if (AaaArmorItem.isWearingAaa((LivingEntity) (Object) this)
-                && (source.isOf(DamageTypes.FLY_INTO_WALL) || source.isOf(DamageTypes.FALL))) {
+
+        if (AaaArmorItem.isWearingAaa(self)
+                && (source.is(DamageTypes.FLY_INTO_WALL) || source.is(DamageTypes.FALL))) {
             cir.setReturnValue(false);
         }
     }
 
     @Inject(method = "kill", at = @At("HEAD"), cancellable = true)
-    private void gungnir$preventKillCommand(ServerWorld world, CallbackInfo ci) {
+    private void gungnir$preventKillCommand(ServerLevel world, CallbackInfo ci) {
         if (ImagineBreakerHelper.isKamijouGodSlaying()) return;
         if (GungnirProtection.hasGungnir(this) || ImagineBreakerHelper.isKamijouNoTouma(this)) {
             ci.cancel();
             return;
         }
         LivingEntity self = (LivingEntity) (Object) this;
-        if (!self.getWorld().isClient() && ImagineBreakerHelper.tryInterceptLethal(self, null)) {
+        if (!self.level().isClientSide() && ImagineBreakerHelper.tryInterceptLethal(self, null)) {
             ci.cancel();
         }
     }
@@ -150,12 +156,12 @@ public abstract class LivingEntityImmortalMixin extends Entity {
             return;
         }
         LivingEntity self = (LivingEntity) (Object) this;
-        if (health <= 0.0f && !self.getWorld().isClient() && ImagineBreakerHelper.tryInterceptLethal(self, self.getAttacker())) {
+        if (health <= 0.0f && !self.level().isClientSide() && ImagineBreakerHelper.tryInterceptLethal(self, self.getLastHurtByMob())) {
             ci.cancel();
         }
     }
 
-    @Inject(method = "isDead", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "isDeadOrDying", at = @At("HEAD"), cancellable = true)
     private void gungnir$neverDead(CallbackInfoReturnable<Boolean> cir) {
         if (ImagineBreakerHelper.isKamijouGodSlaying()) return;
         if (GungnirProtection.hasGungnir(this) || ImagineBreakerHelper.isKamijouNoTouma(this)) {
@@ -171,7 +177,7 @@ public abstract class LivingEntityImmortalMixin extends Entity {
         }
     }
 
-    @Inject(method = "onDeath", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "die", at = @At("HEAD"), cancellable = true)
     private void gungnir$preventDeath(DamageSource damageSource, CallbackInfo ci) {
         if (ImagineBreakerHelper.isKamijouGodSlaying()) return;
         if (GungnirProtection.hasGungnir(this) || ImagineBreakerHelper.isKamijouNoTouma(this)) {
@@ -180,7 +186,7 @@ public abstract class LivingEntityImmortalMixin extends Entity {
             return;
         }
         LivingEntity self = (LivingEntity) (Object) this;
-        if (!self.getWorld().isClient() && ImagineBreakerHelper.tryInterceptLethal(self, damageSource != null ? damageSource.getAttacker() : null)) {
+        if (!self.level().isClientSide() && ImagineBreakerHelper.tryInterceptLethal(self, damageSource != null ? damageSource.getEntity() : null)) {
             this.setHealth(this.getMaxHealth());
             ci.cancel();
         }

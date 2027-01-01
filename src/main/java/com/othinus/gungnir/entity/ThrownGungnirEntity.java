@@ -3,34 +3,34 @@ package com.othinus.gungnir.entity;
 import com.othinus.gungnir.GungnirMod;
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.util.GungnirProtection;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 投掷出去的主神之枪实体：
@@ -55,70 +55,71 @@ public class ThrownGungnirEntity extends Entity {
     public static final float CIRCLE_MAX_RADIUS = 10.0f;
     public static final double EXPLOSION_RADIUS = 30.0;
 
-    private static final TrackedData<Integer> PHASE = DataTracker.registerData(ThrownGungnirEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<Integer> PHASE_TICKS = DataTracker.registerData(ThrownGungnirEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<Float> DIR_X = DataTracker.registerData(ThrownGungnirEntity.class, TrackedDataHandlerRegistry.FLOAT);
-    private static final TrackedData<Float> DIR_Y = DataTracker.registerData(ThrownGungnirEntity.class, TrackedDataHandlerRegistry.FLOAT);
-    private static final TrackedData<Float> DIR_Z = DataTracker.registerData(ThrownGungnirEntity.class, TrackedDataHandlerRegistry.FLOAT);
+    private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(ThrownGungnirEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> PHASE_TICKS = SynchedEntityData.defineId(ThrownGungnirEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DIR_X = SynchedEntityData.defineId(ThrownGungnirEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DIR_Y = SynchedEntityData.defineId(ThrownGungnirEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DIR_Z = SynchedEntityData.defineId(ThrownGungnirEntity.class, EntityDataSerializers.FLOAT);
 
     private UUID ownerUuid;
     private ItemStack spearStack = new ItemStack(GungnirMod.GUNGNIR_ITEM);
     private boolean returnedToOwner = false;
 
     // 客户端渲染用的时空撕裂轨迹队列（每个点存续 200 ticks = 10 秒）
-    public record RiftNode(Vec3d pos, long createdWorldTime, float seed) {}
+    public record RiftNode(Vec3 pos, long createdWorldTime, float seed) {}
     public final Deque<RiftNode> riftTrail = new ArrayDeque<>();
 
-    public ThrownGungnirEntity(EntityType<? extends ThrownGungnirEntity> type, World world) {
+    public ThrownGungnirEntity(EntityType<? extends ThrownGungnirEntity> type, Level world) {
         super(type, world);
-        this.noClip = true;
+        this.noPhysics = true;
+        // noCulling handled by Renderer.shouldRender()=true
     }
 
-    public ThrownGungnirEntity(World world, PlayerEntity owner, ItemStack stack) {
+    public ThrownGungnirEntity(Level world, Player owner, ItemStack stack) {
         this(GungnirMod.THROWN_GUNGNIR_ENTITY, world);
-        this.ownerUuid = owner.getUuid();
+        this.ownerUuid = owner.getUUID();
         this.spearStack = stack.copy();
     }
 
-    public void launch(Vec3d direction) {
-        Vec3d dir = direction.normalize();
-        this.dataTracker.set(DIR_X, (float) dir.x);
-        this.dataTracker.set(DIR_Y, (float) dir.y);
-        this.dataTracker.set(DIR_Z, (float) dir.z);
-        this.setVelocity(dir.multiply(SPEED_PER_TICK));
+    public void launch(Vec3 direction) {
+        Vec3 dir = direction.normalize();
+        this.entityData.set(DIR_X, (float) dir.x);
+        this.entityData.set(DIR_Y, (float) dir.y);
+        this.entityData.set(DIR_Z, (float) dir.z);
+        this.setDeltaMovement(dir.scale(SPEED_PER_TICK));
         updateRotationFromDir(dir);
     }
 
-    private void updateRotationFromDir(Vec3d dir) {
+    private void updateRotationFromDir(Vec3 dir) {
         double horiz = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
-        this.setYaw((float) (MathHelper.atan2(dir.x, dir.z) * (180.0 / Math.PI)));
-        this.setPitch((float) (MathHelper.atan2(dir.y, horiz) * (180.0 / Math.PI)));
-        this.prevYaw = this.getYaw();
-        this.prevPitch = this.getPitch();
+        this.setYRot((float) (Mth.atan2(dir.x, dir.z) * (180.0 / Math.PI)));
+        this.setXRot((float) (Mth.atan2(dir.y, horiz) * (180.0 / Math.PI)));
+        this.yRotO = this.getYRot();
+        this.xRotO = this.getXRot();
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        builder.add(PHASE, PHASE_FLYING);
-        builder.add(PHASE_TICKS, 0);
-        builder.add(DIR_X, 0.0f);
-        builder.add(DIR_Y, 0.0f);
-        builder.add(DIR_Z, 1.0f);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(PHASE, PHASE_FLYING);
+        builder.define(PHASE_TICKS, 0);
+        builder.define(DIR_X, 0.0f);
+        builder.define(DIR_Y, 0.0f);
+        builder.define(DIR_Z, 1.0f);
     }
 
     public int getPhase() {
-        return this.dataTracker.get(PHASE);
+        return this.entityData.get(PHASE);
     }
 
     public int getPhaseTicks() {
-        return this.dataTracker.get(PHASE_TICKS);
+        return this.entityData.get(PHASE_TICKS);
     }
 
-    public Vec3d getFlightDir() {
-        return new Vec3d(
-                this.dataTracker.get(DIR_X),
-                this.dataTracker.get(DIR_Y),
-                this.dataTracker.get(DIR_Z)
+    public Vec3 getFlightDir() {
+        return new Vec3(
+                this.entityData.get(DIR_X),
+                this.entityData.get(DIR_Y),
+                this.entityData.get(DIR_Z)
         );
     }
 
@@ -129,7 +130,7 @@ public class ThrownGungnirEntity extends Entity {
         int phase = getPhase();
         if (phase == PHASE_FLYING) return 0.0f;
         if (phase == PHASE_EXPANDING) {
-            float t = MathHelper.clamp((getPhaseTicks() + tickDelta) / (float) EXPAND_DURATION, 0.0f, 1.0f);
+            float t = Mth.clamp((getPhaseTicks() + tickDelta) / (float) EXPAND_DURATION, 0.0f, 1.0f);
             // SmoothStep 缓慢优雅展开
             float smooth = t * t * (3.0f - 2.0f * t);
             return CIRCLE_MAX_RADIUS * smooth;
@@ -138,9 +139,9 @@ public class ThrownGungnirEntity extends Entity {
     }
 
     @Nullable
-    public PlayerEntity getOwner() {
+    public Player getOwner() {
         if (this.ownerUuid == null) return null;
-        return this.getWorld().getPlayerByUuid(this.ownerUuid);
+        return this.level().getPlayerByUUID(this.ownerUuid);
     }
 
     @Override
@@ -149,19 +150,19 @@ public class ThrownGungnirEntity extends Entity {
 
         int phase = getPhase();
         int ticks = getPhaseTicks();
-        Vec3d dir = getFlightDir();
-        if (dir.lengthSquared() > 1e-6) {
+        Vec3 dir = getFlightDir();
+        if (dir.lengthSqr() > 1e-6) {
             updateRotationFromDir(dir);
         }
 
         // 客户端维护持续 10 秒的时空撕裂轨迹与粒子
-        if (this.getWorld().isClient()) {
-            long now = this.getWorld().getTime();
+        if (this.level().isClientSide()) {
+            long now = this.level().getGameTime();
             if (phase == PHASE_FLYING) {
                 // 超高速（30格/秒）飞行时每 tick 沿轨迹插值 5 个节点，保证时空裂缝致密连贯
-                Vec3d currPos = this.getPos();
-                Vec3d prevPos = new Vec3d(this.prevX, this.prevY, this.prevZ);
-                if (prevPos.squaredDistanceTo(currPos) > 0.001 && prevPos.squaredDistanceTo(currPos) < 25.0) {
+                Vec3 currPos = this.position();
+                Vec3 prevPos = new Vec3(this.xo, this.yo, this.zo);
+                if (prevPos.distanceToSqr(currPos) > 0.001 && prevPos.distanceToSqr(currPos) < 25.0) {
                     for (int s = 1; s <= 5; s++) {
                         double frac = s / 5.0;
                         riftTrail.addLast(new RiftNode(prevPos.lerp(currPos, frac), now, this.random.nextFloat() * 6.28318f));
@@ -174,7 +175,7 @@ public class ThrownGungnirEntity extends Entity {
                     double ox = (this.random.nextDouble() - 0.5) * 0.7;
                     double oy = (this.random.nextDouble() - 0.5) * 0.7;
                     double oz = (this.random.nextDouble() - 0.5) * 0.7;
-                    this.getWorld().addParticle(
+                    this.level().addParticle(
                             i == 0 ? ParticleTypes.PORTAL : ParticleTypes.END_ROD,
                             this.getX() + ox, this.getY() + oy, this.getZ() + oz,
                             ox * 0.05, oy * 0.05, oz * 0.05
@@ -193,13 +194,13 @@ public class ThrownGungnirEntity extends Entity {
                     double a = this.random.nextDouble() * Math.PI * 2.0;
                     double px = this.getX() + Math.cos(a) * r;
                     double pz = this.getZ() + Math.sin(a) * r;
-                    this.getWorld().addParticle(ParticleTypes.ENCHANT, px, this.getY() + 0.15, pz, 0, 0.15, 0);
+                    this.level().addParticle(ParticleTypes.ENCHANT, px, this.getY() + 0.15, pz, 0, 0.15, 0);
                 }
             } else if (phase == PHASE_BEAM) {
                 for (int i = 0; i < 12; i++) {
                     double a = this.random.nextDouble() * Math.PI * 2.0;
                     double dist = this.random.nextDouble() * 3.5;
-                    this.getWorld().addParticle(
+                    this.level().addParticle(
                             ParticleTypes.END_ROD,
                             this.getX() + Math.cos(a) * dist,
                             this.getY() + this.random.nextDouble() * 18.0,
@@ -212,211 +213,211 @@ public class ThrownGungnirEntity extends Entity {
         }
 
         // 服务端逻辑
-        ServerWorld serverWorld = (ServerWorld) this.getWorld();
+        ServerLevel serverWorld = (ServerLevel) this.level();
         if (phase == PHASE_FLYING) {
             tickFlying(serverWorld, dir, ticks);
         } else if (phase == PHASE_EXPANDING) {
             if (ticks == 0) {
                 serverWorld.playSound(null, this.getX(), this.getY(), this.getZ(),
-                        ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 2.8f, 1.0f);
+                        ModSounds.MAGIC_CIRCLE, SoundSource.PLAYERS, 2.8f, 1.0f);
             }
             if (ticks >= EXPAND_DURATION) {
-                this.dataTracker.set(PHASE, PHASE_WAITING);
-                this.dataTracker.set(PHASE_TICKS, 0);
+                this.entityData.set(PHASE, PHASE_WAITING);
+                this.entityData.set(PHASE_TICKS, 0);
             } else {
-                this.dataTracker.set(PHASE_TICKS, ticks + 1);
+                this.entityData.set(PHASE_TICKS, ticks + 1);
             }
         } else if (phase == PHASE_WAITING) {
             if (ticks == 20 || ticks == 40) {
                 serverWorld.playSound(null, this.getX(), this.getY(), this.getZ(),
-                        SoundEvents.BLOCK_BEACON_AMBIENT, SoundCategory.PLAYERS, 2.0f, 1.1f + ticks * 0.01f);
+                        SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 2.0f, 1.1f + ticks * 0.01f);
             }
             if (ticks >= WAIT_DURATION) {
-                this.dataTracker.set(PHASE, PHASE_BEAM);
-                this.dataTracker.set(PHASE_TICKS, 0);
+                this.entityData.set(PHASE, PHASE_BEAM);
+                this.entityData.set(PHASE_TICKS, 0);
                 serverWorld.playSound(null, this.getX(), this.getY(), this.getZ(),
-                        ModSounds.MAGIC_BEAM, SoundCategory.PLAYERS, 3.5f, 1.0f);
+                        ModSounds.MAGIC_BEAM, SoundSource.PLAYERS, 3.5f, 1.0f);
                 serverWorld.playSound(null, this.getX(), this.getY(), this.getZ(),
-                        SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 2.4f, 0.85f);
+                        SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 2.4f, 0.85f);
             } else {
-                this.dataTracker.set(PHASE_TICKS, ticks + 1);
+                this.entityData.set(PHASE_TICKS, ticks + 1);
             }
         } else if (phase == PHASE_BEAM) {
             // 激光柱持续期间也会抹杀触碰到光柱的实体
-            Box beamBox = new Box(
+            AABB beamBox = new AABB(
                     this.getX() - 2.5, this.getY() - 1.0, this.getZ() - 2.5,
                     this.getX() + 2.5, this.getY() + 180.0, this.getZ() + 2.5
             );
-            PlayerEntity owner = getOwner();
-            for (Entity e : serverWorld.getOtherEntities(this, beamBox)) {
+            Player owner = getOwner();
+            for (Entity e : serverWorld.getEntities(this, beamBox)) {
                 GungnirProtection.obliterate(e, owner);
             }
 
             if (ticks >= BEAM_DURATION) {
                 detonateAndReturn(serverWorld);
             } else {
-                this.dataTracker.set(PHASE_TICKS, ticks + 1);
+                this.entityData.set(PHASE_TICKS, ticks + 1);
             }
         }
     }
 
-    private void tickFlying(ServerWorld world, Vec3d dir, int ticks) {
-        Vec3d start = this.getPos();
-        Vec3d step = dir.normalize().multiply(SPEED_PER_TICK);
-        Vec3d end = start.add(step);
+    private void tickFlying(ServerLevel world, Vec3 dir, int ticks) {
+        Vec3 start = this.position();
+        Vec3 step = dir.normalize().scale(SPEED_PER_TICK);
+        Vec3 end = start.add(step);
 
         // 检测飞行路径上的方块碰撞
-        BlockHitResult hit = world.raycast(new RaycastContext(
+        BlockHitResult hit = world.clip(new ClipContext(
                 start, end,
-                RaycastContext.ShapeType.COLLIDER,
-                RaycastContext.FluidHandling.NONE,
+                ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,
                 this
         ));
 
-        Vec3d targetPos = (hit.getType() == HitResult.Type.BLOCK) ? hit.getPos() : end;
+        Vec3 targetPos = (hit.getType() == HitResult.Type.BLOCK) ? hit.getLocation() : end;
 
         // 抹杀飞行路径上的一切非持枪实体
-        Box pathBox = new Box(start, targetPos).expand(1.8);
-        PlayerEntity owner = getOwner();
-        List<Entity> targets = world.getOtherEntities(this, pathBox);
+        AABB pathBox = new AABB(start, targetPos).inflate(1.8);
+        Player owner = getOwner();
+        List<Entity> targets = world.getEntities(this, pathBox);
         for (Entity entity : targets) {
             GungnirProtection.obliterate(entity, owner);
         }
 
-        this.setPosition(targetPos.x, targetPos.y, targetPos.z);
+        this.setPos(targetPos.x, targetPos.y, targetPos.z);
 
         // 撞到方块（或飞行超过 10 秒 / 200 ticks 未撞到方块）自动视为落地并展开半径 10 格魔法阵
         if (hit.getType() == HitResult.Type.BLOCK || ticks >= 200) {
-            this.setVelocity(Vec3d.ZERO);
-            this.dataTracker.set(PHASE, PHASE_EXPANDING);
-            this.dataTracker.set(PHASE_TICKS, 0);
+            this.setDeltaMovement(Vec3.ZERO);
+            this.entityData.set(PHASE, PHASE_EXPANDING);
+            this.entityData.set(PHASE_TICKS, 0);
             world.playSound(null, this.getX(), this.getY(), this.getZ(),
-                    SoundEvents.ITEM_TRIDENT_HIT_GROUND, SoundCategory.PLAYERS, 2.0f, 0.7f);
+                    SoundEvents.TRIDENT_HIT_GROUND, SoundSource.PLAYERS, 2.0f, 0.7f);
             world.playSound(null, this.getX(), this.getY(), this.getZ(),
-                    SoundEvents.BLOCK_END_PORTAL_FRAME_FILL, SoundCategory.PLAYERS, 2.0f, 0.8f);
+                    SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, 2.0f, 0.8f);
         } else {
-            this.dataTracker.set(PHASE_TICKS, ticks + 1);
+            this.entityData.set(PHASE_TICKS, ticks + 1);
         }
     }
 
-    private void detonateAndReturn(ServerWorld world) {
-        PlayerEntity owner = getOwner();
+    private void detonateAndReturn(ServerLevel world) {
+        Player owner = getOwner();
 
         // 半径 30 格范围抹杀一切实体（对持枪玩家无效）
-        Box blastBox = new Box(
+        AABB blastBox = new AABB(
                 this.getX() - EXPLOSION_RADIUS, this.getY() - EXPLOSION_RADIUS, this.getZ() - EXPLOSION_RADIUS,
                 this.getX() + EXPLOSION_RADIUS, this.getY() + EXPLOSION_RADIUS, this.getZ() + EXPLOSION_RADIUS
         );
         double radiusSq = EXPLOSION_RADIUS * EXPLOSION_RADIUS;
-        for (Entity entity : world.getOtherEntities(this, blastBox)) {
-            if (entity.squaredDistanceTo(this) <= radiusSq) {
+        for (Entity entity : world.getEntities(this, blastBox)) {
+            if (entity.distanceToSqr(this) <= radiusSq) {
                 GungnirProtection.obliterate(entity, owner);
             }
         }
 
         // 真实地形破坏效果：轰出震撼的球形魔导巨坑（保留基岩）+ 原版 TNT 级爆炸冲击波
-        BlockPos centerPos = this.getBlockPos();
+        BlockPos centerPos = this.blockPosition();
         int craterRadius = 18;
         int craterSq = craterRadius * craterRadius;
-        BlockPos.Mutable mutable = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
         for (int dx = -craterRadius; dx <= craterRadius; dx++) {
             for (int dy = -craterRadius; dy <= craterRadius; dy++) {
                 int y = centerPos.getY() + dy;
-                if (y <= world.getBottomY() + 1 || y >= world.getTopYInclusive()) continue;
+                if (y <= world.getMinY() + 1 || y >= world.getMaxY()) continue;
                 for (int dz = -craterRadius; dz <= craterRadius; dz++) {
                     int dSq = dx * dx + dy * dy + dz * dz;
                     // 边缘略带自然崎岖锯齿感
                     if (dSq > craterSq - (this.random.nextInt(36))) continue;
                     mutable.set(centerPos.getX() + dx, y, centerPos.getZ() + dz);
                     BlockState state = world.getBlockState(mutable);
-                    if (!state.isAir() && !state.isOf(Blocks.BEDROCK)) {
-                        world.setBlockState(mutable, Blocks.AIR.getDefaultState(), 2);
+                    if (!state.isAir() && !state.is(Blocks.BEDROCK)) {
+                        world.setBlock(mutable, Blocks.AIR.defaultBlockState(), 2);
                     }
                 }
             }
         }
 
-        world.createExplosion(
+        world.explode(
                 owner != null ? owner : this,
                 this.getX(), this.getY(), this.getZ(),
                 10.0f,
-                World.ExplosionSourceType.TNT
+                Level.ExplosionInteraction.TNT
         );
         world.playSound(null, this.getX(), this.getY(), this.getZ(),
-                SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, 4.0f, 0.55f);
+                SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 4.0f, 0.55f);
         world.playSound(null, this.getX(), this.getY(), this.getZ(),
-                SoundEvents.ENTITY_DRAGON_FIREBALL_EXPLODE, SoundCategory.PLAYERS, 4.0f, 0.6f);
+                SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.PLAYERS, 4.0f, 0.6f);
 
         // 爆炸冲击波粒子
-        world.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, this.getX(), this.getY() + 1.0, this.getZ(), 12, 6.0, 4.0, 6.0, 0.0);
-        world.spawnParticles(ParticleTypes.FLASH, this.getX(), this.getY() + 2.0, this.getZ(), 4, 2.0, 2.0, 2.0, 0.0);
-        world.spawnParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0, this.getZ(), 180, 12.0, 6.0, 12.0, 0.35);
+        world.sendParticles(ParticleTypes.EXPLOSION_EMITTER, this.getX(), this.getY() + 1.0, this.getZ(), 12, 6.0, 4.0, 6.0, 0.0);
+        world.sendParticles(ParticleTypes.FLASH, this.getX(), this.getY() + 2.0, this.getZ(), 4, 2.0, 2.0, 2.0, 0.0);
+        world.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0, this.getZ(), 180, 12.0, 6.0, 12.0, 0.35);
 
         returnSpearNow();
         this.discard();
     }
 
     private void returnSpearNow() {
-        if (this.returnedToOwner || this.getWorld().isClient()) {
+        if (this.returnedToOwner || this.level().isClientSide()) {
             return;
         }
         this.returnedToOwner = true;
         if (this.ownerUuid != null) {
             GungnirProtection.unmarkThrower(this.ownerUuid);
-            PlayerEntity owner = getOwner();
+            Player owner = getOwner();
             if (owner != null) {
                 GungnirProtection.returnSpearToPlayer(owner, this.spearStack.copy());
-                this.getWorld().playSound(null, owner.getX(), owner.getY(), owner.getZ(),
-                        SoundEvents.ITEM_TRIDENT_RETURN, SoundCategory.PLAYERS, 1.5f, 1.0f);
+                this.level().playSound(null, owner.getX(), owner.getY(), owner.getZ(),
+                        SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 1.5f, 1.0f);
             }
         }
     }
 
     @Override
-    public void onRemoved() {
-        super.onRemoved();
+    public void onClientRemoval() {
+        super.onClientRemoval();
         returnSpearNow();
     }
 
     @Override
-    public boolean shouldRender(double distance) {
+    public boolean shouldRenderAtSqrDistance(double distance) {
         return distance < 256.0 * 256.0;
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
-        if (nbt.containsUuid("Owner")) {
-            this.ownerUuid = nbt.getUuid("Owner");
+    protected void readAdditionalSaveData(CompoundTag nbt) {
+        if (nbt.hasUUID("Owner")) {
+            this.ownerUuid = nbt.getUUID("Owner");
         }
         if (nbt.contains("Spear")) {
-            this.spearStack = ItemStack.fromNbtOrEmpty(this.getRegistryManager(), nbt.getCompound("Spear"));
+            this.spearStack = ItemStack.parseOptional(this.registryAccess(), nbt.getCompound("Spear"));
         }
-        this.dataTracker.set(PHASE, nbt.getInt("Phase"));
-        this.dataTracker.set(PHASE_TICKS, nbt.getInt("PhaseTicks"));
-        this.dataTracker.set(DIR_X, nbt.getFloat("DirX"));
-        this.dataTracker.set(DIR_Y, nbt.getFloat("DirY"));
-        this.dataTracker.set(DIR_Z, nbt.getFloat("DirZ"));
+        this.entityData.set(PHASE, nbt.getInt("Phase"));
+        this.entityData.set(PHASE_TICKS, nbt.getInt("PhaseTicks"));
+        this.entityData.set(DIR_X, nbt.getFloat("DirX"));
+        this.entityData.set(DIR_Y, nbt.getFloat("DirY"));
+        this.entityData.set(DIR_Z, nbt.getFloat("DirZ"));
         this.returnedToOwner = nbt.getBoolean("Returned");
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt) {
+    protected void addAdditionalSaveData(CompoundTag nbt) {
         if (this.ownerUuid != null) {
-            nbt.putUuid("Owner", this.ownerUuid);
+            nbt.putUUID("Owner", this.ownerUuid);
         }
         if (!this.spearStack.isEmpty()) {
-            nbt.put("Spear", this.spearStack.toNbt(this.getRegistryManager()));
+            nbt.put("Spear", this.spearStack.save(this.registryAccess()));
         }
         nbt.putInt("Phase", getPhase());
         nbt.putInt("PhaseTicks", getPhaseTicks());
-        nbt.putFloat("DirX", this.dataTracker.get(DIR_X));
-        nbt.putFloat("DirY", this.dataTracker.get(DIR_Y));
-        nbt.putFloat("DirZ", this.dataTracker.get(DIR_Z));
+        nbt.putFloat("DirX", this.entityData.get(DIR_X));
+        nbt.putFloat("DirY", this.entityData.get(DIR_Y));
+        nbt.putFloat("DirZ", this.entityData.get(DIR_Z));
         nbt.putBoolean("Returned", this.returnedToOwner);
     }
 
     @Override
-    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
         return false;
     }
 }

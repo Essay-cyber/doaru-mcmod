@@ -1,16 +1,16 @@
 package com.othinus.gungnir.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import com.othinus.gungnir.GungnirMod;
 import com.othinus.gungnir.entity.AaaDrillEntity;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 
 /**
@@ -20,50 +20,50 @@ import org.joml.Matrix4f;
  */
 public class AaaDrillRenderer extends EntityRenderer<AaaDrillEntity, EntityHolderRenderState<AaaDrillEntity>> {
 
-    private static final Identifier TEX = Identifier.of(GungnirMod.MOD_ID, "textures/item/aaa_armor.png");
+    private static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(GungnirMod.MOD_ID, "textures/item/aaa_armor.png");
 
-    public AaaDrillRenderer(EntityRendererFactory.Context ctx) {
+    public AaaDrillRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
     }
 
-    @Override
+        @Override
     public EntityHolderRenderState<AaaDrillEntity> createRenderState() {
         return new EntityHolderRenderState<>();
     }
 
     @Override
-    public void updateRenderState(AaaDrillEntity entity, EntityHolderRenderState<AaaDrillEntity> state, float tickDelta) {
-        super.updateRenderState(entity, state, tickDelta);
+    public void extractRenderState(AaaDrillEntity entity, EntityHolderRenderState<AaaDrillEntity> state, float tickDelta) {
+        super.extractRenderState(entity, state, tickDelta);
         state.entity = entity;
-        state.tickDelta = tickDelta;
+        state.partialTick = tickDelta;
     }
 
     @Override
-    public void render(EntityHolderRenderState<AaaDrillEntity> state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
+    public void render(EntityHolderRenderState<AaaDrillEntity> state, PoseStack matrices, MultiBufferSource vertexConsumers, int light) {
         AaaDrillEntity entity = state.entity;
         if (entity == null) return;
-        float yaw = entity.getYaw();
-        float tickDelta = state.tickDelta;
-        float time = (entity.getWorld().getTime() + tickDelta) / 20.0f;
+        float tickDelta = state.partialTick;
+        float yaw = entity.getYRot();
+        float time = (entity.level().getGameTime() + tickDelta) / 20.0f;
 
-        matrices.push();
+        matrices.pushPose();
         // 对准飞行方向（让 +Z 沿飞行方向前指）
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(entity.getYaw()));
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-entity.getPitch()));
+        matrices.mulPose(Axis.YP.rotationDegrees(entity.getYRot()));
+        matrices.mulPose(Axis.XP.rotationDegrees(-entity.getXRot()));
 
         // 后置随行的亚雷斯塔磁场魔法阵
-        matrices.push();
+        matrices.pushPose();
         matrices.translate(0.0, 0.0, -2.2);
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90.0f));
+        matrices.mulPose(Axis.XP.rotationDegrees(90.0f));
         MagicRenderHelper.drawMagicCircle(matrices, vertexConsumers, 3.6f, time * 2.5f, 0.85f, true);
-        matrices.pop();
+        matrices.popPose();
 
         // 钻头本体高速自转
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(time * 960.0f));
+        matrices.mulPose(Axis.ZP.rotationDegrees(time * 960.0f));
 
-        VertexConsumer solid = vertexConsumers.getBuffer(RenderLayer.getDebugFilledBox());
-        VertexConsumer glow = vertexConsumers.getBuffer(RenderLayer.getLightning());
-        Matrix4f mat = matrices.peek().getPositionMatrix();
+        VertexConsumer solid = vertexConsumers.getBuffer(RenderType.debugFilledBox());
+        VertexConsumer glow = vertexConsumers.getBuffer(RenderType.lightning());
+        Matrix4f mat = matrices.last().pose();
 
         // 5 段递减钨钢多面锥体（构成巨大尖锐钻头）
         int segments = 12;
@@ -76,8 +76,8 @@ public class AaaDrillRenderer extends EntityRenderer<AaaDrillEntity, EntityHolde
             for (int i = 0; i < segments; i++) {
                 float a0 = (float) (i * Math.PI * 2.0 / segments);
                 float a1 = (float) ((i + 1) * Math.PI * 2.0 / segments);
-                float c0 = MathHelper.cos(a0), s0 = MathHelper.sin(a0);
-                float c1 = MathHelper.cos(a1), s1 = MathHelper.sin(a1);
+                float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
+                float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
                 float shade = (i % 2 == 0) ? 0.22f : 0.14f;
                 // 钨钢暗灰金属面
                 doubleQuad(solid, mat,
@@ -98,26 +98,26 @@ public class AaaDrillRenderer extends EntityRenderer<AaaDrillEntity, EntityHolde
             }
         }
 
-        matrices.pop();
-        super.render(state, matrices, vertexConsumers, light);
+        matrices.popPose();
     }
 
     private static void doubleQuad(VertexConsumer vc, Matrix4f m,
                                    float x0, float y0, float z0, float x1, float y1, float z1,
                                    float x2, float y2, float z2, float x3, float y3, float z3,
                                    float r, float g, float b, float a) {
-        vc.vertex(m, x0, y0, z0).color(r, g, b, a);
-        vc.vertex(m, x1, y1, z1).color(r, g, b, a);
-        vc.vertex(m, x2, y2, z2).color(r, g, b, a);
-        vc.vertex(m, x3, y3, z3).color(r, g, b, a);
+        vc.addVertex(m, x0, y0, z0).setColor(r, g, b, a);
+        vc.addVertex(m, x1, y1, z1).setColor(r, g, b, a);
+        vc.addVertex(m, x2, y2, z2).setColor(r, g, b, a);
+        vc.addVertex(m, x3, y3, z3).setColor(r, g, b, a);
 
-        vc.vertex(m, x3, y3, z3).color(r, g, b, a);
-        vc.vertex(m, x2, y2, z2).color(r, g, b, a);
-        vc.vertex(m, x1, y1, z1).color(r, g, b, a);
-        vc.vertex(m, x0, y0, z0).color(r, g, b, a);
+        vc.addVertex(m, x3, y3, z3).setColor(r, g, b, a);
+        vc.addVertex(m, x2, y2, z2).setColor(r, g, b, a);
+        vc.addVertex(m, x1, y1, z1).setColor(r, g, b, a);
+        vc.addVertex(m, x0, y0, z0).setColor(r, g, b, a);
     }
 
-    public Identifier getTexture(AaaDrillEntity entity) {
-        return TEX;
+    @Override
+    public boolean shouldRender(AaaDrillEntity entity, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return true;
     }
 }

@@ -2,27 +2,29 @@ package com.othinus.gungnir.entity;
 
 import com.othinus.gungnir.GungnirMod;
 import com.othinus.gungnir.util.GungnirProtection;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 奈芙蒂斯「水の刃」实体 —— 尼罗河无防御巨型水刃：
@@ -35,60 +37,61 @@ public class NephthysWaterBladeEntity extends Entity {
     public static final int MAX_LIFETIME = 24; // 约 58 格射程
     private static final double SPEED = 2.4;
 
-    private static final TrackedData<Integer> AGE_TICKS = DataTracker.registerData(
-            NephthysWaterBladeEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<Float> BLADE_YAW = DataTracker.registerData(
-            NephthysWaterBladeEntity.class, TrackedDataHandlerRegistry.FLOAT);
-    private static final TrackedData<Float> BLADE_PITCH = DataTracker.registerData(
-            NephthysWaterBladeEntity.class, TrackedDataHandlerRegistry.FLOAT);
+    private static final EntityDataAccessor<Integer> AGE_TICKS = SynchedEntityData.defineId(
+            NephthysWaterBladeEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> BLADE_YAW = SynchedEntityData.defineId(
+            NephthysWaterBladeEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> BLADE_PITCH = SynchedEntityData.defineId(
+            NephthysWaterBladeEntity.class, EntityDataSerializers.FLOAT);
 
     private UUID ownerUuid;
-    private Vec3d dir = new Vec3d(0, 0, 1);
+    private Vec3 dir = new Vec3(0, 0, 1);
 
-    public NephthysWaterBladeEntity(EntityType<? extends NephthysWaterBladeEntity> type, World world) {
+    public NephthysWaterBladeEntity(EntityType<? extends NephthysWaterBladeEntity> type, Level world) {
         super(type, world);
-        this.noClip = true;
+        this.noPhysics = true;
+        // noCulling handled by Renderer.shouldRender()=true
     }
 
-    public static NephthysWaterBladeEntity spawn(ServerWorld world, ServerPlayerEntity owner, Vec3d pos, Vec3d direction) {
+    public static NephthysWaterBladeEntity spawn(ServerLevel world, ServerPlayer owner, Vec3 pos, Vec3 direction) {
         NephthysWaterBladeEntity e = new NephthysWaterBladeEntity(GungnirMod.NEPHTHYS_WATER_BLADE_ENTITY, world);
-        e.setPosition(pos.x, pos.y, pos.z);
-        e.ownerUuid = owner.getUuid();
+        e.setPos(pos.x, pos.y, pos.z);
+        e.ownerUuid = owner.getUUID();
         e.dir = direction.normalize();
-        float yaw = (float) (MathHelper.atan2(-e.dir.x, e.dir.z) * (180.0 / Math.PI));
-        float pitch = (float) (-Math.asin(MathHelper.clamp(e.dir.y, -1.0, 1.0)) * (180.0 / Math.PI));
-        e.dataTracker.set(BLADE_YAW, yaw);
-        e.dataTracker.set(BLADE_PITCH, pitch);
-        world.spawnEntity(e);
+        float yaw = (float) (Mth.atan2(-e.dir.x, e.dir.z) * (180.0 / Math.PI));
+        float pitch = (float) (-Math.asin(Mth.clamp(e.dir.y, -1.0, 1.0)) * (180.0 / Math.PI));
+        e.entityData.set(BLADE_YAW, yaw);
+        e.entityData.set(BLADE_PITCH, pitch);
+        world.addFreshEntity(e);
         return e;
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        builder.add(AGE_TICKS, 0);
-        builder.add(BLADE_YAW, 0.0f);
-        builder.add(BLADE_PITCH, 0.0f);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(AGE_TICKS, 0);
+        builder.define(BLADE_YAW, 0.0f);
+        builder.define(BLADE_PITCH, 0.0f);
     }
 
     public int getBladeAge() {
-        return this.dataTracker.get(AGE_TICKS);
+        return this.entityData.get(AGE_TICKS);
     }
 
     public float getBladeYaw() {
-        return this.dataTracker.get(BLADE_YAW);
+        return this.entityData.get(BLADE_YAW);
     }
 
     public float getBladePitch() {
-        return this.dataTracker.get(BLADE_PITCH);
+        return this.entityData.get(BLADE_PITCH);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (this.getWorld().isClient()) {
+        if (this.level().isClientSide()) {
             // 客户端飞溅水沫拖尾
             for (int i = 0; i < 4; i++) {
-                this.getWorld().addParticle(ParticleTypes.SPLASH,
+                this.level().addParticle(ParticleTypes.SPLASH,
                         this.getX() + (this.random.nextDouble() - 0.5) * 4.0,
                         this.getY() + (this.random.nextDouble() - 0.5) * 1.8,
                         this.getZ() + (this.random.nextDouble() - 0.5) * 4.0,
@@ -98,77 +101,80 @@ public class NephthysWaterBladeEntity extends Entity {
         }
 
         int age = getBladeAge() + 1;
-        this.dataTracker.set(AGE_TICKS, age);
+        this.entityData.set(AGE_TICKS, age);
 
         // 向前推进
-        Vec3d nextPos = this.getPos().add(this.dir.multiply(SPEED));
-        this.setPosition(nextPos.x, nextPos.y, nextPos.z);
+        Vec3 nextPos = this.position().add(this.dir.scale(SPEED));
+        this.setPos(nextPos.x, nextPos.y, nextPos.z);
 
-        ServerWorld sw = (ServerWorld) this.getWorld();
+        ServerLevel sw = (ServerLevel) this.level();
         Entity owner = ownerUuid != null ? sw.getEntity(ownerUuid) : null;
 
         // 1. 沿途抽干水源方块（半径 2 格内水方块转为空气并喷出水雾）
-        BlockPos center = BlockPos.ofFloored(this.getX(), this.getY(), this.getZ());
+        BlockPos center = BlockPos.containing(this.getX(), this.getY(), this.getZ());
         for (int dx = -2; dx <= 2; dx++) {
             for (int dy = -1; dy <= 1; dy++) {
                 for (int dz = -2; dz <= 2; dz++) {
-                    BlockPos bp = center.add(dx, dy, dz);
+                    BlockPos bp = center.offset(dx, dy, dz);
                     BlockState st = sw.getBlockState(bp);
-                    if (st.isOf(Blocks.WATER)) {
-                        sw.setBlockState(bp, Blocks.AIR.getDefaultState(), 3);
+                    if (st.is(Blocks.WATER)) {
+                        sw.setBlock(bp, Blocks.AIR.defaultBlockState(), 3);
                     }
                 }
             }
         }
 
         // 2. 外圈脱水压制（半径 9 格）
-        Box dehydrateBox = this.getBoundingBox().expand(9.0, 4.0, 9.0);
-        for (LivingEntity near : sw.getEntitiesByClass(LivingEntity.class, dehydrateBox,
+        AABB dehydrateBox = this.getBoundingBox().inflate(9.0, 4.0, 9.0);
+        for (LivingEntity near : sw.getEntitiesOfClass(LivingEntity.class, dehydrateBox,
                 e -> e != owner && e.isAlive() && !GungnirProtection.hasGungnir(e))) {
-            near.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40, 2));
+            near.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
         }
 
         // 3. 巨型水刃本体绝对斩杀（半径 4.5 格）
-        Box hitBox = this.getBoundingBox().expand(4.5, 2.6, 4.5);
-        for (Entity target : sw.getOtherEntities(this, hitBox)) {
+        AABB hitBox = this.getBoundingBox().inflate(4.5, 2.6, 4.5);
+        for (Entity target : sw.getEntities(this, hitBox)) {
             if (target == owner || GungnirProtection.isProtectedEntity(target)) continue;
             if (target instanceof NephthysWaterBladeEntity || target instanceof NephthysRitualEntity) continue;
             GungnirProtection.obliterate(target, owner);
         }
 
         if (age >= MAX_LIFETIME) {
-            sw.spawnParticles(ParticleTypes.CLOUD, this.getX(), this.getY(), this.getZ(), 20, 2.5, 0.8, 2.5, 0.08);
+            sw.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY(), this.getZ(), 20, 2.5, 0.8, 2.5, 0.08);
             this.discard();
         }
     }
 
     @Override
-    public boolean shouldRender(double distance) {
+    public boolean shouldRenderAtSqrDistance(double distance) {
         return distance < 256.0 * 256.0;
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
-        this.dataTracker.set(AGE_TICKS, nbt.getInt("Age"));
-        this.dataTracker.set(BLADE_YAW, nbt.getFloat("Yaw"));
-        this.dataTracker.set(BLADE_PITCH, nbt.getFloat("Pitch"));
-        if (nbt.containsUuid("Owner")) this.ownerUuid = nbt.getUuid("Owner");
-        this.dir = new Vec3d(nbt.getDouble("Dx"), nbt.getDouble("Dy"), nbt.getDouble("Dz"));
+    protected void readAdditionalSaveData(CompoundTag nbt) {
+        this.entityData.set(AGE_TICKS, nbt.getInt("Age"));
+        this.entityData.set(BLADE_YAW, nbt.getFloat("Yaw"));
+        this.entityData.set(BLADE_PITCH, nbt.getFloat("Pitch"));
+        if (nbt.hasUUID("Owner")) this.ownerUuid = nbt.getUUID("Owner");
+        this.dir = new Vec3(nbt.getDouble("Dx"), nbt.getDouble("Dy"), nbt.getDouble("Dz"));
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt) {
+    protected void addAdditionalSaveData(CompoundTag nbt) {
         nbt.putInt("Age", getBladeAge());
         nbt.putFloat("Yaw", getBladeYaw());
         nbt.putFloat("Pitch", getBladePitch());
-        if (ownerUuid != null) nbt.putUuid("Owner", ownerUuid);
+        if (ownerUuid != null) nbt.putUUID("Owner", ownerUuid);
         nbt.putDouble("Dx", dir.x);
         nbt.putDouble("Dy", dir.y);
         nbt.putDouble("Dz", dir.z);
     }
 
     @Override
-    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+    public Packet<ClientGamePacketListener> getAddEntityPacket(net.minecraft.server.level.ServerEntity entity) { return new ClientboundAddEntityPacket(this, entity); }
+
+    @Override
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
         return false;
     }
 }

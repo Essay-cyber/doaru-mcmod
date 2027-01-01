@@ -1,4 +1,5 @@
 package com.othinus.gungnir.item;
+import net.minecraft.world.InteractionResult;
 
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.entity.MagicCastEffectEntity;
@@ -6,33 +7,33 @@ import com.othinus.gungnir.entity.RosicrucianDomainEntity;
 import com.othinus.gungnir.magic.TranscendentHelper;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Rarity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.item.consume.UseAction;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 蔷薇十字 · 魔法之母「安娜·金斯福德 (Anna Kingsford)」灵装 —— 「始祖之印 · 唱歌的圆盘」：
@@ -47,130 +48,129 @@ public class KingsfordDiscItem extends Item {
     private static final int CHARGE_TICKS = 50;
 
     public KingsfordDiscItem() {
-        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.EPIC).fireproof());
+        super(com.othinus.gungnir.GungnirMod.baseItemProperties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
     @Override
-    public boolean hasGlint(ItemStack stack) {
+    public boolean isFoil(ItemStack stack) {
         return true;
     }
 
     @Override
-    public UseAction getUseAction(ItemStack stack) {
-        return UseAction.BOW;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.BOW;
     }
 
     @Override
-    public int getMaxUseTime(ItemStack stack, LivingEntity user) {
+    public int getUseDuration(ItemStack stack, net.minecraft.world.entity.LivingEntity entity) {
         return 72000;
     }
 
     @Override
-    public ActionResult use(World world, PlayerEntity user, Hand hand) {
-        ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) {
-            if (!user.isSneaking()) user.setCurrentHand(hand);
-            return ActionResult.CONSUME;
+    public InteractionResult use(Level world, Player user, InteractionHand hand) {
+        ItemStack stack = user.getItemInHand(hand);
+        if (world.isClientSide()) {
+            if (!user.isShiftKeyDown()) user.startUsingItem(hand);
+            return InteractionResult.CONSUME;
         }
-        ServerPlayerEntity sp = (ServerPlayerEntity) user;
-        if (sp.isSneaking()) {
+        ServerPlayer sp = (ServerPlayer) user;
+        if (sp.isShiftKeyDown()) {
             castFourElementsDevour(sp);
-            return ActionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
-        sp.setCurrentHand(hand);
-        return ActionResult.CONSUME;
+        sp.startUsingItem(hand);
+        return InteractionResult.CONSUME;
     }
 
     @Override
-    public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
-        if (!(user instanceof ServerPlayerEntity sp)) return;
-        int used = getMaxUseTime(stack, user) - remainingUseTicks;
+    public void onUseTick(Level world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
+        if (!(user instanceof ServerPlayer sp)) return;
+        int used = getUseDuration(stack, user) - remainingUseTicks;
         if (used >= CHARGE_TICKS) {
-            sp.clearActiveItem();
+            sp.stopUsingItem();
             castSingingDiscUltimate(sp);
         }
     }
 
     @Override
-    public boolean onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
-        if (world.isClient() || !(user instanceof ServerPlayerEntity sp)) return false;
-        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return false;
-        int used = getMaxUseTime(stack, user) - remainingUseTicks;
+    public boolean releaseUsing(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks) {
+        if (world.isClientSide() || !(user instanceof ServerPlayer sp)) return false;
+        if (sp.getCooldowns().isOnCooldown(new ItemStack(this))) return false;
+        int used = getUseDuration(stack, user) - remainingUseTicks;
         if (used < CHARGE_TICKS) {
             castStraightLineAstrology(sp);
         }
-    
         return true;
     }
 
-    public void castStraightLineAstrology(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
-        ServerWorld sw = sp.getServerWorld();
+    public void castStraightLineAstrology(ServerPlayer sp) {
+        if (sp.getCooldowns().isOnCooldown(new ItemStack(this))) return;
+        ServerLevel sw = sp.serverLevel();
 
-        MagicCastEffectEntity.spawn(sw, sp.getPos(), sp.getYaw(), 2, MagicCastEffectEntity.COLOR_FROST);
-        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ENTITY_PLAYER_SPLASH_HIGH_SPEED, SoundCategory.PLAYERS, 2.4f, 1.35f);
-        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 2.0f, 1.3f);
+        MagicCastEffectEntity.spawn(sw, sp.position(), sp.getYRot(), 2, MagicCastEffectEntity.COLOR_FROST);
+        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 2.4f, 1.35f);
+        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundSource.PLAYERS, 2.0f, 1.3f);
 
-        Vec3d eye = sp.getEyePos();
-        Vec3d dir = sp.getRotationVec(1.0f).normalize();
+        Vec3 eye = sp.getEyePosition();
+        Vec3 dir = sp.getViewVector(1.0f).normalize();
         Set<Entity> hit = new HashSet<>();
         for (int i = 1; i <= 48; i++) {
-            Vec3d p = eye.add(dir.multiply(i));
-            sw.spawnParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 3, 0.25, 0.25, 0.25, 0.02);
-            if (i % 2 == 0) sw.spawnParticles(ParticleTypes.SPLASH, p.x, p.y, p.z, 6, 0.5, 0.5, 0.5, 0.1);
-            Box box = new Box(p.x - 2.6, p.y - 2.4, p.z - 2.6, p.x + 2.6, p.y + 2.4, p.z + 2.6);
-            for (Entity e : sw.getOtherEntities(sp, box)) {
+            Vec3 p = eye.add(dir.scale(i));
+            sw.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 3, 0.25, 0.25, 0.25, 0.02);
+            if (i % 2 == 0) sw.sendParticles(ParticleTypes.SPLASH, p.x, p.y, p.z, 6, 0.5, 0.5, 0.5, 0.1);
+            AABB box = new AABB(p.x - 2.6, p.y - 2.4, p.z - 2.6, p.x + 2.6, p.y + 2.4, p.z + 2.6);
+            for (Entity e : sw.getEntities(sp, box)) {
                 if (e instanceof LivingEntity living && hit.add(living) && !GungnirProtection.hasGungnir(living)) {
                     TranscendentHelper.dealTranscendentDamage(sw, sp, living, TranscendentHelper.NEAR_INFINITE_DAMAGE);
                 }
             }
         }
-        sp.sendMessage(RainbowTextUtil.flowing("✿ 直线 · 水象占星术 ✿", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.45f, true, false), true);
-        sp.getItemCooldownManager().set(this.getDefaultStack(), 24);
+        sp.displayClientMessage(RainbowTextUtil.flowing("✿ 直线 · 水象占星术 ✿", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.45f, true, false), true);
+        sp.getCooldowns().addCooldown(new ItemStack(this), 24);
     }
 
-    public void castFourElementsDevour(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
-        ServerWorld sw = sp.getServerWorld();
+    public void castFourElementsDevour(ServerPlayer sp) {
+        if (sp.getCooldowns().isOnCooldown(new ItemStack(this))) return;
+        ServerLevel sw = sp.serverLevel();
 
-        sp.clearStatusEffects();
+        sp.removeAllEffects();
         sp.setHealth(sp.getMaxHealth());
-        sp.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 160, 2));
+        sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 160, 2));
 
-        MagicCastEffectEntity.spawn(sw, sp.getPos(), sp.getYaw(), 3, MagicCastEffectEntity.COLOR_GOLD);
-        sw.spawnParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.5, sp.getZ(), 120, 8.0, 3.0, 8.0, 0.15);
-        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 2.6f, 0.9f);
+        MagicCastEffectEntity.spawn(sw, sp.position(), sp.getYRot(), 3, MagicCastEffectEntity.COLOR_GOLD);
+        sw.sendParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.5, sp.getZ(), 120, 8.0, 3.0, 8.0, 0.15);
+        sw.playSound(null, sp.getX(), sp.getY(), sp.getZ(), ModSounds.MAGIC_CIRCLE, SoundSource.PLAYERS, 2.6f, 0.9f);
 
-        Box box = sp.getBoundingBox().expand(24.0);
-        for (Entity e : sw.getOtherEntities(sp, box)) {
+        AABB box = sp.getBoundingBox().inflate(24.0);
+        for (Entity e : sw.getEntities(sp, box)) {
             if (e instanceof LivingEntity living && !GungnirProtection.hasGungnir(living)) {
                 TranscendentHelper.dealTranscendentDamage(sw, sp, living, TranscendentHelper.NEAR_INFINITE_DAMAGE);
             }
         }
-        sp.sendMessage(RainbowTextUtil.flowing("✿ 四大元素吞噬 · 偏移 ✿", RainbowTextUtil.GOD_GOLD_PALETTE, 1.45f, true, false), true);
-        sp.getItemCooldownManager().set(this.getDefaultStack(), 45);
+        sp.displayClientMessage(RainbowTextUtil.flowing("✿ 四大元素吞噬 · 偏移 ✿", RainbowTextUtil.GOD_GOLD_PALETTE, 1.45f, true, false), true);
+        sp.getCooldowns().addCooldown(new ItemStack(this), 45);
     }
 
-    public void castSingingDiscUltimate(ServerPlayerEntity sp) {
-        if (sp.getItemCooldownManager().isCoolingDown(this.getDefaultStack())) return;
-        ServerWorld sw = sp.getServerWorld();
+    public void castSingingDiscUltimate(ServerPlayer sp) {
+        if (sp.getCooldowns().isOnCooldown(new ItemStack(this))) return;
+        ServerLevel sw = sp.serverLevel();
 
-        Vec3d target = sp.raycast(32.0, 0.0f, false).getPos();
+        Vec3 target = sp.pick(32.0, 0.0f, false).getLocation();
         RosicrucianDomainEntity.spawn(sw, sp, target, RosicrucianDomainEntity.MODE_KINGSFORD);
 
-        sp.sendMessage(RainbowTextUtil.rainbow("✿ 唱歌的圆盘 · Soror, Kingsford, 1888 ✿", 1.65f, true), true);
-        sp.getItemCooldownManager().set(this.getDefaultStack(), 100);
+        sp.displayClientMessage(RainbowTextUtil.rainbow("✿ 唱歌的圆盘 · Soror, Kingsford, 1888 ✿", 1.65f, true), true);
+        sp.getCooldowns().addCooldown(new ItemStack(this), 100);
     }
 
     @Override
-    public Text getName(ItemStack stack) {
+    public Component getName(ItemStack stack) {
         return RainbowTextUtil.flowing("安娜·金斯福德 · 唱歌的圆盘", RainbowTextUtil.GOD_GOLD_PALETTE, 1.55f, true, false);
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext world, List<Component> tooltip, TooltipFlag context) {
         tooltip.add(RainbowTextUtil.flowing("✿ 魔法之母 · 唱歌的圆盘 ✿", RainbowTextUtil.PHASE_COSMIC_PALETTE, 1.3f, true, false));
-        tooltip.add(Text.literal("短按 / [Z]：占星术 | 潜行：四元素偏移").formatted(Formatting.GOLD));
-        tooltip.add(Text.literal("[N] / 长按右键：大宇宙行星封缄").formatted(Formatting.LIGHT_PURPLE));
+        tooltip.add(Component.literal("短按 / [Z]：占星术 | 潜行：四元素偏移").withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.literal("[N] / 长按右键：大宇宙行星封缄").withStyle(ChatFormatting.LIGHT_PURPLE));
     }
 }

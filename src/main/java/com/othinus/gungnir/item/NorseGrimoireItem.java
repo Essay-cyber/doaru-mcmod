@@ -1,23 +1,24 @@
 package com.othinus.gungnir.item;
+import net.minecraft.world.InteractionResult;
 
 import com.othinus.gungnir.client.GrimoireClientOpener;
 import com.othinus.gungnir.magic.PlayerMagicData;
 import com.othinus.gungnir.util.RainbowTextUtil;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Rarity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
 /**
  * 《北欧卢恩魔导书》：可打开的图形化分支引导书！
@@ -26,30 +27,30 @@ import java.util.List;
 public class NorseGrimoireItem extends Item {
 
     public NorseGrimoireItem() {
-        super(com.othinus.gungnir.GungnirMod.baseItemSettings().maxCount(1).rarity(Rarity.RARE));
+        super(com.othinus.gungnir.GungnirMod.baseItemProperties().stacksTo(1).rarity(Rarity.RARE));
     }
 
     @Override
-    public Text getName(ItemStack stack) {
+    public Component getName(ItemStack stack) {
         return RainbowTextUtil.flowing("《北欧卢恩魔导书》", RainbowTextUtil.GOD_GOLD_PALETTE, 1.0f, true, false);
     }
 
     @Override
-    public ActionResult use(World world, PlayerEntity user, Hand hand) {
-        ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient()) {
+    public InteractionResult use(Level world, Player user, InteractionHand hand) {
+        ItemStack stack = user.getItemInHand(hand);
+        if (world.isClientSide()) {
             GrimoireClientOpener.openNorseGrimoire();
-        } else if (user instanceof ServerPlayerEntity sp) {
+        } else if (user instanceof ServerPlayer sp) {
             PlayerMagicData.unlockNorseTier(sp, PlayerMagicData.TIER_RUNE_MAGE);
-            sp.getServerWorld().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
-                    SoundEvents.ITEM_BOOK_PAGE_TURN, SoundCategory.PLAYERS, 1.2f, 0.9f);
+            sp.serverLevel().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
+                    SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.2f, 0.9f);
         }
-        return ActionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext world, List<Component> tooltip, TooltipFlag context) {
         tooltip.add(RainbowTextUtil.shimmer("记载着世界树、布伦希德圣人与全能神托尔的北欧魔导书。", RainbowTextUtil.PHASE_COSMIC_PALETTE, 0.9f, true));
-        tooltip.add(Text.literal("§e右键翻开引导书：§f浏览完整分支节点树、实时术式进度与 7×7 神殿祭坛仪式"));
+        tooltip.add(Component.literal("§e右键翻开引导书：§f浏览完整分支节点树、实时术式进度与 7×7 神殿祭坛仪式"));
     }
 }

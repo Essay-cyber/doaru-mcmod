@@ -1,5 +1,7 @@
 package com.othinus.gungnir.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.othinus.gungnir.entity.BethlehemStarEntity;
 import com.othinus.gungnir.entity.BigBangBombEntity;
 import com.othinus.gungnir.entity.CoronzonRitualEntity;
@@ -7,18 +9,14 @@ import com.othinus.gungnir.entity.DragonStrikeEntity;
 import com.othinus.gungnir.entity.MagicCastEffectEntity;
 import com.othinus.gungnir.entity.MathersRitualEntity;
 import com.othinus.gungnir.entity.NephthysRitualEntity;
+import com.othinus.gungnir.entity.NiangNiangRitualEntity;
 import com.othinus.gungnir.entity.ProserpinaRitualEntity;
 import com.othinus.gungnir.entity.RosicrucianDomainEntity;
 import com.othinus.gungnir.entity.ThrownGungnirEntity;
 import com.othinus.gungnir.entity.WorldRiftEntity;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderTickCounter;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.RotationAxis;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.Entity;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -43,15 +41,11 @@ public final class ScreenFx {
 
     private ScreenFx() {}
 
-    public static void register() {
-        HudRenderCallback.EVENT.register(ScreenFx::renderFlash);
-    }
-
     /** 在世界坐标 (x,y,z) 触发：半径 radius 内按距离衰减的震动与闪光。 */
     public static void trigger(double x, double y, double z, double radius, float shakeAmt, float flashAmt, int color) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        double d = Math.sqrt(mc.player.squaredDistanceTo(x, y, z));
+        double d = Math.sqrt(mc.player.distanceToSqr(x, y, z));
         float k = (float) Math.max(0.0, 1.0 - d / radius);
         if (k <= 0.0f) return;
         k = 0.35f + 0.65f * k; // 远处仍保留一定余波
@@ -73,17 +67,17 @@ public final class ScreenFx {
         }
     }
 
-    public static void clientTick(MinecraftClient mc) {
+    public static void clientTick(Minecraft mc) {
         // 衰减
         shake = Math.max(0.0f, shake * 0.86f - 0.01f);
         flash = Math.max(0.0f, flash * 0.84f - 0.012f);
-        if (mc.world == null) {
+        if (mc.level == null) {
             FIRED.clear();
             return;
         }
 
         Set<Integer> alive = new HashSet<>();
-        for (Entity e : mc.world.getEntities()) {
+        for (Entity e : mc.level.entitiesForRendering()) {
             if (e instanceof BethlehemStarEntity b) {
                 alive.add(e.getId());
                 int a = b.getStarAge();
@@ -117,6 +111,9 @@ public final class ScreenFx {
             } else if (e instanceof NephthysRitualEntity n) {
                 alive.add(e.getId());
                 at(e, n.getRitualAge(), NephthysRitualEntity.TRIGGER_TICK, 160, 1.2f, 0.8f, 0xC8FAFF, 0);
+            } else if (e instanceof NiangNiangRitualEntity nn) {
+                alive.add(e.getId());
+                at(e, nn.getRitualAge(), NiangNiangRitualEntity.DETONATE_TICK, 140, 1.25f, 0.50f, 0x2EE59D, 8);
             } else if (e instanceof CoronzonRitualEntity c) {
                 alive.add(e.getId());
                 int a = c.getRitualAge();
@@ -169,23 +166,23 @@ public final class ScreenFx {
     }
 
     /** 由 GameRendererShakeMixin 调用：对世界视图施加随机平移 + 滚转抖动。 */
-    public static void applyShake(MatrixStack matrices, float tickDelta) {
+    public static void applyShake(PoseStack matrices, float tickDelta) {
         if (shake <= 0.01f) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.world == null) return;
-        float time = (mc.world.getTime() + tickDelta);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        float time = (mc.level.getGameTime() + tickDelta);
         float s = shake * shake;
         float ox = (float) (Math.sin(time * 2.7) + Math.sin(time * 5.3) * 0.5) * 0.06f * s;
         float oy = (float) (Math.cos(time * 3.1) + Math.sin(time * 6.7) * 0.5) * 0.06f * s;
         float roll = (float) (Math.sin(time * 4.1) * 1.6f * s);
         matrices.translate(ox, oy, 0.0f);
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(roll));
+        matrices.mulPose(Axis.ZP.rotationDegrees(roll));
     }
 
-    private static void renderFlash(DrawContext ctx, RenderTickCounter tickCounter) {
+    public static void renderFlash(GuiGraphics ctx, float tickDelta) {
         if (flash <= 0.01f) return;
-        int w = ctx.getScaledWindowWidth();
-        int h = ctx.getScaledWindowHeight();
+        int w = ctx.guiWidth();
+        int h = ctx.guiHeight();
         int a = Math.min(255, (int) (flash * 230));
         ctx.fill(0, 0, w, h, (a << 24) | (flashColor & 0xFFFFFF));
     }

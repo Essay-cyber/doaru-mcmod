@@ -1,14 +1,14 @@
 package com.othinus.gungnir.entity;
 
 import com.othinus.gungnir.GungnirMod;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A.A.A. 要塞攻击用大口径电磁炮光束视觉实体（青蓝炽白超粗电磁炮束 + 多重音爆冲击环）。
@@ -17,76 +17,77 @@ public class AaaBeamEntity extends Entity {
 
     public static final int MAX_LIFETIME = 26;
 
-    private static final TrackedData<Float> END_X = DataTracker.registerData(AaaBeamEntity.class, TrackedDataHandlerRegistry.FLOAT);
-    private static final TrackedData<Float> END_Y = DataTracker.registerData(AaaBeamEntity.class, TrackedDataHandlerRegistry.FLOAT);
-    private static final TrackedData<Float> END_Z = DataTracker.registerData(AaaBeamEntity.class, TrackedDataHandlerRegistry.FLOAT);
-    private static final TrackedData<Integer> AGE = DataTracker.registerData(AaaBeamEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final EntityDataAccessor<Float> END_X = SynchedEntityData.defineId(AaaBeamEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> END_Y = SynchedEntityData.defineId(AaaBeamEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> END_Z = SynchedEntityData.defineId(AaaBeamEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(AaaBeamEntity.class, EntityDataSerializers.INT);
 
-    public AaaBeamEntity(EntityType<? extends AaaBeamEntity> type, World world) {
+    public AaaBeamEntity(EntityType<? extends AaaBeamEntity> type, Level world) {
         super(type, world);
-        this.noClip = true;
+        this.noPhysics = true;
+        // noCulling handled by Renderer.shouldRender()=true
     }
 
-    public AaaBeamEntity(World world, Vec3d start, Vec3d end) {
+    public AaaBeamEntity(Level world, Vec3 start, Vec3 end) {
         this(GungnirMod.AAA_BEAM_ENTITY, world);
-        this.setPosition(start.x, start.y, start.z);
-        this.dataTracker.set(END_X, (float) end.x);
-        this.dataTracker.set(END_Y, (float) end.y);
-        this.dataTracker.set(END_Z, (float) end.z);
+        this.setPos(start.x, start.y, start.z);
+        this.entityData.set(END_X, (float) end.x);
+        this.entityData.set(END_Y, (float) end.y);
+        this.entityData.set(END_Z, (float) end.z);
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        builder.add(END_X, 0.0f);
-        builder.add(END_Y, 0.0f);
-        builder.add(END_Z, 0.0f);
-        builder.add(AGE, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(END_X, 0.0f);
+        builder.define(END_Y, 0.0f);
+        builder.define(END_Z, 0.0f);
+        builder.define(AGE, 0);
     }
 
-    public Vec3d getEndPos() {
-        return new Vec3d(this.dataTracker.get(END_X), this.dataTracker.get(END_Y), this.dataTracker.get(END_Z));
+    public Vec3 getEndPos() {
+        return new Vec3(this.entityData.get(END_X), this.entityData.get(END_Y), this.entityData.get(END_Z));
     }
 
     public int getBeamAge() {
-        return this.dataTracker.get(AGE);
+        return this.entityData.get(AGE);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (!this.getWorld().isClient()) {
+        if (!this.level().isClientSide()) {
             int age = getBeamAge() + 1;
             if (age >= MAX_LIFETIME) {
                 this.discard();
             } else {
-                this.dataTracker.set(AGE, age);
+                this.entityData.set(AGE, age);
             }
         }
     }
 
     @Override
-    public boolean shouldRender(double distance) {
+    public boolean shouldRenderAtSqrDistance(double distance) {
         return distance < 256.0 * 256.0;
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
-        this.dataTracker.set(END_X, nbt.getFloat("EndX"));
-        this.dataTracker.set(END_Y, nbt.getFloat("EndY"));
-        this.dataTracker.set(END_Z, nbt.getFloat("EndZ"));
-        this.dataTracker.set(AGE, nbt.getInt("Age"));
+    protected void readAdditionalSaveData(CompoundTag nbt) {
+        this.entityData.set(END_X, nbt.getFloat("EndX"));
+        this.entityData.set(END_Y, nbt.getFloat("EndY"));
+        this.entityData.set(END_Z, nbt.getFloat("EndZ"));
+        this.entityData.set(AGE, nbt.getInt("Age"));
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt) {
-        nbt.putFloat("EndX", this.dataTracker.get(END_X));
-        nbt.putFloat("EndY", this.dataTracker.get(END_Y));
-        nbt.putFloat("EndZ", this.dataTracker.get(END_Z));
+    protected void addAdditionalSaveData(CompoundTag nbt) {
+        nbt.putFloat("EndX", this.entityData.get(END_X));
+        nbt.putFloat("EndY", this.entityData.get(END_Y));
+        nbt.putFloat("EndZ", this.entityData.get(END_Z));
         nbt.putInt("Age", getBeamAge());
     }
 
     @Override
-    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
         return false;
     }
 }

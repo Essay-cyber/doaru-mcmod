@@ -4,27 +4,27 @@ import com.othinus.gungnir.GungnirMod;
 import com.othinus.gungnir.ModSounds;
 import com.othinus.gungnir.util.GungnirProtection;
 import com.othinus.gungnir.util.WorldPhaseManager;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.World;
-import net.minecraft.world.chunk.WorldChunk;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
  * 终极技实体（长按右键 10 秒触发）：
@@ -40,57 +40,58 @@ public class WorldRiftEntity extends Entity {
     public static final int VOID_SWEEP_START = 90;
     public static final int MAX_VOID_CHUNK_RADIUS = 20; // 覆盖半径 20 区块（约 640 格直径），并配合 CHUNK_LOAD 抹除整个世界
 
-    private static final TrackedData<Integer> AGE_TICKS = DataTracker.registerData(WorldRiftEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<Optional<UUID>> OWNER_UUID = DataTracker.registerData(WorldRiftEntity.class, TrackedDataHandlerRegistry.OPTIONAL_UUID);
-    private static final TrackedData<Float> OWNER_YAW = DataTracker.registerData(WorldRiftEntity.class, TrackedDataHandlerRegistry.FLOAT);
-    private static final TrackedData<Boolean> RESTORE_MODE = DataTracker.registerData(WorldRiftEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private static final EntityDataAccessor<Integer> AGE_TICKS = SynchedEntityData.defineId(WorldRiftEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Optional<UUID>> OWNER_UUID = SynchedEntityData.defineId(WorldRiftEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Float> OWNER_YAW = SynchedEntityData.defineId(WorldRiftEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> RESTORE_MODE = SynchedEntityData.defineId(WorldRiftEntity.class, EntityDataSerializers.BOOLEAN);
 
     private int currentChunkRing = 0;
 
-    public WorldRiftEntity(EntityType<? extends WorldRiftEntity> type, World world) {
+    public WorldRiftEntity(EntityType<? extends WorldRiftEntity> type, Level world) {
         super(type, world);
-        this.noClip = true;
+        this.noPhysics = true;
+        // noCulling handled by Renderer.shouldRender()=true
     }
 
-    public WorldRiftEntity(World world, PlayerEntity owner, boolean restoreMode) {
+    public WorldRiftEntity(Level world, Player owner, boolean restoreMode) {
         this(GungnirMod.WORLD_RIFT_ENTITY, world);
-        this.dataTracker.set(OWNER_UUID, Optional.of(owner.getUuid()));
-        this.dataTracker.set(OWNER_YAW, owner.getYaw());
-        this.dataTracker.set(RESTORE_MODE, restoreMode);
-        this.setPosition(owner.getX(), owner.getY(), owner.getZ());
+        this.entityData.set(OWNER_UUID, Optional.of(owner.getUUID()));
+        this.entityData.set(OWNER_YAW, owner.getYRot());
+        this.entityData.set(RESTORE_MODE, restoreMode);
+        this.setPos(owner.getX(), owner.getY(), owner.getZ());
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        builder.add(AGE_TICKS, 0);
-        builder.add(OWNER_UUID, Optional.empty());
-        builder.add(OWNER_YAW, 0.0f);
-        builder.add(RESTORE_MODE, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(AGE_TICKS, 0);
+        builder.define(OWNER_UUID, Optional.empty());
+        builder.define(OWNER_YAW, 0.0f);
+        builder.define(RESTORE_MODE, false);
     }
 
     public int getAgeTicks() {
-        return this.dataTracker.get(AGE_TICKS);
+        return this.entityData.get(AGE_TICKS);
     }
 
     @Nullable
     public UUID getOwnerUuid() {
-        return this.dataTracker.get(OWNER_UUID).orElse(null);
+        return this.entityData.get(OWNER_UUID).orElse(null);
     }
 
     public float getOwnerYaw() {
-        return this.dataTracker.get(OWNER_YAW);
+        return this.entityData.get(OWNER_YAW);
     }
 
     public boolean isRestoreMode() {
-        return this.dataTracker.get(RESTORE_MODE);
+        return this.entityData.get(RESTORE_MODE);
     }
 
     public float getRaiseProgress(float tickDelta) {
-        return MathHelper.clamp((getAgeTicks() + tickDelta) / (float) RAISE_END, 0.0f, 1.0f);
+        return Mth.clamp((getAgeTicks() + tickDelta) / (float) RAISE_END, 0.0f, 1.0f);
     }
 
     public float getCircleExpandProgress(float tickDelta) {
-        float t = MathHelper.clamp((getAgeTicks() + tickDelta - BEAM_START) / 70.0f, 0.0f, 1.0f);
+        float t = Mth.clamp((getAgeTicks() + tickDelta - BEAM_START) / 70.0f, 0.0f, 1.0f);
         return t * t * (3.0f - 2.0f * t);
     }
 
@@ -98,7 +99,7 @@ public class WorldRiftEntity extends Entity {
      * 撕裂/归还进度 0.0 -> 1.0（毁灭模式表示虚空吞噬进度；归还模式表示世界复原进度）
      */
     public float getVoidProgress(float tickDelta) {
-        float t = MathHelper.clamp((getAgeTicks() + tickDelta - RIFT_START) / 140.0f, 0.0f, 1.0f);
+        float t = Mth.clamp((getAgeTicks() + tickDelta - RIFT_START) / 140.0f, 0.0f, 1.0f);
         return t * t * (3.0f - 2.0f * t);
     }
 
@@ -107,18 +108,18 @@ public class WorldRiftEntity extends Entity {
         super.tick();
 
         UUID ownerId = getOwnerUuid();
-        PlayerEntity owner = ownerId != null ? this.getWorld().getPlayerByUuid(ownerId) : null;
+        Player owner = ownerId != null ? this.level().getPlayerByUUID(ownerId) : null;
         // 魔法阵、光柱与头顶裂缝固定留在施法原地，不再跟随玩家移动
 
         int age = getAgeTicks();
         boolean restore = isRestoreMode();
 
-        if (this.getWorld().isClient()) {
+        if (this.level().isClientSide()) {
             if (age >= BEAM_START) {
                 for (int i = 0; i < 10; i++) {
                     double angle = this.random.nextDouble() * Math.PI * 2.0;
                     double r = 2.0 + this.random.nextDouble() * 14.0;
-                    this.getWorld().addParticle(
+                    this.level().addParticle(
                             (!restore && age >= RIFT_START && i % 2 == 0) ? ParticleTypes.PORTAL : ParticleTypes.END_ROD,
                             this.getX() + Math.cos(angle) * r,
                             this.getY() + this.random.nextDouble() * 16.0,
@@ -130,21 +131,21 @@ public class WorldRiftEntity extends Entity {
             return;
         }
 
-        ServerWorld serverWorld = (ServerWorld) this.getWorld();
+        ServerLevel serverWorld = (ServerLevel) this.level();
 
         // 关键节点魔法音效
         if (age == BEAM_START) {
             serverWorld.playSound(null, this.getX(), this.getY(), this.getZ(),
-                    ModSounds.MAGIC_CIRCLE, SoundCategory.PLAYERS, 3.5f, restore ? 1.15f : 0.85f);
+                    ModSounds.MAGIC_CIRCLE, SoundSource.PLAYERS, 3.5f, restore ? 1.15f : 0.85f);
             serverWorld.playSound(null, this.getX(), this.getY(), this.getZ(),
-                    ModSounds.MAGIC_BEAM, SoundCategory.PLAYERS, 3.2f, restore ? 1.1f : 0.9f);
+                    ModSounds.MAGIC_BEAM, SoundSource.PLAYERS, 3.2f, restore ? 1.1f : 0.9f);
         } else if (age == RIFT_START) {
             serverWorld.playSound(null, this.getX(), this.getY(), this.getZ(),
                     restore ? ModSounds.WORLD_RESTORE : ModSounds.PHASE_DESTROY,
-                    SoundCategory.PLAYERS, 4.0f, 1.0f);
+                    SoundSource.PLAYERS, 4.0f, 1.0f);
         } else if (!restore && age > RIFT_START && age % 40 == 0) {
             serverWorld.playSound(null, this.getX(), this.getY(), this.getZ(),
-                    SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 3.0f, 0.5f);
+                    SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 3.0f, 0.5f);
         }
 
         // 每 3 ticks 向外处理一整圈区块（归还模式在开始时立即解除虚空拦截，确保任意位置都能立刻开始复原！）
@@ -153,10 +154,10 @@ public class WorldRiftEntity extends Entity {
                 if (currentChunkRing == 0) {
                     WorldPhaseManager.clearWorldVoid(serverWorld);
                 }
-                restoreChunkRing(serverWorld, this.getChunkPos(), currentChunkRing);
+                restoreChunkRing(serverWorld, this.chunkPosition(), currentChunkRing);
             } else {
                 WorldPhaseManager.markWorldVoid(serverWorld);
-                clearChunkRing(serverWorld, this.getChunkPos(), currentChunkRing);
+                clearChunkRing(serverWorld, this.chunkPosition(), currentChunkRing);
             }
             currentChunkRing++;
         }
@@ -164,7 +165,7 @@ public class WorldRiftEntity extends Entity {
         // 毁灭模式：抹杀整个已加载世界内的一切非持枪实体
         if (!restore && age >= VOID_SWEEP_START && (age % 10 == 0 || age == TOTAL_DURATION - 1)) {
             List<Entity> toObliterate = new ArrayList<>();
-            for (Entity entity : serverWorld.iterateEntities()) {
+            for (Entity entity : serverWorld.getAllEntities()) {
                 if (entity != this && !GungnirProtection.isProtectedEntity(entity)) {
                     toObliterate.add(entity);
                 }
@@ -181,15 +182,15 @@ public class WorldRiftEntity extends Entity {
             }
             this.discard();
         } else {
-            this.dataTracker.set(AGE_TICKS, age + 1);
+            this.entityData.set(AGE_TICKS, age + 1);
         }
     }
 
-    private void clearChunkRing(ServerWorld world, ChunkPos center, int ring) {
+    private void clearChunkRing(ServerLevel world, ChunkPos center, int ring) {
         for (int dx = -ring; dx <= ring; dx++) {
             for (int dz = -ring; dz <= ring; dz++) {
                 if (ring > 0 && Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
-                WorldChunk chunk = world.getChunkManager().getWorldChunk(center.x + dx, center.z + dz);
+                LevelChunk chunk = world.getChunkSource().getChunkNow(center.x + dx, center.z + dz);
                 if (chunk != null) {
                     WorldPhaseManager.snapshotAndClearChunk(world, chunk);
                 }
@@ -197,7 +198,7 @@ public class WorldRiftEntity extends Entity {
         }
     }
 
-    private void restoreChunkRing(ServerWorld world, ChunkPos center, int ring) {
+    private void restoreChunkRing(ServerLevel world, ChunkPos center, int ring) {
         for (int dx = -ring; dx <= ring; dx++) {
             for (int dz = -ring; dz <= ring; dz++) {
                 if (ring > 0 && Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
@@ -207,27 +208,27 @@ public class WorldRiftEntity extends Entity {
     }
 
     @Override
-    public boolean shouldRender(double distance) {
+    public boolean shouldRenderAtSqrDistance(double distance) {
         return true;
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
-        this.dataTracker.set(AGE_TICKS, nbt.getInt("AgeTicks"));
-        if (nbt.containsUuid("Owner")) {
-            this.dataTracker.set(OWNER_UUID, Optional.of(nbt.getUuid("Owner")));
+    protected void readAdditionalSaveData(CompoundTag nbt) {
+        this.entityData.set(AGE_TICKS, nbt.getInt("AgeTicks"));
+        if (nbt.hasUUID("Owner")) {
+            this.entityData.set(OWNER_UUID, Optional.of(nbt.getUUID("Owner")));
         }
-        this.dataTracker.set(OWNER_YAW, nbt.getFloat("OwnerYaw"));
-        this.dataTracker.set(RESTORE_MODE, nbt.getBoolean("RestoreMode"));
+        this.entityData.set(OWNER_YAW, nbt.getFloat("OwnerYaw"));
+        this.entityData.set(RESTORE_MODE, nbt.getBoolean("RestoreMode"));
         this.currentChunkRing = Math.max(0, nbt.getInt("ClearRing"));
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt) {
+    protected void addAdditionalSaveData(CompoundTag nbt) {
         nbt.putInt("AgeTicks", getAgeTicks());
         UUID owner = getOwnerUuid();
         if (owner != null) {
-            nbt.putUuid("Owner", owner);
+            nbt.putUUID("Owner", owner);
         }
         nbt.putFloat("OwnerYaw", getOwnerYaw());
         nbt.putBoolean("RestoreMode", isRestoreMode());
@@ -235,7 +236,7 @@ public class WorldRiftEntity extends Entity {
     }
 
     @Override
-    public boolean damage(net.minecraft.server.world.ServerWorld world, net.minecraft.entity.damage.DamageSource source, float amount) {
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
         return false;
     }
 }

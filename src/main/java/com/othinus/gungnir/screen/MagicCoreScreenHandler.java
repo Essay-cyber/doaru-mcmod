@@ -2,30 +2,30 @@ package com.othinus.gungnir.screen;
 
 import com.othinus.gungnir.GungnirMod;
 import com.othinus.gungnir.magic.MagicCoreInventory;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.Slot;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 「魔导核心匣」6 格专属槽位容器逻辑（支持 Shift 快速装卸与类型校验，仅允许放入魔法核心/卢恩石板）。
  */
-public class MagicCoreScreenHandler extends ScreenHandler {
+public class MagicCoreScreenHandler extends AbstractContainerMenu {
 
-    private final Inventory coreInventory;
+    private final Container coreInventory;
 
-    public MagicCoreScreenHandler(int syncId, PlayerInventory playerInventory) {
-        this(syncId, playerInventory, new SimpleInventory(MagicCoreInventory.SLOT_COUNT));
+    public MagicCoreScreenHandler(int syncId, Inventory playerInventory) {
+        this(syncId, playerInventory, new SimpleContainer(MagicCoreInventory.SLOT_COUNT));
     }
 
-    public MagicCoreScreenHandler(int syncId, PlayerInventory playerInventory, Inventory coreInventory) {
+    public MagicCoreScreenHandler(int syncId, Inventory playerInventory, Container coreInventory) {
         super(GungnirMod.MAGIC_CORE_SCREEN_HANDLER, syncId);
-        checkSize(coreInventory, MagicCoreInventory.SLOT_COUNT);
+        checkContainerSize(coreInventory, MagicCoreInventory.SLOT_COUNT);
         this.coreInventory = coreInventory;
-        coreInventory.onOpen(playerInventory.player);
+        coreInventory.startOpen(playerInventory.player);
 
         // 顶部 6 格专属魔导核心槽位（居中横向排布）
         int startX = 35;
@@ -33,12 +33,12 @@ public class MagicCoreScreenHandler extends ScreenHandler {
         for (int i = 0; i < MagicCoreInventory.SLOT_COUNT; i++) {
             this.addSlot(new Slot(coreInventory, i, startX + i * 18, coreY) {
                 @Override
-                public boolean canInsert(ItemStack stack) {
+                public boolean mayPlace(ItemStack stack) {
                     return MagicCoreInventory.isMagicCore(stack);
                 }
 
                 @Override
-                public int getMaxItemCount() {
+                public int getMaxStackSize() {
                     return 1;
                 }
             });
@@ -60,31 +60,31 @@ public class MagicCoreScreenHandler extends ScreenHandler {
     }
 
     @Override
-    public boolean canUse(PlayerEntity player) {
+    public boolean stillValid(Player player) {
         return true;
     }
 
     @Override
-    public ItemStack quickMove(PlayerEntity player, int slotIndex) {
+    public ItemStack quickMoveStack(Player player, int slotIndex) {
         ItemStack newStack = ItemStack.EMPTY;
         Slot slot = this.slots.get(slotIndex);
-        if (slot != null && slot.hasStack()) {
-            ItemStack original = slot.getStack();
+        if (slot != null && slot.hasItem()) {
+            ItemStack original = slot.getItem();
             newStack = original.copy();
             if (slotIndex < MagicCoreInventory.SLOT_COUNT) {
-                if (!this.insertItem(original, MagicCoreInventory.SLOT_COUNT, this.slots.size(), true)) {
+                if (!this.moveItemStackTo(original, MagicCoreInventory.SLOT_COUNT, this.slots.size(), true)) {
                     return ItemStack.EMPTY;
                 }
             } else {
                 if (!MagicCoreInventory.isMagicCore(original)
-                        || !this.insertItem(original, 0, MagicCoreInventory.SLOT_COUNT, false)) {
+                        || !this.moveItemStackTo(original, 0, MagicCoreInventory.SLOT_COUNT, false)) {
                     return ItemStack.EMPTY;
                 }
             }
             if (original.isEmpty()) {
-                slot.setStack(ItemStack.EMPTY);
+                slot.setByPlayer(ItemStack.EMPTY);
             } else {
-                slot.markDirty();
+                slot.setChanged();
             }
         }
         return newStack;
