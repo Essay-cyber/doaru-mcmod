@@ -1,0 +1,90 @@
+plugins {
+    id 'com.github.johnrengelman.shadow'
+}
+
+architectury {
+    platformSetupLoomIde()
+    forge()
+}
+
+loom {
+    forge {
+        mixinConfig 'gungnir.mixins.json'
+    }
+}
+
+configurations {
+    common {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+    compileClasspath.extendsFrom common
+    runtimeClasspath.extendsFrom common
+    developmentForge.extendsFrom common
+
+    shadowBundle {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+}
+
+repositories {
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content {
+            includeGroup 'maven.modrinth'
+        }
+    }
+}
+
+dependencies {
+    forge "net.minecraftforge:forge:${rootProject.forge_version}"
+
+    modCompileOnly("mezz.jei:jei-1.20.1-forge:${rootProject.jei_version}") {
+        transitive = false
+    }
+
+    // 正版《拔刀剑：重锋 (SlashBlade: Resharped)》1.20.1 可选附属编译依赖（零运行时强绑）
+    modCompileOnly "maven.modrinth:slashblade-resharped:kFO0RCtW"
+
+    common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
+    shadowBundle project(path: ':common', configuration: 'transformProductionForge')
+}
+
+processResources {
+    inputs.property 'version', rootProject.mod_version
+    filesMatching('META-INF/mods.toml') {
+        expand 'version': rootProject.mod_version
+    }
+}
+
+shadowJar {
+    exclude 'fabric.mod.json'
+    exclude 'architectury.common.json'
+
+    configurations = [project.configurations.shadowBundle]
+    archiveClassifier = 'dev-shadow'
+}
+
+remapJar {
+    inputFile.set shadowJar.archiveFile
+    dependsOn shadowJar
+    archiveBaseName = rootProject.archives_base_name
+    archiveVersion = "${rootProject.mod_version}+mc${rootProject.minecraft_version}-forge"
+}
+
+jar {
+    archiveClassifier = 'dev'
+    manifest {
+        attributes([
+                'MixinConfigs': 'gungnir.mixins.json'
+        ])
+    }
+}
+
+sourcesJar {
+    def commonSources = project(':common').sourcesJar
+    dependsOn commonSources
+    from commonSources.archiveFile.map { zipTree(it) }
+}

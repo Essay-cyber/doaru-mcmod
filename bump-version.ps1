@@ -11,7 +11,7 @@ param(
     [string]$NewVersion,
     [switch]$SkipBuild,
     [switch]$GitPush,
-    [string]$ModsDir = "C:\Users\96913\Desktop\.minecraft\versions\1.20.1-Fabric\mods"
+    [string]$ModsDir = "C:\Users\96913\Desktop\.minecraft\versions\1.20.1-魔禁系列测试\mods"
 )
 
 $ErrorActionPreference = "Stop"
@@ -59,15 +59,15 @@ if (-not $SkipBuild) {
         $env:JAVA_HOME = $jdk17
         $env:PATH = "$jdk17\bin;$env:PATH"
     }
-    Write-Host "[2/4] 正在使用 Gradle 编译新版本 $NewVersion ..." -ForegroundColor Cyan
-    & .\gradlew.bat build --no-daemon
+    Write-Host "[2/4] 正在使用 Gradle 编译 Forge 1.20.1 新版本 $NewVersion ..." -ForegroundColor Cyan
+    & .\gradlew.bat :forge:build --no-daemon
     if ($LASTEXITCODE -ne 0) {
         Write-Error "Gradle 编译失败，请检查报错！"
         exit $LASTEXITCODE
     }
 
-    $jarName = "$archiveBase-$NewVersion.jar"
-    $builtJar = Join-Path $PSScriptRoot "build\libs\$jarName"
+    $jarName = "$archiveBase-$NewVersion+mc1.20.1-forge.jar"
+    $builtJar = Join-Path $PSScriptRoot "forge\build\libs\$jarName"
     if (-not (Test-Path $builtJar)) {
         Write-Error "未找到构建产物：$builtJar"
         exit 1

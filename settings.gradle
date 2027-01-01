@@ -1,11 +1,10 @@
 pluginManagement {
     repositories {
-        maven {
-            name = 'Fabric'
-            url = 'https://maven.fabricmc.net/'
-        }
-        mavenCentral()
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.architectury.dev/' }
+        maven { url = 'https://maven.minecraftforge.net/' }
         gradlePluginPortal()
+        mavenCentral()
     }
 }
 
@@ -14,3 +13,6 @@ plugins {
 }
 
 rootProject.name = 'gungnir'
+
+include 'common'
+include 'forge'

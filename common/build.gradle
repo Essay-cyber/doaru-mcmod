@@ -1,0 +1,11 @@
+architectury {
+    common rootProject.enabled_platforms.split(',')
+}
+
+dependencies {
+    // 仅用于在 common 端提供标准 Fabric Loader 注解（不引入运行时 Fabric 依赖）
+    modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+
+    // JEI 跨平台官方公共 API（Fabric 与 Forge 均自动支持！）
+    compileOnly("mezz.jei:jei-1.20.1-common-api:${rootProject.jei_version}")
+}

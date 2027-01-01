@@ -1,0 +1,34 @@
+{
+  "enchantments": [
+    {
+      "id": "minecraft:sharpness",
+      "lvl": 10
+    },
+    {
+      "id": "minecraft:fire_aspect",
+      "lvl": 5
+    },
+    {
+      "id": "minecraft:power",
+      "lvl": 10
+    }
+  ],
+  "name": "gungnir:coronzon_flaming_sword",
+  "properties": {
+    "attack_base": 99.0,
+    "max_damage": 99999,
+    "slash_art": "gungnir:flaming_sword_art",
+    "special_effects": [
+      "gungnir:coronzon_abyss"
+    ],
+    "sword_type": [
+      "bewitched"
+    ]
+  },
+  "render": {
+    "carry_type": "rninja",
+    "model": "gungnir:model/named/coronzon_flaming_sword.obj",
+    "summon_sword_color": 16726832,
+    "texture": "gungnir:model/named/coronzon_flaming_sword.png"
+  }
+}

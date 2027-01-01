@@ -25,14 +25,14 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-      - name: Build 1.20.1 Mod
+      - name: Build 1.20.1 Forge Mod
         run: |
           chmod +x gradlew
-          ./gradlew build --no-daemon
+          ./gradlew :forge:build --no-daemon
           mkdir -p dist-1.20.1
-          for f in build/libs/*.jar; do
+          for f in forge/build/libs/toaru-phases-magic-*.jar; do
             case "$f" in
-              *-sources.jar) ;;
+              *-sources.jar|*-dev.jar|*-dev-shadow.jar) ;;
               *) cp "$f" dist-1.20.1/ ;;
             esac
           done
@@ -58,12 +58,12 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-      - name: Build 1.21.4 Mod
+      - name: Build 1.21.4 NeoForge Mod
         run: |
           chmod +x gradlew
           ./gradlew build --no-daemon
           mkdir -p dist-1.21.4
-          for f in build/libs/*.jar; do
+          for f in build/libs/toaru-phases-magic-*.jar; do
             case "$f" in
               *-sources.jar) ;;
               *) cp "$f" dist-1.21.4/ ;;
@@ -104,6 +104,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag_name }}
-          name: "Toaru: Phases & Magic ${{ steps.meta.outputs.tag_name }} (Fabric 1.20.1 & 1.21.4)"
+          name: "Toaru: Phases & Magic ${{ steps.meta.outputs.tag_name }} (Forge 1.20.1 & NeoForge 1.21.4)"
           generate_release_notes: true
           files: release-assets/*.jar
